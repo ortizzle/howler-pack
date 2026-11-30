@@ -181,6 +181,10 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
 - Long toasts with an action button now use the full width (`.toast { width: max-content }`).
 - Counted in `pack_rule_tips`; skipped (not counted) when the cheer card or a modal is showing. Automated browsers skip it unless `pack_tip_test` is set.
 
+## Recovery nudge → Fuel (Chris, Nov 30, 2026)
+
+- **Parents only** (Pups never get food talk). After a parent logs a real workout (20+ min, not stretch or meditation) for themselves, `recoveryNudge` waits for the Undo toast, then shows once a day (`pack_recovery_day`): "💪 Nice hike! A 20–30 g protein snack in the next hour or two helps recovery." with **Ideas in Fuel**, which opens `…/fuel/#protein` (Fuel's protein ideas / recovery protein card). Skipped if the workout was undone.
+
 ## Today and Progress layout (Chris, Nov 26, 2026)
 
 - **Today has three zones (option A).** Chris also liked B (a Me | Pack switch) and C (choose your own cards) for later.

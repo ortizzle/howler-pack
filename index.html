@@ -1334,6 +1334,13 @@ function gainText(g) { return (Object.keys(g).length > 1 ? 'Logged for ' + Objec
 // Parents keep fix-up rights on the kids' entries. Everyone can add personal stats to their own copy or remove it.
 function canChange(w) { const by = w.by || w.member; return by === me() || (!isPup(me()) && isPup(w.member)); }
 function canApplyAll(w) { const by = w.by || w.member; return by === me() || (!isPup(me()) && isPup(by)); }
+// Parents only (no food talk for Pups): after a real workout, once a day, point to Fuel's protein ideas (Chris, Nov 30, 2026)
+function recoveryNudge(w, ids) {
+  if (isPup(me()) || PREVIEW || !w || !ACT[w.act] || ACT[w.act].mind || ACT[w.act].gentle || w.min < 20 || Local.get('recovery_day', '') === AZ.today()) return;
+  setTimeout(() => { if (!ids || !ids.some(x => rec(x))) return;   // undone in the meantime
+    Local.set('recovery_day', AZ.today());
+    toast('💪 Nice ' + ACT[w.act].name.toLowerCase() + '! A 20–30 g protein snack in the next hour or two helps recovery.', 'Ideas in Fuel', () => window.open(location.origin + '/fuel/#protein', '_blank')); }, 6000);
+}
 function logGroup(ids, base) {
   const group = ids.length > 1 ? rid('g') : null, now = Date.now(), list = ids.map((id, i) => Object.assign({ id: rid('w') + i, type: 'workout', member: id, group, createdAt: now }, base));
   putMany(list); return list.map(x => x.id);
@@ -1588,7 +1595,8 @@ function openLog(preset) {
         const before = Object.assign({}, ed), next = Object.assign({}, ed, b); if (next.peloton) next.overrides = pelotonDiffs(next); put(next); close(); render();
         toast('Saved for ' + (others.length + 1) + ' people', 'Undo', () => { putMany([before].concat(beforeOthers)); render(); }); return; } }
     if (ed) { const before = Object.assign({}, ed), next = Object.assign({}, ed, base()); if (next.peloton) next.overrides = pelotonDiffs(next); put(next); close(); render(); toast('Saved ' + ACT[f.act].icon + ' ' + actLabel(Object.assign({}, ed, base())), 'Undo', () => { put(before); render(); }); return; }
-    const crew = f.crew.slice(), b0 = base(), doLog = who => { if (!who.length) { close(); toast('Nothing new to add'); return; } let ids; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); toast(ACT[f.act].icon + ' ' + gainText(g), 'Undo', () => undoLog(ids)); };
+    const crew = f.crew.slice(), b0 = base(), doLog = who => { if (!who.length) { close(); toast('Nothing new to add'); return; } let ids; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); toast(ACT[f.act].icon + ' ' + gainText(g), 'Undo', () => undoLog(ids));
+      if (who.includes(me())) recoveryNudge(b0, ids); };
     // Same activity already on someone's day (e.g. Kat logged the family walk for everyone too)? Ask before counting it twice.
     const already = isSolo(b0.act) ? [] : crew.map(id => ({ id, w: all('workout').find(w => w.member === id && w.date === b0.date && w.act === b0.act) })).filter(x => x.w);   // Peloton classes are solo: two in a day is normal
     if (!already.length) { doLog(crew); return; }
