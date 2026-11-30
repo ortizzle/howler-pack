@@ -671,10 +671,10 @@ function memberIds() { return members().map(m => m.mid); }
 // ───────────────────────── Rules
 const RULES = {
   // One Merit scale; only the bar differs (Chris, Nov 30, 2026): parents 5 Active Days of 30+ min (150 min a week, the adult guideline),
-  // or a hard workout of 150 MET-minutes (e.g. 20 min running); Pups keep 4 days of 20 min. Effort is measured differently too.
+  // or a hard workout of 150 MET-minutes (e.g. 20 min running); Pups 5 days of 20 min (Chris, Nov 30, 2026). Effort is measured differently too.
   proctor: { activeMin: 30, activeMetMin: 150, activeDay: 15, standardDays: 5, standard: 50, effortDiv: 10, effortCap: 60, goalMonth: 50, goalSeason: 150 },
   // Pups: effort by minutes, 1 per 2 min, so a 30-minute kid workout ≈ a 30-minute adult workout at average intensity (~5 MET)
-  pup:     { activeMin: 20, activeDay: 15, standardDays: 4, standard: 50, minPer: 2, minCap: 60, goalMonth: 50, goalSeason: 150 },
+  pup:     { activeMin: 20, activeDay: 15, standardDays: 5, standard: 50, minPer: 2, minCap: 60, goalMonth: 50, goalSeason: 150 },
   // Pups' growth points balance the parents' private weight-progress points; best week yet applies to everyone
   // (Pups: most minutes; Praetorians: most effort, so a harder week beats a longer easy one)
   growth: { bestWeek: 25, longest: 25, stripe: 25, belt: 100, pb: 25, pbWeeklyMax: 2 },
