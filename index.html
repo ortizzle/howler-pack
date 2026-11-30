@@ -143,6 +143,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .ex-bar.sel { stroke: var(--ink, #222); stroke-width: 1.5; } .ex-trend { stroke: var(--muted, #7a6c55); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .ex-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; margin-top: 4px; } .ex-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 .ex-table-all { font-size: 15px; margin: 4px 0 8px; } .ex-table-all th, .ex-table-all td { padding: 8px 4px; } .ex-table .ex-top { font-weight: 800; color: var(--accent); } .ex-table .ex-total td { font-weight: 700; border-top: 2px solid rgba(160,120,40,.45); }
+.mr-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; } .mr-nav b { font-family: var(--fh); font-size: 18px; } .mr-table td:first-child { white-space: nowrap; }
 .ex-tip { font-size: 13px; margin: 6px 0 0; min-height: 18px; } .ex-say { font-weight: 600; margin: 8px 0; } .ex-table { width: 100%; font-size: 13px; border-collapse: collapse; margin-top: 6px; } .ex-table td, .ex-table th { padding: 4px; border-bottom: 1px solid var(--line); text-align: right; } .ex-table td:first-child, .ex-table th:first-child { text-align: left; }
 .ex-fav { margin-top: 10px; } .pt-row { display: grid; grid-template-columns: 1.2fr 2fr auto; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; } .pt-bar { height: 12px; background: var(--panel2); border-radius: 6px; overflow: hidden; } .pt-bar i { display: block; height: 100%; border-radius: 6px; }
 .needs-more, .ex-more { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: transparent; color: var(--accent, #9a1010); font: inherit; font-size: 14px; text-align: left; }
@@ -1306,7 +1307,7 @@ function toast(msg, actionLabel, action) {
   let t = document.getElementById('toast'); if (!t) { t = h('div', { id: 'toast', class: 'toast', role: 'status' }); document.body.appendChild(t); }
   clear(t).appendChild(h('span', null, msg));
   if (actionLabel) t.appendChild(h('button', { class: 'toast-act', type: 'button', onclick: () => { t.classList.remove('show'); action(); } }, actionLabel));
-  t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), actionLabel ? 5500 : Math.min(9000, 3000 + msg.length * 30));
+  t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), actionLabel ? Math.min(12000, Math.max(5500, 2000 + msg.length * 40)) : Math.min(9000, 3000 + msg.length * 30));
 }
 function openModal(title, bodyEl, opts) {
   const back = h('div', { class: 'modal-back' }); const close = () => { back.remove(); if (opts && opts.onClose) opts.onClose(); };
@@ -2563,9 +2564,45 @@ function pointsChart(id, by) {
   rows.sort((x, y) => y[1] - x[1]).forEach(([k, v]) => box.appendChild(h('div', { class: 'pt-row' }, h('span', { class: 'pt-l' }, CAT_LABEL[k]), h('span', { class: 'pt-bar' }, h('i', { style: 'width:' + Math.round(v / max * 100) + '%;background:' + CAT_COLORS[k] })), h('b', null, '+' + v))));
   return box;
 }
+// ───────────────────────── Month in review: pick any month (Dec 2026 on) and compare everyone, as a table (Chris, Nov 30, 2026)
+function monthsSoFar() { const out = []; let m = '2026-12'; const end = AZ.today().slice(0, 7); while (m <= end) { out.push(m); const y = +m.slice(0, 4), mo = +m.slice(5, 7); m = mo === 12 ? (y + 1) + '-01' : y + '-' + pad2(mo + 1); } return out.reverse(); }
+function monthName(ym) { return MONTHS_FULL[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4); }
+function monthStats(id, ym) {
+  const w = windowOf('month', ym + '-01'), a = w.a, b = w.b < AZ.today() ? w.b : AZ.today(), led = meritLedger(id, a, b), ws = workoutsOf(id, a, b), cnt = {};
+  ws.filter(x => moveMin(x) > 0).forEach(x => cnt[x.act] = (cnt[x.act] || 0) + 1);
+  const fav = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0];
+  return { days: GOAL_TYPES.activeDays.val(id, a, b), std: GOAL_TYPES.standards.val(id, a, b), mins: ws.reduce((s, x) => s + moveMin(x), 0),
+    merit: Math.round(led.reduce((s, e) => s + e.pts, 0)), eff: Math.round(led.filter(e => e.cat === 'effort').reduce((s, e) => s + e.pts, 0)),
+    tog: ws.filter(x => x.group).length, cheers: all('cheer').filter(c => c.from === id && !c.reply && c.date >= a && c.date <= b).length,
+    crowns: all('award').filter(x => x.kind === 'primus' && x.member === id && x.date >= a && x.date <= b && x.date >= SEASONS[0].start).length, fav: fav && ACT[fav] ? ACT[fav].icon + ' ' + ACT[fav].name : '—' };
+}
+const MONTH_ROWS = [['days', '📅 Active Days'], ['std', '✦ Standards met'], ['mins', '⏱ Minutes moving'], ['merit', '🏅 Merit'], ['eff', '💪 Effort points'], ['tog', '🤝 Together'], ['cheers', '📣 Cheers sent'], ['crowns', '♛ Primus crowns'], ['fav', '⭐ Most done']];
+function openMonthReview(ym) {
+  const body = h('div', { class: 'log-body month-review' }); let cur = ym;
+  const draw = () => {
+    clear(body); const list = monthsSoFar(), i = list.indexOf(cur), ids = memberIds(), st = ids.map(id => monthStats(id, cur));
+    body.appendChild(h('div', { class: 'mr-nav' }, h('button', { class: 'chip-btn', type: 'button', 'aria-label': 'Earlier month', disabled: i >= list.length - 1 ? true : null, onclick: () => { cur = list[i + 1]; draw(); } }, '‹'),
+      h('b', null, monthName(cur) + (cur === AZ.today().slice(0, 7) ? ' (so far)' : '')), h('button', { class: 'chip-btn', type: 'button', 'aria-label': 'Later month', disabled: i <= 0 ? true : null, onclick: () => { cur = list[i - 1]; draw(); } }, '›')));
+    const tb = h('table', { class: 'ex-table ex-table-all mr-table' }, h('tr', null, h('th', null, ''), ...ids.map(id => h('th', { style: 'color:' + houseColor(id) }, M(id).name))));
+    MONTH_ROWS.forEach(([k, label]) => { const vals = st.map(s => s[k]), top = k === 'fav' ? null : Math.max(...vals);
+      tb.appendChild(h('tr', null, h('td', null, label), ...vals.map(v => h('td', { class: top && v === top ? 'ex-top' : '' }, typeof v === 'number' ? v.toLocaleString() : v)))); });
+    body.appendChild(tb);
+    const famMin = st.reduce((s, x) => s + x.mins, 0), famDays = st.reduce((s, x) => s + x.days, 0), tog = new Set(all('workout').filter(x => x.group && x.date >= windowOf('month', cur + '-01').a && x.date <= windowOf('month', cur + '-01').b).map(x => x.group)).size;
+    body.appendChild(h('p', { class: 'ex-say' }, 'The pack: ' + famMin.toLocaleString() + ' minutes, ' + famDays + ' Active Days, ' + tog + ' workout' + (tog === 1 ? '' : 's') + ' together.'));
+    body.appendChild(h('p', { class: 'hint' }, cur === '2026-12' ? 'December includes Mon Nov 30, the first day of The Passage.' : 'Calendar month: the 1st to the last day.'));
+  };
+  openModal('📅 Month in review', body); draw();
+}
+function monthCard() {
+  const c = card('📅 MONTH IN REVIEW', 'everyone, any month'), list = monthsSoFar();
+  c.appendChild(h('div', { class: 'chips ex-scroll' }, list.map(ym => h('button', { class: 'chip-btn', type: 'button', onclick: () => openMonthReview(ym) }, monthName(ym) + (ym === AZ.today().slice(0, 7) ? ' · so far' : '')))));
+  if (!list.length) c.appendChild(h('p', { class: 'hint' }, 'Starts in December.'));
+  return c;
+}
 function renderProgress(main) {
   main.appendChild(myWeekCard());
   main.appendChild(exploreCard());
+  if (monthsSoFar().length) main.appendChild(monthCard());
   if (!isPup(me())) { const fc = fuelCard(); if (fc) main.appendChild(fc); }
   const id = me(), se = currentSeason(), sc = score(id, se);
   if (!isPup(id)) {
@@ -3083,6 +3120,7 @@ async function boot() {
   if (me()) ensureFamily();
   render();
   if (Sync.on()) { await Sync.pull(); afterSync(); }
+  setTimeout(ruleTip, 1500);
   document.getElementById('gear').addEventListener('click', openSettings);
   document.getElementById('fab').addEventListener('click', () => isPup(me()) ? openPupChooser() : openLog());
   document.getElementById('sync-dot').addEventListener('click', () => { if (Sync.on()) Sync.pull().then(afterSync); else openSettings(); });
@@ -3099,6 +3137,17 @@ function migrateUsuals() {
   const m = M(id), us = (m.usuals || []).slice();
   if (!us.some(u => u.act === 'walk') && us.length < 6) put(Object.assign({}, m, { usuals: us.concat({ act: 'walk', min: 30, together: true }) }));
   Local.set('mig_walk_usual', true);
+}
+// On the next 3 opens (at least 3 hours apart), a reminder of what counts and where you stand (Chris, Nov 30, 2026: "make sure everyone recalls the point system").
+function ruleTip() {
+  const id = me(); if (!id || PREVIEW || (navigator.webdriver && !Local.get('tip_test', false))) return;
+  const s = Local.get('rule_tips', { n: 0, at: 0 }); if (s.n >= 3 || Date.now() - s.at < 3 * 3600000) return;
+  if (document.querySelector('.cheer-toast') || document.querySelector('.modal-back')) return;   // the cheer or the tour gets this open
+  const r = R(id), sc = score(id), d = sc.days[AZ.today()] || { min: 0 }, need = sc.cur.need, have = sc.cur.active, pup = isPup(id);
+  const bar = pup ? r.activeMin + '+ minutes' : r.activeMin + '+ minutes (or a hard 20-minute run)';
+  const todayBit = d.active ? 'Today is already an Active Day ✓' : d.min ? 'Today: ' + d.min + ' of ' + r.activeMin + ' min, ' + (r.activeMin - d.min) + ' more for +' + r.activeDay : 'Nothing yet today';
+  toast((pup ? '🐾 ' : '🐺 ') + bar + ' = an Active Day, +' + r.activeDay + ' Merit. ' + need + ' this week = the Standard, +' + r.standard + '. You\'re at ' + have + ' of ' + need + '. ' + todayBit + '.', 'How points work', openCodex);
+  Local.set('rule_tips', { n: s.n + 1, at: Date.now() });
 }
 function toastNewCheers() {
   const told = Local.get('cheers_told', {}), fresh = unseenCheers().filter(c => !told[c.id]); if (!fresh.length) return;

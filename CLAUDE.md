@@ -172,6 +172,11 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
     - Tapping the banner opens `openCoachNotes`: the note, every insight (`bannerInsights`: holiday week, Standard, challenge, family quest, next rank, Primus race, chain, race checkpoint) and, with a key, "Ask for a fresh note".
     - The separate coach card shows only before Dec 1. Kids' banner content follows the no-weight/food/body rule.
 
+## Points reminders (Chris, Nov 30, 2026)
+
+- `ruleTip()` (from `boot`): on each person's next 3 opens, at least 3 hours apart, a toast spells out their bar and where they stand: "30+ minutes (or a hard 20-minute run) = an Active Day, +15 Merit. 5 this week = the Standard, +50. You're at 2 of 5. Today: 20 of 30 min…", with **How points work** opening the Codex. Pups get the 20-minute version.
+- Counted in `pack_rule_tips`; skipped (not counted) when the cheer card or a modal is showing. Automated browsers skip it unless `pack_tip_test` is set.
+
 ## Today and Progress layout (Chris, Nov 26, 2026)
 
 - **Today has three zones (option A).** Chris also liked B (a Me | Pack switch) and C (choose your own cards) for later.
@@ -191,6 +196,7 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
   - **Everyone shows a table first** (Chris, Nov 30, 2026: "a table shows this off better than the graph"): one column per person in their color, each row's leader bold, a Total row, and "Show as a chart" for the bars. Just me keeps the chart with "Show the numbers".
   - Pickers: by week (8) / by month (6), just me / me vs everyone (legend with names, tap a bar for its number, "Show the numbers" table). "☆ Make this my chart" saves `pack_explore_fav`, which opens first.
   - Kids get friendly emoji labels and never weight data.
+- **📅 Month in review** (Chris, Nov 30, 2026: "search for July or December"): a Progress card lists every month since December 2026, newest first (`monthsSoFar`). `openMonthReview(ym)` shows a table, one column per person: Active Days, Standards met, minutes, Merit, effort, together, cheers sent, Primus crowns, most-done activity (`monthStats`), plus a family line, with ‹ › to step months. Calendar months; December 2026 includes Nov 30. Effort rates stay as they are (Chris, Nov 30, 2026).
 
 ## Look: Stone & Paper (Chris, Nov 26, 2026)
 
