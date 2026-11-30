@@ -107,6 +107,7 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
   - The log sheet shows "Class type" chips under "What" (kids too), defaulting to your last type for that machine (`lastCls`). Usuals can carry `cls`.
   - Older Tread entries without a type read it from their speed (`clsOf`). The CSV import sets the type from the discipline and title. Tread/Bike Bootcamp rows keep their old `_bootcamp` id suffix, so re-imports still match.
   - A changed class type on an imported record is an override, with ↺ Peloton.
+- **Outdoor distance never drags a walk below its easy level** (Chris, Nov 30, 2026: a 45-min Costco trip logged at 0.62 mi scored 1.6 MET). In `metFor`, a Walk/Dog Walk/Run/Hike pace under 2 mph (stop-and-go; the walking equation only holds from about 2 mph) uses the activity's usual MET for how it felt, and any faster pace is floored at the activity's easy MET (`met[0]`).
 - **Adult workout stats:** `STAT_FIELDS` / `STATS_FOR` / `STATS_ALL`.
   - Speed, incline, watts (or kJ → watts) and distance refine MET.
   - Heart rate and device calories are stored and shown but never scored; keep it that way for fairness across bodies.

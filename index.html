@@ -777,7 +777,11 @@ function metFor(w) {
   if (w.act === 'bike' && watts) return { met: bikeMet(watts), how: (T ? T.name + ' · ' : '') + watts + ' W avg' + (d.watts ? '' : ' (from ' + d.kj + ' kJ)') };
   if (w.act === 'bike' && T) return { met: T.met[f.i], how: T.name + ' · ' + f.label + ' · add output to make it exact' };
   if (w.act === 'ride' && d.miles && w.min) { const mph = d.miles / (w.min / 60); return { met: mph < 10 ? 4 : mph < 12 ? 6.8 : mph < 14 ? 8 : mph < 16 ? 10 : 12, how: d.miles + ' mi · ' + mph.toFixed(1) + ' mph' }; }
-  if (a.detail === 'dist' && d.miles && w.min && ['run', 'walk', 'dogwalk', 'hike'].includes(w.act)) { const mph = d.miles / (w.min / 60); return { met: acsmMet(mph, 0), how: d.miles + ' mi · ' + mph.toFixed(1) + ' mph' }; }
+  // Distance refines outdoor pace, but never below the activity's own easy level: a 45-min Costco walk logged at 0.62 mi is stop-and-go, not 0.8 mph
+  // walking (the walking equation only holds from about 2 mph), so it keeps the usual walk effort (Chris, Nov 30, 2026).
+  if (a.detail === 'dist' && d.miles && w.min && ['run', 'walk', 'dogwalk', 'hike'].includes(w.act)) { const mph = d.miles / (w.min / 60);
+    if (mph < 2) return { met: a.met[f.i], how: d.miles + ' mi · ' + mph.toFixed(1) + ' mph with stops, so the usual ' + a.name.toLowerCase() + ' effort · ' + f.label };
+    const m = acsmMet(mph, 0); return { met: Math.max(m, a.met[0]), how: d.miles + ' mi · ' + mph.toFixed(1) + ' mph' + (m < a.met[0] ? ' (counted as at least an easy ' + a.name.toLowerCase() + ')' : '') }; }
   return { met: a.met[f.i], how: f.label };
 }
 
