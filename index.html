@@ -142,6 +142,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .ex-chart { width: 100%; height: auto; display: block; } .ex-grid { stroke: var(--line); stroke-width: 1; } .ex-ax { font-size: 10px; fill: var(--muted, #7a6c55); font-family: inherit; }
 .ex-bar.sel { stroke: var(--ink, #222); stroke-width: 1.5; } .ex-trend { stroke: var(--muted, #7a6c55); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .ex-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; margin-top: 4px; } .ex-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.ex-table-all { font-size: 15px; margin: 4px 0 8px; } .ex-table-all th, .ex-table-all td { padding: 8px 4px; } .ex-table .ex-top { font-weight: 800; color: var(--accent); } .ex-table .ex-total td { font-weight: 700; border-top: 2px solid rgba(160,120,40,.45); }
 .ex-tip { font-size: 13px; margin: 6px 0 0; min-height: 18px; } .ex-say { font-weight: 600; margin: 8px 0; } .ex-table { width: 100%; font-size: 13px; border-collapse: collapse; margin-top: 6px; } .ex-table td, .ex-table th { padding: 4px; border-bottom: 1px solid var(--line); text-align: right; } .ex-table td:first-child, .ex-table th:first-child { text-align: left; }
 .ex-fav { margin-top: 10px; } .pt-row { display: grid; grid-template-columns: 1.2fr 2fr auto; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; } .pt-bar { height: 12px; background: var(--panel2); border-radius: 6px; overflow: hidden; } .pt-bar i { display: block; height: 100%; border-radius: 6px; }
 .needs-more, .ex-more { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: transparent; color: var(--accent, #9a1010); font: inherit; font-size: 14px; text-align: left; }
@@ -669,8 +670,9 @@ function memberIds() { return members().map(m => m.mid); }
 
 // ───────────────────────── Rules
 const RULES = {
-  // One Merit scale and one 4-day Standard for everyone (kids too, Chris, Nov 26, 2026); only how effort is measured differs.
-  proctor: { activeMin: 20, activeMetMin: 100, activeDay: 15, standardDays: 4, standard: 50, effortDiv: 10, effortCap: 60, goalMonth: 50, goalSeason: 150 },
+  // One Merit scale; only the bar differs (Chris, Nov 30, 2026): parents 5 Active Days of 30+ min (150 min a week, the adult guideline),
+  // or a hard workout of 150 MET-minutes (e.g. 20 min running); Pups keep 4 days of 20 min. Effort is measured differently too.
+  proctor: { activeMin: 30, activeMetMin: 150, activeDay: 15, standardDays: 5, standard: 50, effortDiv: 10, effortCap: 60, goalMonth: 50, goalSeason: 150 },
   // Pups: effort by minutes, 1 per 2 min, so a 30-minute kid workout ≈ a 30-minute adult workout at average intensity (~5 MET)
   pup:     { activeMin: 20, activeDay: 15, standardDays: 4, standard: 50, minPer: 2, minCap: 60, goalMonth: 50, goalSeason: 150 },
   // Pups' growth points balance the parents' private weight-progress points; best week yet applies to everyone
@@ -2489,12 +2491,20 @@ function exploreCard() {
     const data = who.map(m => ({ id: m, vals: per.map(pd => Math.round(M_.f(m, pd.a, pd.b, S.act) || 0)) }));
     const title = (M_.id === 'act' ? ACT[S.act].icon + ' ' + ACT[S.act].name + ' (times)' : M_.label) + ' · ' + (S.by === 'week' ? 'by week' : 'by month');
     c.appendChild(h('div', { class: 'ex-title' }, title));
-    c.appendChild(barChart(per, data, M_.unit, S));
+    // Everyone: a table reads better than four sets of bars (Chris, Nov 30, 2026). Each row's leader is bold; totals at the bottom.
+    const numTable = () => { const tb = h('table', { class: 'ex-table' + (S.who === 'all' ? ' ex-table-all' : '') }, h('tr', null, h('th', null, ''), ...who.map(m => h('th', { style: 'color:' + houseColor(m) }, M(m).name))));
+      per.forEach((pd, i) => { const top = Math.max(...data.map(d => d.vals[i])); tb.appendChild(h('tr', null, h('td', null, pd.label), ...data.map(d => h('td', { class: who.length > 1 && top > 0 && d.vals[i] === top ? 'ex-top' : '' }, String(d.vals[i]))))); });
+      if (per.length > 1 && M_.unit !== 'mph' && M_.unit !== 'W') tb.appendChild(h('tr', { class: 'ex-total' }, h('td', null, 'Total'), ...data.map(d => h('td', null, String(d.vals.reduce((a, v) => a + v, 0))))));
+      return tb; };
+    if (S.who === 'all') {
+      c.appendChild(numTable());
+      c.appendChild(h('button', { class: 'ex-more', type: 'button', 'aria-expanded': S.chart ? 'true' : 'false', onclick: () => set({ chart: !S.chart }) }, (S.chart ? '▾ ' : '▸ ') + 'Show as a chart'));
+      if (S.chart) c.appendChild(barChart(per, data, M_.unit, S));
+    } else c.appendChild(barChart(per, data, M_.unit, S));
     const mine = data.find(d => d.id === id).vals, last = mine[mine.length - 1], prev = mine[mine.length - 2];
     if (prev !== undefined) c.appendChild(h('p', { class: 'ex-say' }, (S.by === 'week' ? 'This week: ' : 'This month: ') + unitN(last, M_.unit) + (last > prev ? ', up from ' + prev + '. Nice!' : last < prev ? ' so far (last ' + S.by + ': ' + prev + ').' : ', same as last ' + S.by + '.')));
-    c.appendChild(h('button', { class: 'ex-more', type: 'button', 'aria-expanded': S.table ? 'true' : 'false', onclick: () => set({ table: !S.table }) }, (S.table ? '▾ ' : '▸ ') + 'Show the numbers'));
-    if (S.table) { const tb = h('table', { class: 'ex-table' }, h('tr', null, h('th', null, ''), ...who.map(m => h('th', null, M(m).name))));
-      per.forEach((pd, i) => tb.appendChild(h('tr', null, h('td', null, pd.label), ...data.map(d => h('td', null, String(d.vals[i])))))); c.appendChild(tb); }
+    if (S.who !== 'all') { c.appendChild(h('button', { class: 'ex-more', type: 'button', 'aria-expanded': S.table ? 'true' : 'false', onclick: () => set({ table: !S.table }) }, (S.table ? '▾ ' : '▸ ') + 'Show the numbers'));
+      if (S.table) c.appendChild(numTable()); }
   }
   const fav = Local.get('explore_fav', null), isFav = fav && fav.m === S.m && fav.by === S.by && fav.who === S.who && (S.m !== 'act' || fav.act === S.act);
   c.appendChild(h('button', { class: 'btn-ghost ex-fav', type: 'button', onclick: () => { Local.set('explore_fav', { m: S.m, by: S.by, who: S.who, act: S.act, fx: S.fx }); toast('★ This chart opens first now'); render(); } }, isFav ? '★ My chart' : '☆ Make this my chart'));
@@ -2746,8 +2756,8 @@ function tourCards(id, mode) {
   const practiceNote = practice() ? h('p', { class: 'hint' }, 'This week is Practice Week: try everything out. Points restart at 0 on ' + fmtShort(SEASONS[0].start) + '.') : null;
   const cards = pup ? [
     tourCard('🐺', 'Welcome to the Howler Pack, ' + m.name + '!', h('p', null, 'Your pack: ' + pack + (dg.length ? ', plus ' + dg.join(' & ') : '') + '.'), h('p', null, 'In Red Rising, Darrow\'s Howlers look out for each other. That\'s us. Swipe through to see how it works.'), practiceNote),
-    tourCard('⏱', 'Every minute counts', h('p', null, 'Move for 2 minutes = 1 Merit (our points). Taekwondo, dog walks, bike rides, playing outside: it all counts the same.'), h('p', null, 'Move 20+ minutes in a day and it\'s an ', h('b', null, 'Active Day: +' + R(id).activeDay), '.')),
-    tourCard('📅', 'The Standard: ' + R(id).standardDays + ' days a week', h('p', null, 'Get ' + R(id).standardDays + ' Active Days in a week (Monday to Sunday) and earn ', h('b', null, '+' + R(id).standard), '. It\'s the same Standard as Mom and Dad.'), h('p', null, 'Do it again the next week and your chain grows: everything earns 10% more for each week in a row, up to ×1.5.'), weekBar),
+    tourCard('⏱', 'Every minute counts', h('p', null, 'Move for 2 minutes = 1 Merit (our points). Taekwondo, dog walks, bike rides, playing outside: it all counts the same.'), h('p', null, 'Move ' + R(id).activeMin + '+ minutes in a day and it\'s an ', h('b', null, 'Active Day: +' + R(id).activeDay), '.')),
+    tourCard('📅', 'The Standard: ' + R(id).standardDays + ' days a week', h('p', null, 'Get ' + R(id).standardDays + ' Active Days in a week (Monday to Sunday) and earn ', h('b', null, '+' + R(id).standard), '. Mom and Dad\'s Standard is harder: ' + RULES.proctor.standardDays + ' days of ' + RULES.proctor.activeMin + ' minutes.'), h('p', null, 'Do it again the next week and your chain grows: everything earns 10% more for each week in a row, up to ×1.5.'), weekBar),
     colorCard(),
     tourCard('📈', 'Climb the ranks', h('p', null, 'Your Merit adds up all year and never resets, and your rank climbs with it. You\'re ' + sc.rank.rank.icon + ' ' + sc.rank.rank.name + ' right now. Reach Gold and your Color turns Gold!'), ladder),
     tourCard('♛', 'Yes, you can beat Mom and Dad', h('p', null, 'Every week the Primus crown (+' + RULES.primus + ') goes to whoever earns the most Primus points: the Merit from that week\'s workouts.'), h('p', null, 'Everyone plays by the same rules, so the crown can absolutely be yours.')),
@@ -2803,8 +2813,8 @@ function openCodex() {
       h('p', { class: 'cx-like' }, 'Like a race every week: anyone can win, even if they\'re behind on Merit.')))),
     h('p', { class: 'cx-sum' }, h('b', null, 'Merit is the long game. Primus is this week\'s game.'), ' Every workout counts for both at once: a 30-minute bike ride earns about 30 points that go into your Merit and your Primus points. Cheers, goals and quests add Merit but not Primus points.'));
   sec('Merit: one scale for everyone', 'Everyone earns the same for showing up and has the same weekly Standard. Only how effort is measured differs, so kids and parents compete fairly on one total.');
-  table([['Active Day: ' + P.activeMin + '+ minutes of movement (parents: or a hard shorter workout). Shorter days earn part of it, about ¾ point a minute. Stretching tops up other movement (up to as many minutes as you moved) but never makes one alone; meditation does not count toward it', '+' + P.activeDay],
-    ['Weekly Standard: ' + P.standardDays + ' Active Days (Mon–Sun), the same for everyone', '+' + P.standard],
+  table([['Active Day: Pups ' + K.activeMin + '+ minutes of movement; Praetorians ' + P.activeMin + '+ minutes, or a hard shorter workout (' + P.activeMetMin + ' MET-minutes, about 20 minutes of running). Shorter days earn part of it, about ¾ point a minute. Stretching tops up other movement (up to as many minutes as you moved) but never makes one alone; meditation does not count toward it', '+' + P.activeDay],
+    ['Weekly Standard (Mon–Sun): Pups ' + K.standardDays + ' Active Days, Praetorians ' + P.standardDays + ' (' + P.standardDays * P.activeMin + ' minutes a week, the adult guideline)', '+' + P.standard],
     ...HOLIDAYS.map(x => [x.icon + ' Holiday weeks, ' + x.name + ' (' + fmtShort(x.from) + '–' + fmtShort(x.to) + '): the Standard is ' + x.days + ' days, and missing it doesn\'t cost a chain link', x.days + ' days']),
     ['Chain: each week in a row you meet your Standard adds ' + Math.round(RULES.chainStep * 100) + '% to that week. A missed week drops one link.', 'up to ×' + (1 + RULES.chainStep * RULES.chainMax).toFixed(1)],
     ['Effort, Praetorians: activity intensity (MET) × minutes ÷ ' + P.effortDiv + '. Speed, incline, watts or distance make it exact.', 'up to ' + P.effortCap + '/day'],

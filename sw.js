@@ -75,7 +75,7 @@ async function check() {
   const movedToday = recs.some(r => r.type === 'workout' && r.member === cfg.me && r.date === now.day);
   if (!movedToday && now.hour >= 17 && now.hour < 21 && next.nudged !== now.day) {
     next.nudged = now.day;
-    await self.registration.showNotification('Twenty minutes keeps the chain alive 🐺', { body: 'A walk with the dogs counts, ' + (cfg.name || 'Howler') + '.', icon: './icon-192.png', badge: './icon-192.png', tag: 'nudge' });
+    await self.registration.showNotification('Still time to move today 🐺', { body: 'A walk with the dogs counts, ' + (cfg.name || 'Howler') + '.', icon: './icon-192.png', badge: './icon-192.png', tag: 'nudge' });
   }
   await putJSON('seen', next);
 }
