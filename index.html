@@ -73,6 +73,8 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .card-arch { font-family: var(--fh); font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 1px 8px; border-radius: 3px; background: linear-gradient(to right, #c9a227, #e8b830); color: #fff; box-shadow: 0 1px 4px rgba(200,144,10,.4); }
 .card-quiet { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: rgba(110,95,70,.12); color: var(--muted); }
 .card-summary { display: flex; align-items: center; gap: 10px; padding: 6px 14px 12px; min-height: 56px; width: 100%; text-align: left; }
+.ghost.pg-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; } .pg-main { font-family: var(--fh); font-size: 19px; font-weight: 700; margin: 2px 0 4px; } .pg-hint { font-size: 14px; margin-top: 6px; } .pg-main.lead { color: var(--gold, #a07800); }
+.pp-plan { font-size: 14px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(201,162,39,.12); } .pp-head { font-size: 16px; font-weight: 600; margin: 4px 0 10px; } .pp-row { width: 100%; background: none; border: 0; border-top: 1px solid rgba(0,0,0,.06); font: inherit; text-align: left; min-height: 44px; align-items: center; cursor: pointer; color: inherit; } .pp-row.enough b { color: #2e7d32; }
 .card-name-block { flex: 1; min-width: 0; }
 .card-name { font-family: var(--fh); font-size: 22px; font-weight: 700; color: var(--house-color); line-height: 1.1; }
 .card-sub { font-size: 13px; color: var(--muted); font-style: italic; }
@@ -1774,6 +1776,50 @@ function rankPct(sc) { const L = sc.rank.list; return Math.min(1, sc.year / L[L.
 function standingPct(sc) { const L = sc.rank.list; return sc.year / L[L.length - 1].min; }
 function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 // "18 to Howler" with a short bar in the next rank's color: progress through the current rank band
+// The Pack card's second number: how far from this week's Primus (Chris, Nov 30, 2026). Tapping it shows what it would take.
+function primusGap(id, wk) {
+  const ps = primusScores(wk || weekKey(AZ.today())), top = ps.length ? ps[0].score : 0, mine = (ps.find(x => x.id === id) || { score: 0 }).score, leaders = ps.filter(x => Math.abs(x.score - top) < 1e-6);
+  if (top <= 0) return { kind: 'open', gap: 1, top, mine };
+  if (Math.abs(mine - top) < 1e-6) return leaders.length > 1 ? { kind: 'tied', gap: 1, top, mine, with: leaders.filter(x => x.id !== id).map(x => x.id) } : { kind: 'lead', lead: Math.round(top - (ps[1] ? ps[1].score : 0)), top, mine };
+  return { kind: 'behind', gap: Math.round(top - mine) + 1, top, mine, leader: leaders.map(x => x.id) };
+}
+// Primus points a workout would add this week (dry run, nothing saved)
+function primusGain(id, w) { const wk = weekKey(AZ.today()), before = primusPoints(id, wk); let after = before;
+  try { DB.records.__calc = Object.assign({ id: '__calc', type: 'workout', member: id, date: AZ.today(), felt: 'normal', by: id, createdAt: Date.now() }, w); _ver++; after = primusPoints(id, wk); } finally { delete DB.records.__calc; _ver++; } return Math.round(after - before); }
+function primusIdeas(id) {
+  const r = R(id), pup = isPup(id), ideas = [], seen = {}, add = (act, min, cls) => { const k = act + (cls || '') + min; if (seen[k] || !ACT[act]) return; seen[k] = 1; ideas.push({ act, min, cls, gain: primusGain(id, { act, min, detail: cls ? { cls } : null }) }); };
+  topUsuals(id).slice(0, 3).forEach(u => add(u.act, u.min, u.cls)); add('walk', r.activeMin, null); add(pup ? 'play' : 'walk', 45, null); if (!pup) add('tread', 20, 'run');
+  return ideas.sort((a, b) => b.gain - a.gain);
+}
+function ideaName(x) { const T = x.cls && ACT[x.act].types ? ACT[x.act].types.find(t2 => t2.id === x.cls) : null; return (T ? ACT[x.act].name + ' · ' + T.name : ACT[x.act].name) + ' · ' + x.min + ' min'; }
+// One smart line for the card: the single best move today, or who's closest when leading
+function primusHint(id, g) {
+  const you = id === me(), wk = weekKey(AZ.today());
+  if (g.kind === 'lead') { const ps = primusScores(wk), nx = ps[1]; return nx ? 'Closest: ' + M(nx.id).name + ', ' + g.lead + ' pts behind. ' + (you ? 'Keep moving to hold it.' : '') : ''; }
+  const best = primusIdeas(id)[0]; if (!best || best.gain <= 0) return '';
+  const who = you ? 'Your best move today' : 'Best move today';
+  if (best.gain >= g.gap) return who + ': ' + ideaName(best) + ' = +' + best.gain + ', enough to take it.';
+  return who + ': ' + ideaName(best) + ' = +' + best.gain + '. About ' + Math.ceil(g.gap / best.gain) + ' days like that would do it.';
+}
+function openPrimusPath(id) {
+  const wk = weekKey(AZ.today()), g = primusGap(id, wk), you = id === me(), name = you ? 'You' : M(id).name, pup = isPup(id), r = R(id), left = 6 - dow(AZ.today()), body = h('div', { class: 'log-body pp-sheet' });
+  const head = g.kind === 'lead' ? (you ? 'You\'re the Primus right now' : M(id).name + ' is the Primus right now') + (g.lead > 0 ? ', ' + g.lead + ' pts ahead.' : '.') :
+    g.kind === 'tied' ? name + (you ? '\'re' : ' is') + ' tied at the top with ' + g.with.map(x => M(x).name).join(' & ') + ': 1 more point takes the crown.' :
+    g.kind === 'open' ? 'Nobody has Primus points yet this week. Anything counts.' : name + ' need' + (you ? '' : 's') + ' ' + g.gap + ' Primus pts to pass ' + g.leader.map(x => M(x).name).join(' & ') + ' (' + Math.round(g.top) + ').';
+  body.appendChild(h('div', { class: 'pb-total' }, h('b', { style: 'color:' + houseColor(id) }, Math.round(g.mine)), h('span', null, ' Primus pts · ' + (left ? left + ' day' + (left === 1 ? '' : 's') + ' left after today' : 'last day!'))));
+  body.appendChild(h('p', { class: 'pp-head' }, head));
+  // what one workout today would add, from their own favorites plus a couple of everyday ideas
+  const ideas = primusIdeas(id);
+  body.appendChild(h('div', { class: 'pb-head' }, 'One workout today would add'));
+  ideas.slice(0, 5).forEach(x => { const enough = g.kind !== 'lead' && x.gain >= g.gap; const T = x.cls && ACT[x.act].types ? ACT[x.act].types.find(t2 => t2.id === x.cls) : null;
+    body.appendChild(h(you ? 'button' : 'div', Object.assign({ class: 'pb-row pp-row' + (enough ? ' enough' : '') }, you ? { type: 'button', onclick: () => { close(); openLog({ act: x.act, min: x.min, cls: x.cls }); } } : {}),
+      h('span', { class: 'pb-d' }, ACT[x.act].icon), h('span', { class: 'pb-l' }, (T ? ACT[x.act].name + ' · ' + T.name : ACT[x.act].name) + ' · ' + x.min + ' min' + (enough ? ' · takes the lead' : '')), h('b', null, '+' + x.gain))); });
+  if (g.kind !== 'lead' && ideas.length && ideas[0].gain > 0 && ideas[0].gain < g.gap) { const n = Math.ceil(g.gap / ideas[0].gain);
+    body.appendChild(h('p', { class: 'pp-plan' }, '📅 No single workout closes it today. About ' + n + ' days like the ' + ACT[ideas[0].act].name + ' · ' + ideas[0].min + ' min would' + (n > left + 1 ? ', more than the days left, so it\'s a long shot this week. Next Monday everyone starts at 0.' : ', and there ' + (left + 1 === 1 ? 'is 1 day' : 'are ' + (left + 1) + ' days') + ' left including today.'))); }
+  body.appendChild(h('p', { class: 'hint' }, 'Primus points are this week\'s workout Merit: ' + r.activeMin + '+ minutes makes an Active Day (+' + r.activeDay + '), ' + r.standardDays + ' of them is the Standard (+' + r.standard + '), plus effort' + (pup ? ' (1 point per 2 minutes)' : ' (harder workouts earn more)') + '. Others can still move too, so it\'s a race until Sunday night.' + (you ? ' Tap an idea to log it.' : '')));
+  body.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openPrimusBreakdown(id, wk); } }, '♛ See ' + (you ? 'your' : M(id).name + '\'s') + ' Primus points ›'));
+  const close = openModal('♛ ' + (you ? 'Your road to Primus' : M(id).name + '\'s road to Primus'), body);
+}
 function nextRankStat(sc) {
   const r = sc.rank;
   if (!r.next) return h('div', { class: 'card-qstat next-rank' }, h('div', { class: 'card-qstat-val', style: 'font-size:17px;color:' + r.rank.color }, 'Peerless ✦'), h('div', { class: 'card-qstat-label' }, 'top rank'));
@@ -1826,8 +1872,11 @@ function playerCard(sc, isPrimus, place, stand) {
       inner.appendChild(h('div', { class: 'mini-badges' }, bs.length ? bs.map(b => h('span', null, b.icon + ' ' + b.name + ' ' + '★'.repeat(b.tier))) : h('span', null, 'First badge coming soon')));
     }
     const ps = primusScores(sc.cur.key).find(x => x.id === id);
-    if (ps) inner.appendChild(h('div', { class: 'ghost' }, h('div', { class: 'lbl' }, h('span', null, '♛ PRIMUS RACE · ' + (primusScores(sc.cur.key).filter(x => primusPlace(sc.cur.key, x.id) === place).length > 1 ? '=' : '#') + place), h('span', { style: 'color:var(--muted)' }, ps.pts + ' Primus pts')),
-      h('div', { class: 'track' }, h('i', { style: 'width:' + Math.round(ps.score / Math.max(1, primusScores(sc.cur.key)[0].score) * 100) + '%' })), h('small', null, ps.active + '/' + ps.std + ' days · ' + ps.mins + ' min this week')));
+    // Expanded card: how far from the Primus, tap for what it would take (Chris, Nov 30, 2026)
+    const pg = ps ? primusGap(id, sc.cur.key) : null, pgText = !pg ? '' : pg.kind === 'lead' ? '♛ Leading the Primus' + (pg.lead > 0 ? ' by ' + pg.lead + ' pts' : '') : pg.kind === 'tied' ? '= Tied for the Primus: 1 pt takes it' : pg.kind === 'open' ? '♛ Primus is open: any workout leads' : pg.gap + ' pts to ♛ Primus';
+    if (ps) inner.appendChild(h('button', { class: 'ghost pg-btn', type: 'button', 'aria-label': pgText + '. Tap to see what it takes.', onclick: () => openPrimusPath(id) }, h('div', { class: 'lbl' }, h('span', null, '♛ PRIMUS RACE · ' + (primusScores(sc.cur.key).filter(x => primusPlace(sc.cur.key, x.id) === place).length > 1 ? '=' : '#') + place), h('span', { style: 'color:var(--muted)' }, ps.pts + ' Primus pts')),
+      h('div', { class: 'pg-main' + (pg.kind === 'lead' ? ' lead' : '') }, pgText + ' ›'),
+      h('div', { class: 'track' }, h('i', { style: 'width:' + Math.round(ps.score / Math.max(1, primusScores(sc.cur.key)[0].score) * 100) + '%' })), h('small', null, ps.active + '/' + ps.std + ' days · ' + ps.mins + ' min this week'), (() => { const hint = primusHint(id, pg); return hint ? h('div', { class: 'pg-hint' }, '💡 ' + hint) : null; })()));
     inner.appendChild(h('div', { class: 'card-actions' }, mine
       ? h('button', { class: 'primary', type: 'button', onclick: () => go('progress') }, '📈 My full progress')
       : [h('button', { class: 'primary', type: 'button', onclick: () => openCheerNote(id) }, '🔥 Cheer ' + m.name),
