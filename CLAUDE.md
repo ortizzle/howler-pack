@@ -44,6 +44,7 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
 
 ## Game rules (where to change them)
 
+- **The points are called Laurels on screen** (Chris, Nov 30, 2026: "similar to the book"; icon 🌿). Code and these notes still say Merit (`score()`, `openMeritBreakdown`, `weekMerit`…); only user-facing text changed. Use "Laurels" as a plural ("Laurels are", "1 Laurel").
 - **Rules and Merit values:** `RULES`. **One Merit scale for everyone** (Chris chose this, Nov 25, 2026):
   - Showing up pays the same: Active Day +15, Standard +50, chain, together, cheers, goals, Primus, race.
   - **No cliff at 20 minutes** (Chris, Nov 26, 2026): a day short of an Active Day earns part of the +15, about ¾ point a minute (or by MET-minutes for parents), as "Showing up · N of 20 min". The 20-minute line still decides Active Days for the Standard, Primus and the race.
