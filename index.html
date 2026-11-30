@@ -74,6 +74,8 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .card-quiet { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: rgba(110,95,70,.12); color: var(--muted); }
 .card-summary { display: flex; align-items: center; gap: 10px; padding: 6px 14px 12px; min-height: 56px; width: 100%; text-align: left; }
 .ghost.pg-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; } .pg-main { font-family: var(--fh); font-size: 19px; font-weight: 700; margin: 2px 0 4px; } .plan-add { width: auto; padding: 0 14px; min-height: 44px; } .plan-row { display: grid; grid-template-columns: 30px 1fr auto 44px; align-items: center; cursor: default; } .plan-total { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; text-align: center; } .plan-total b { display: block; font-family: var(--fh); font-size: 30px; color: var(--accent); } .plan-total small { color: var(--muted); } .plan-notes { margin: 6px 0 0 18px; font-size: 14px; line-height: 1.5; }
+.rt-rule { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,.06); } .rt-rule b { display: block; font-size: 16px; } .rt-rule small { color: var(--muted); font-size: 13px; } .rt-ic { font-size: 24px; text-align: center; }
+.rt-dots { display: flex; gap: 8px; margin: 6px 0; } .rt-dots span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2px solid rgba(160,120,40,.4); color: var(--muted); font-weight: 700; } .rt-dots span.on { background: var(--accent); border-color: var(--accent); color: #fff; } .rt-today { font-size: 15px; margin: 6px 0 0; }
 .pg-hint { font-size: 14px; margin-top: 6px; } .pg-main.lead { color: var(--gold, #a07800); }
 .pp-plan { font-size: 14px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(201,162,39,.12); } .pp-head { font-size: 16px; font-weight: 600; margin: 4px 0 10px; } .pp-row { width: 100%; background: none; border: 0; border-top: 1px solid rgba(0,0,0,.06); font: inherit; text-align: left; min-height: 44px; align-items: center; cursor: pointer; color: inherit; } .pp-row.enough b { color: #2e7d32; }
 .card-name-block { flex: 1; min-width: 0; }
@@ -291,7 +293,7 @@ body.pup .fab { font-family: var(--fp); font-weight: 800; }
 .imp-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .imp-row.off { opacity: .45; } .imp-row .ll { flex: 1; } .imp-row small { display: block; color: var(--muted); font-size: 12px; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -160%); z-index: 200; background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100% - 32px); transition: transform .25s; box-shadow: 0 6px 24px rgba(0,0,0,.3); display: flex; align-items: center; gap: 12px; }
-.toast.show { transform: translate(-50%, 0); }
+.toast.show { transform: translate(-50%, 0); } .toast { width: max-content; } .toast > span { flex: 1 1 auto; min-width: 0; }
 .toast-act { min-height: 36px; padding: 0 12px; border-radius: 8px; background: var(--gold); color: #1e1a14; font-weight: 700; flex: 0 0 auto; }
 /* week, metrics, rank */
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
@@ -3230,9 +3232,17 @@ function ruleTip() {
   const s = Local.get('rule_tips', { n: 0, at: 0 }); if (s.n >= 3 || Date.now() - s.at < 3 * 3600000) return;
   if (document.querySelector('.cheer-toast') || document.querySelector('.modal-back')) return;   // the cheer or the tour gets this open
   const r = R(id), sc = score(id), d = sc.days[AZ.today()] || { min: 0 }, need = sc.cur.need, have = sc.cur.active, pup = isPup(id);
-  const bar = pup ? r.activeMin + '+ minutes' : r.activeMin + '+ minutes (or a hard 20-minute run)';
-  const todayBit = d.active ? 'Today is already an Active Day ✓' : d.min ? 'Today: ' + d.min + ' of ' + r.activeMin + ' min, ' + (r.activeMin - d.min) + ' more for +' + r.activeDay : 'Nothing yet today';
-  toast((pup ? '🐾 ' : '🐺 ') + bar + ' = an Active Day, +' + r.activeDay + ' Laurels. ' + need + ' this week = the Standard, +' + r.standard + '. You\'re at ' + have + ' of ' + need + '. ' + todayBit + '.', 'How points work', openCodex);
+  // A sheet from the bottom, not a toast (Chris, Nov 30, 2026: the toast squeezed into a narrow column)
+  const todayLine = d.active ? '✓ Today is already an Active Day' : d.min ? 'Today: ' + d.min + ' of ' + r.activeMin + ' min. ' + (r.activeMin - d.min) + ' more makes it an Active Day.' : 'Nothing logged yet today.';
+  const dots = h('div', { class: 'rt-dots', 'aria-label': have + ' of ' + need + ' Active Days this week' }, Array.from({ length: need }, (_, i) => h('span', { class: i < have ? 'on' : '' }, i < have ? '✓' : String(i + 1))));
+  const body = h('div', { class: 'log-body rt-sheet' },
+    h('div', { class: 'rt-rule' }, h('span', { class: 'rt-ic' }, '📅'), h('div', null, h('b', null, r.activeMin + '+ minutes = an Active Day'), h('small', null, (pup ? 'Any activity counts.' : 'Or a hard 20-minute run.') + ' +' + r.activeDay + ' Laurels'))),
+    h('div', { class: 'rt-rule' }, h('span', { class: 'rt-ic' }, '✦'), h('div', null, h('b', null, need + ' Active Days this week = the Standard'), h('small', null, '+' + r.standard + ' Laurels, and your chain grows'))),
+    h('div', { class: 'rt-rule' }, h('span', { class: 'rt-ic' }, '♛'), h('div', null, h('b', null, 'Most Primus points by Sunday = the crown'), h('small', null, '+' + RULES.primus + ' Laurels'))),
+    h('div', { class: 'fld' }, 'Your week'), dots, h('p', { class: 'rt-today' }, todayLine),
+    h('div', { class: 'two', style: 'margin-top:12px' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openCodex(); } }, 'How points work'),
+      h('button', { class: 'btn-primary', type: 'button', onclick: () => { close(); openCalc(); } }, d.active ? 'Got it' : '🧮 Plan today')));
+  const close = openModal((pup ? '🐾 ' : '🐺 ') + 'How you earn Laurels', body);
   Local.set('rule_tips', { n: s.n + 1, at: Date.now() });
 }
 function toastNewCheers() {
