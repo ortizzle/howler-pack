@@ -92,6 +92,9 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .cx-ic { font-size: 26px; text-align: center; line-height: 1.2; } .cx-like { font-style: italic; color: var(--muted); }
 .cx-sum { font-size: 14px; line-height: 1.5; margin: 6px 0 4px; }
 .hb-sent { font-size: 12px; color: var(--accent); white-space: nowrap; align-self: center; }
+.mb-open { display: block; width: 100%; min-height: 44px; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(160,120,40,.45); background: rgba(201,162,39,.12); font: inherit; font-weight: 700; color: var(--ink, #1e1a14); text-align: left; cursor: pointer; }
+.mb-sheet .pb-row { grid-template-columns: 56px 1fr auto; } .mb-sheet .pb-d { white-space: nowrap; }
+.mb-sum { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); } .mb-sheet .seg { margin-bottom: 10px; } .pb-head small { font-weight: 400; color: var(--muted); font-family: inherit; font-size: 12px; } .mb-more { margin-top: 6px; }
 .cheer-for { display: block; color: var(--accent); font-style: italic; font-size: 12px; }
 .cheer-what { margin-bottom: 10px; } .lbl-sm { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 2px 0 6px; }
 .stand-note { font-size: 12px; color: var(--muted); font-style: italic; margin: -4px 2px 10px; }
@@ -793,7 +796,7 @@ function rankOf(pts) { let i = 0; RANKS.forEach((r, j) => { if (pts >= r.min) i 
 // ───────────────────────── Seasons, races and lore. December is the trial run; then quarterly.
 const SEASONS = [
   // The Passage ends Sun Jan 3 so the New Year week stays whole; Season 1 starts Mon Jan 4 (Chris, Nov 28, 2026)
-  { id: 's0', name: 'The Passage', sub: 'Trial run', start: '2026-12-01', end: '2027-01-03', trial: true,
+  { id: 's0', name: 'The Passage', sub: 'Trial run', start: '2026-11-30', end: '2027-01-03', trial: true,   // starts Mon Nov 30 so every week is whole (Chris, Nov 30, 2026)
     race: { name: 'Race to the New Year', unit: 'Pack Steps', goal: 75, stations: [
       { at: 8, icon: '⛏️', name: 'The Mines of Lykos', lore: 'Darrow grows up in Lykos, a mining town deep under the surface of Mars. Reds like him dig for helium-3, the fuel that lets people live on other planets. Reds are the lowest Color in their world, but they are tough, loyal, and they love to sing and dance.' },
       { at: 18, icon: '⚒', name: 'The Sons of Ares', lore: 'The Sons of Ares are a secret group working for a fairer world, where your Color does not decide your life. Dancer, one of their leaders, recruits Darrow. Ares was the Greek god of war; the Romans called him Mars, which is also the name of the planet.' },
@@ -845,10 +848,10 @@ const SEASONS = [
 ];
 // Practice Week: a warm-up before The Passage. Points, ranks, Primus and a mini race work, then everything restarts Dec 1.
 // It is deliberately not in SEASONS (no Hall of Honors crest, no goals); practice workouts stay in the Annals as history.
-const PRACTICE = { id: 'p0', name: 'Practice Week', sub: 'Warm-up', start: '2026-11-23', end: '2026-11-30', practice: true,
+const PRACTICE = { id: 'p0', name: 'Practice Week', sub: 'Warm-up', start: '2026-11-23', end: '2026-11-29', practice: true,
   race: { name: 'Warm-up Walk', unit: 'Pack Steps', goal: 15, stations: [
     { at: 6, icon: '🐾', name: 'First Steps', lore: 'Every pack starts the same way: a few people deciding to move together. In Red Rising, the Howlers begin as a handful of students who choose to trust each other. That is this week.' },
-    { at: 15, icon: '🚪', name: 'The Gate of the Passage', lore: 'You made it to the gate. On December 1 the real trial run begins: Merit resets to zero, the Race to the New Year starts, and every Active Day counts. See you on the other side.' },
+    { at: 15, icon: '🚪', name: 'The Gate of the Passage', lore: 'You made it to the gate. On Monday, November 30 the real trial run begins: Merit resets to zero, the Race to the New Year starts, and every Active Day counts. See you on the other side.' },
   ] } };
 function seasonFor(day) { return SEASONS.find(x => x.start <= day && day <= x.end) || (PRACTICE.start <= day && day <= PRACTICE.end ? PRACTICE : null); }
 function currentSeason() { const t = AZ.today(); return seasonFor(t) || (t < PRACTICE.start ? PRACTICE : SEASONS[SEASONS.length - 1]); }
@@ -991,6 +994,34 @@ function primusBreakdown(id, wk) {
     { key: 'eff', name: 'Effort', icon: '💪', pts: Math.round(sum(g.eff)), items: g.eff }] };
 }
 function primusPoints(id, wk) { return primusBreakdown(id, wk).total; }
+// Every point anyone has earned, line by line (Chris, Nov 30, 2026: "click on someone's name … see the exact breakdown").
+// Same ledger the totals come from, so it always adds up. Weight-progress lines are masked for Pups and for parents who don't share.
+const MB_CATS = [['consistency', '📅', 'Showing up', 'Active Days, the Standard and the chain bonus'], ['effort', '💪', 'Effort', 'what each workout earned'], ['together', '🤝', 'Together & cheers', 'workouts together and cheers sent'],
+  ['progress', '📈', 'Progress', ''], ['bonus', '🏆', 'Bonuses', 'goals, Primus crowns, quests and the race']];
+function meritLedger(id, a, b) { const out = []; SEASONS.filter(se => se.start <= AZ.today() && se.start <= b && se.end >= a).forEach(se => score(id, se).ledger.forEach(e => { if (e.date >= a && e.date <= b && e.date >= se.start && e.date <= se.end && e.pts) out.push(e); })); return out; }
+function openMeritBreakdown(id, by) {
+  const body = h('div', { class: 'pb-sheet mb-sheet' }), m = M(id), pupView = isPup(me()), hideWt = !isPup(id) && (pupView || (id !== me() && !m.share));
+  let per = by || 'year';
+  const draw = () => {
+    clear(body); const today = AZ.today(), a = per === 'week' ? weekKey(today) : per === 'month' ? (today < '2026-12-01' ? SEASONS[0].start : today.slice(0, 8) + '01') : SEASONS[0].start;
+    const led = meritLedger(id, a, today), sum = l => Math.round(l.reduce((s, e) => s + e.pts, 0)), total = sum(led);
+    body.appendChild(segRow([['week', 'This week'], ['month', 'This month'], ['year', 'All year']], per, v => { per = v; draw(); }));
+    body.appendChild(h('div', { class: 'pb-total' }, h('b', { style: 'color:' + houseColor(id) }, total.toLocaleString()), h('span', null, ' Merit ' + (per === 'week' ? 'this week' : per === 'month' ? 'this month' : 'since ' + fmtShort(SEASONS[0].start)))));
+    const cats = MB_CATS.map(([k, ic, name, sub]) => ({ k, ic, name: k === 'progress' ? (isPup(id) ? 'Growth' : hideWt ? 'Personal progress' : 'Progress') : name, sub: k === 'progress' ? (isPup(id) ? 'beating their own bests' : hideWt ? 'their own private goals' : 'weigh-ins, trend lows and best effort weeks') : sub, items: led.filter(e => e.cat === k) }));
+    body.appendChild(h('div', { class: 'pb-sum mb-sum' }, cats.map(c => h('div', { class: 'pb-chip' }, h('span', null, c.ic + ' ' + c.name), h('b', null, sum(c.items).toLocaleString())))));
+    cats.forEach(c => {
+      body.appendChild(h('div', { class: 'pb-head' }, c.ic + ' ' + c.name + ' · ' + sum(c.items).toLocaleString(), c.sub ? h('small', null, ' ' + c.sub) : null));
+      if (!c.items.length) { body.appendChild(h('p', { class: 'hint' }, 'Nothing yet.')); return; }
+      const list = h('div'), rows = c.items.slice().sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
+      const row = e => h('div', { class: 'pb-row' }, h('span', { class: 'pb-d' }, per === 'week' ? DOWS[dow(e.date)] : fmtShort(e.date)), h('span', { class: 'pb-l' }, hideWt && c.k === 'progress' && !/^Best effort week/.test(e.label) ? 'Progress milestone' : e.label), h('b', null, '+' + Math.round(e.pts)));
+      rows.slice(0, 8).forEach(e => list.appendChild(row(e)));
+      if (rows.length > 8) list.appendChild(h('button', { class: 'btn-ghost mb-more', type: 'button', onclick: ev => { ev.currentTarget.remove(); rows.slice(8).forEach(e => list.appendChild(row(e))); } }, 'Show all ' + rows.length));
+      body.appendChild(list);
+    });
+    body.appendChild(h('p', { class: 'hint' }, 'This is the same list the Merit total is added up from, so it always matches. ', h('button', { class: 'linklike', type: 'button', onclick: () => { close(); openCodex(); } }, 'How points work ›')));
+  };
+  const close = openModal('🧾 ' + (id === me() ? 'Your' : m.name + '\'s') + ' points', body); draw();
+}
 function openPrimusBreakdown(id, wk) {
   const b = primusBreakdown(id, wk), pup = isPup(id), r = pup ? RULES.pup : RULES.proctor, body = h('div', { class: 'pb-sheet' });
   body.appendChild(h('div', { class: 'pb-total' }, h('b', { style: 'color:' + houseColor(id) }, b.total), h('span', null, ' Primus pts this week')));
@@ -1002,7 +1033,8 @@ function openPrimusBreakdown(id, wk) {
       h('span', { class: 'pb-d' }, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][dow(e.date)]), h('span', { class: 'pb-l' }, e.label), h('b', null, '+' + Math.round(e.pts)))));
   });
   body.appendChild(h('p', { class: 'hint' }, pup ? 'Effort: 1 point for every 2 minutes, up to ' + r.minCap + ' a day.' : 'Effort: MET × minutes ÷ 10, up to ' + r.effortCap + ' a day, so harder workouts earn more.'));
-  openModal('♛ ' + M(id).name + '\'s Primus points', body);
+  body.appendChild(h('button', { class: 'btn-ghost', type: 'button', style: 'margin-top:8px', onclick: () => { pclose(); openMeritBreakdown(id, 'week'); } }, '🧾 All of ' + (id === me() ? 'your' : M(id).name + '\'s') + ' Merit ›'));
+  const pclose = openModal('♛ ' + M(id).name + '\'s Primus points', body);
 }
 function primusScores(wk, se) {
   return memo('primus:' + wk, () => memberIds().map(id => {
@@ -1032,9 +1064,9 @@ const GOAL_TYPES = {
 // Seasons that overlap a date window (January's month goals span The Passage and Season 1)
 function seasonsIn(a, b) { return SEASONS.filter(se => se.start <= b && se.end >= a); }
 function periodOf(scope, day) { const se = seasonFor(day) || currentSeason(); return scope === 'month' ? day.slice(0, 7) : se.id; }
-function windowOf(scope, day) { if (scope === 'month') { const a = day.slice(0, 8) + '01'; return { a, b: monthEnd(a), name: MONTHS_FULL[+day.slice(5, 7) - 1] }; } const se = seasonFor(day) || currentSeason(); return { a: se.start, b: se.end, name: se.name }; }
+function windowOf(scope, day) { if (scope === 'month') { const m1 = day.slice(0, 8) + '01', a = m1 === '2026-12-01' ? SEASONS[0].start : m1; return { a, b: monthEnd(m1), name: MONTHS_FULL[+day.slice(5, 7) - 1] }; } const se = seasonFor(day) || currentSeason(); return { a: se.start, b: se.end, name: se.name }; }
 function goalsOf(id, scope, day) { const r = rec('goals_' + id + '_' + scope + '_' + periodOf(scope, day || goalDay())); return r ? r.list : null; }
-function goalDay() { return preseason() || practice() ? SEASONS[0].start : AZ.today(); }   // goals start with The Passage
+function goalDay() { const d = preseason() || practice() ? SEASONS[0].start : AZ.today(); return d < '2026-12-01' ? '2026-12-01' : d; }   // Nov 30 belongs to December's goals   // goals start with The Passage
 function goalStatus(id, g, scope, day) {
   day = day || goalDay(); const win = windowOf(scope, day), T = GOAL_TYPES[g.type]; if (!T) return { v: 0, pct: 0, done: false, onPace: true };
   const v = T.val(id, win.a, win.b), elapsed = Math.max(0, (daysBetween(win.a, AZ.today()) + 1)) / (daysBetween(win.a, win.b) + 1);
@@ -1103,9 +1135,9 @@ function pctSeries(ws) { const start = ws[0].lbs; let t = start; return ws.map(w
 function syncGoalAndPrimusAwards() {
   const id = me(), writes = [], today = AZ.today(); if (!id || preseason()) return;
   ['month', 'season'].forEach(scope => {
-    const list = goalsOf(id, scope, today) || [], per = periodOf(scope, today);
+    const gd = goalDay(), list = goalsOf(id, scope, gd) || [], per = periodOf(scope, gd);
     list.forEach(g => { const key = 'aw_' + id + '_goal_' + scope + '_' + per + '_' + g.type;
-      if (goalStatus(id, g, scope, today).done && !rec(key)) writes.push({ id: key, type: 'award', member: id, cat: 'bonus', date: today, label: (scope === 'month' ? 'Monthly' : 'Season') + ' goal: ' + GOAL_TYPES[g.type].label(g.target), pts: R(id)[scope === 'month' ? 'goalMonth' : 'goalSeason'] }); });
+      if (goalStatus(id, g, scope, gd).done && !rec(key)) writes.push({ id: key, type: 'award', member: id, cat: 'bonus', date: today, label: (scope === 'month' ? 'Monthly' : 'Season') + ' goal: ' + GOAL_TYPES[g.type].label(g.target), pts: R(id)[scope === 'month' ? 'goalMonth' : 'goalSeason'] }); });
   });
   // Crown last week's Primus. Any phone may write it; one award per winner (aw_primus_<week>_<id>), so phones agree.
   // Monday and Tuesday it's re-decided on every sync, so a Sunday workout logged Monday morning still counts; after that it's final.
@@ -1199,7 +1231,7 @@ function coachStats(id) {
   const sc = score(id), se = sc.se, wk = sc.cur, left = Math.max(0, wk.need - wk.active), today = AZ.today();
   const last = all('workout').filter(w => w.member === id && w.date <= today).sort((a, b) => a.date < b.date ? 1 : -1)[0];
   const ps = primusScores(weekKey(today)), place = ps.findIndex(x => x.id === id) + 1, rs = raceState(se);
-  const o = { name: M(id).name, role: isPup(id) ? 'kid' : 'parent', season: se.name + (se.trial ? ' (December trial run)' : se.practice ? ' (practice; points reset Dec 1)' : ''),
+  const o = { name: M(id).name, role: isPup(id) ? 'kid' : 'parent', season: se.name + (se.trial ? ' (December trial run)' : se.practice ? ' (practice; points reset Nov 30)' : ''),
     activeDaysThisWeek: wk.active, weeklyTarget: wk.need, daysLeftInWeek: 6 - dow(today), standardMet: wk.standard, moreDaysNeeded: left,
     chainWeeks: sc.chain, seasonMerit: sc.total, yearMerit: sc.year, rank: sc.rank.rank.name, primusRacePlace: place + ' of ' + ps.length, timesPrimus: primusCount(id),
     lastWorkout: last ? actLabel(last) + ' on ' + fmtDow(last.date) : 'none yet', packRace: rs.steps + ' of ' + rs.goal + ' ' + se.race.unit + ' toward ' + se.race.name,
@@ -1498,7 +1530,7 @@ function openLog(preset) {
     finally { if (ed) DB.records[ed.id] = saved; else f.crew.forEach((id, i) => delete DB.records['__tmp' + i]); _ver++; }
     clear(preview).appendChild(h('div', { class: 'gain' }, f.crew.map(i => h('span', null, h('b', null, (g[i] >= 0 ? '+' : '') + g[i]), ' ' + M(i).name + (ed ? ' (change)' : '')))));
     if (!isPup(f.crew[0])) { const mm = metFor(base()); preview.appendChild(h('div', { class: 'hint' }, ACT[f.act].name + ' ≈ ' + mm.met.toFixed(1) + ' MET · ' + mm.how)); }
-    if (preseason() || practice()) preview.appendChild(h('div', { class: 'hint' }, 'Practice Week: these points are for fun and reset Dec 1 when The Passage starts.'));
+    if (preseason() || practice()) preview.appendChild(h('div', { class: 'hint' }, 'Practice Week: these points are for fun and reset ' + fmtShort(SEASONS[0].start) + ' when The Passage starts.'));
   }
   function save() {
     if (ed && f.groupAll) { const others = ed.group ? all('workout').filter(x => x.group === ed.group && x.id !== ed.id) : [];
@@ -1767,6 +1799,7 @@ function playerCard(sc, isPrimus, place, stand) {
       nextRankStat(sc)),
     h('div', { class: 'card-chevron', 'aria-hidden': 'true' }, '▼')));
   const side = cardSide[id] || 'stats', inner = h('div', { class: 'card-detail-inner' });
+  inner.appendChild(h('button', { class: 'mb-open', type: 'button', onclick: () => openMeritBreakdown(id) }, '🧾 See how ' + (mine ? 'you' : m.name) + ' earned ' + sc.year.toLocaleString() + ' Merit ›'));
   inner.appendChild(h('div', { class: 'card-tab-row' }, [['stats', '⚔ Stats'], ['annals', '📜 The Annals']].map(t => h('button', { class: 'card-tab' + (side === t[0] ? ' active' : ''), type: 'button', onclick: () => { cardSide[id] = t[0]; render(); } }, t[1]))));
   if (side === 'stats') {
     inner.appendChild(swordBar(sc));
@@ -2083,7 +2116,7 @@ function seasonBanner() {
     h('div', { class: 'left' }, daysBetween(t, se.start), h('small', null, 'days to go')));
   return coachBanner(se);
   const nx = nextSeason(se);
-  return h('div', { class: 'season-banner' }, h('div', null, h('b', null, se.name + ' · ' + se.sub), h('small', null, se.trial ? 'Merit and ranks count from Dec 1 and build all year. ' + (nx ? nx.name + ': ' + nx.sub : 'The next season') + ' starts ' + (nx ? fmtShort(nx.start) : 'soon') + ' with a new race.' : fmtShort(se.start) + ' – ' + fmtShort(se.end) + ' · ranks reset each season')),
+  return h('div', { class: 'season-banner' }, h('div', null, h('b', null, se.name + ' · ' + se.sub), h('small', null, se.trial ? 'Merit and ranks count from ' + fmtShort(se.start) + ' and build all year. ' + (nx ? nx.name + ': ' + nx.sub : 'The next season') + ' starts ' + (nx ? fmtShort(nx.start) : 'soon') + ' with a new race.' : fmtShort(se.start) + ' – ' + fmtShort(se.end) + ' · ranks reset each season')),
     h('div', { class: 'left' }, daysBetween(t, se.end), h('small', null, 'days left')));
 }
 
@@ -2710,7 +2743,7 @@ function tourCards(id, mode) {
   if (mode === 'passage') return [passage];
   const pickG = () => { const g = document.querySelector('.tour .color-grid'); if (g) g.replaceWith(colorGrid(id, pickG)); };
   const colorCard = () => tourCard('🎨', 'Choose your Color', h('p', null, 'In Red Rising everyone has a Color. Which one fits you? Gold is earned, not picked. (Change it anytime in Settings.)'), colorGrid(id, pickG));
-  const practiceNote = practice() ? h('p', { class: 'hint' }, 'This week is Practice Week: try everything out. Points restart at 0 on December 1.') : null;
+  const practiceNote = practice() ? h('p', { class: 'hint' }, 'This week is Practice Week: try everything out. Points restart at 0 on ' + fmtShort(SEASONS[0].start) + '.') : null;
   const cards = pup ? [
     tourCard('🐺', 'Welcome to the Howler Pack, ' + m.name + '!', h('p', null, 'Your pack: ' + pack + (dg.length ? ', plus ' + dg.join(' & ') : '') + '.'), h('p', null, 'In Red Rising, Darrow\'s Howlers look out for each other. That\'s us. Swipe through to see how it works.'), practiceNote),
     tourCard('⏱', 'Every minute counts', h('p', null, 'Move for 2 minutes = 1 Merit (our points). Taekwondo, dog walks, bike rides, playing outside: it all counts the same.'), h('p', null, 'Move 20+ minutes in a day and it\'s an ', h('b', null, 'Active Day: +' + R(id).activeDay), '.')),
@@ -2745,7 +2778,7 @@ function openTour(id, mode) {
   }
   let x0 = null; body.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   body.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) < 50) return; if (dx < 0 && i < cards.length - 1) i++; else if (dx > 0 && i) i--; else return; draw(); });
-  const close = openModal(mode === 'passage' ? 'December 1' : isPup(id) ? 'Welcome, Pup! 🐾' : 'Welcome to the Pack', body, { onClose: done }); draw();
+  const close = openModal(mode === 'passage' ? 'The Passage begins' : isPup(id) ? 'Welcome, Pup! 🐾' : 'Welcome to the Pack', body, { onClose: done }); draw();
 }
 // First open shows the welcome; on/after Dec 1 everyone also gets "The Passage begins" once. Automated browsers skip it (tests opt in with tour_test).
 function maybeTour(id) {
@@ -2763,7 +2796,7 @@ function openCodex() {
   sec('Two things to know first');
   body.appendChild(h('div', { class: 'cx-big' },
     h('div', { class: 'cx-one' }, h('div', { class: 'cx-ic' }, '🏛'), h('div', null, h('b', null, 'Merit: your points for the whole year'),
-      h('p', null, 'Every workout, cheer, goal and quest adds Merit. It ', h('b', null, 'never goes back to zero'), ' (it starts Dec 1 and keeps growing all year), and it climbs your rank, from 🔗 Lowborn up to ✦ Peerless Scarred.'),
+      h('p', null, 'Every workout, cheer, goal and quest adds Merit. It ', h('b', null, 'never goes back to zero'), ' (it starts ' + fmtShort(SEASONS[0].start) + ' and keeps growing all year), and it climbs your rank, from 🔗 Lowborn up to ✦ Peerless Scarred.'),
       h('p', { class: 'cx-like' }, 'Like a piggy bank: it only fills up.'))),
     h('div', { class: 'cx-one' }, h('div', { class: 'cx-ic' }, '♛'), h('div', null, h('b', null, 'Primus: this week\'s crown'),
       h('p', null, 'Every Monday everyone starts at ', h('b', null, '0 Primus points'), '. Only moving counts: Active Days, meeting the Standard and effort. Whoever has the most by Sunday night wins the crown and +' + RULES.primus + ' Merit.'),
@@ -2795,13 +2828,13 @@ function openCodex() {
     ['Praetorians: best effort week yet (intensity × minutes, uncapped; from your 3rd week)', '+' + G.bestWeek],
     ['Pups: best week of minutes yet', '+' + G.bestWeek], ['Pups: longest single outing yet (30+ min, once a week)', '+' + G.longest],
     ['Pups: taekwondo stripe · belt test passed', '+' + G.stripe + ' · +' + G.belt], ['Pups: personal best (up to ' + G.pbWeeklyMax + ' a week)', '+' + G.pb]]); }
-  sec('Ranks: built all year', 'Your rank grows from Dec 1 through the whole year and never resets. Each rank takes more than the last; reaching Gold turns your Color Gold, and Peerless Scarred takes beating your Standard week after week.');
+  sec('Ranks: built all year', 'Your rank grows from ' + fmtShort(SEASONS[0].start) + ' through the whole year and never resets. Each rank takes more than the last; reaching Gold turns your Color Gold, and Peerless Scarred takes beating your Standard week after week.');
   table(RANKS.map(r => [h('span', null, h('b', { style: 'color:' + r.color }, r.icon + ' ' + r.name), ' · ', h('i', null, r.motto)), r.min.toLocaleString()]));
   sec('Seasons keep it fresh', 'Each quarter brings a new race toward a holiday, new season goals and lore to unlock; goals also reset every month. Seasons run whole weeks (Monday to Sunday), so no week is ever split. Your color at the end of each season goes in the Hall of Honors.');
   table(SEASONS.map(x => [x.name + (x.sub ? ' · ' + x.sub : ''), fmtShort(x.start) + ' – ' + fmtShort(x.end)]));
   sec('Weekly Primus', 'Primus points are your workout Merit for the week: Active Day and showing-up points, the Standard bonus and effort points. Cheers, goals, quests, chain bonuses, stripes and ' + (isPup(me()) ? 'other bonus' : 'weight-trend') + ' points don\'t count, so the number is exactly what your workouts earned. Most points by Sunday night wins. A tie means no crown yet; if the week ends tied, everyone tied shares it.');
   sec('The race', 'Every Active Day moves the pack one step; every activity done together adds one more. Hit a holiday checkpoint on time and everyone earns a bonus.');
-  sec('Practice Week (Nov 23–30)', 'Points count for practice, then everything resets on Dec 1 when The Passage begins.');
+  sec('Practice Week (' + fmtShort(PRACTICE.start) + '–' + fmtShort(PRACTICE.end).replace(/^\w+ /, '') + ')', 'Points counted for practice, then everything reset on ' + fmtShort(SEASONS[0].start) + ' when The Passage began.');
   const closeCx = openModal('📜 The Codex: how the Pack works', body);
 }
 function openLoreLibrary() {

@@ -56,6 +56,9 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
   - **Praetorians' best effort week yet** (+25, `RULES.growth.bestWeek`) rewards beating your own weekly effort (MET × min ÷ 10, uncapped), from your 3rd week on. A harder week counts as a better week.
   - **Pups' growth points** (`RULES.growth`) balance the parents' weight-progress points: best week yet (by minutes), longest outing yet, taekwondo stripe/belt and personal bests. `milestone` records are added via `openMilestone`.
   - Kid bonus points may come later; Chris expects the kids to push harder instead.
+- **Merit breakdown for anyone** (Chris, Nov 30, 2026: "click on someone's name … see the exact breakdown"): an open Pack card starts with **🧾 See how Kat earned N Merit ›** (`openMeritBreakdown(id, by)`), and every Primus sheet links to it.
+  - This week / This month / All year; five category chips (Showing up, Effort, Together & cheers, Progress or Growth, Bonuses) and every ledger line (`meritLedger`, the same entries `score()` totals, so "All year" always equals the card's number).
+  - Weight-progress lines become "Progress milestone" under "Personal progress" for Pups, and for parents who don't share their %. Only the owner sees their own trend labels.
 - **The Codex** (`openCodex`) shows every rule and number. **It opens with "Two things to know first"** (Chris, Nov 27, 2026): Merit (the whole year, never resets, climbs your rank; "like a piggy bank") vs the Primus (this week's crown, everyone starts at 0 Primus points each Monday; "like a race every week"), in kid words, before any numbers. Keep it first and keep it kid-readable. It's generated from `RULES` / `RANKS`, so it can't drift. Linked from the Pack tab, Settings, and "How points work ›" under The Pack.
 - **Activities and MET values:** `ACTIVITIES`.
 - **Taekwondo is about 35 minutes of actual training** (`TKD_MIN`), used by the kids' big button, the TKD check-in and sample data.
@@ -81,14 +84,15 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
       - Below it are three small tiles: active days → Explore (Active Days, everyone), met the Standard → this week's recap, together → Explore (Together, everyone). They replaced the old wrapping "ACTIVE DAYS THIS WK" tiles.
     - The **Cheers** tile on a Pack card opens `openCheersFor(id)`: your cheers (opening them marks them seen), or someone else's plus "📣 Cheer them".
   - **Background notifications only exist on Android Chrome** (Periodic Background Sync in `sw.js`; Chrome picks the cadence). iOS has no periodic sync, and real push would need a small push server, which the app doesn't have. `enableNotifications` says so on iPhone.
-- **Practice Week:** `PRACTICE` (Nov 23–30, 2026).
+- **Practice Week:** `PRACTICE` (Mon Nov 23 – Sun Nov 29, 2026). **The Passage starts Mon Nov 30** (Chris, Nov 30, 2026: "consistency and simplicity"), so every week is a whole Mon–Sun week. User-facing dates come from `SEASONS[0].start` / `PRACTICE`, not hard-coded "Dec 1".
   - It's deliberately not in `SEASONS`. `seasonFor` / `currentSeason` return it for those dates.
-  - Points, ranks, Primus and a 15-step warm-up race work, then everything restarts Dec 1 with The Passage.
+  - Points, ranks, Primus and a 15-step warm-up race work, then everything restarts Nov 30 with The Passage.
+  - **December's month goals include Mon Nov 30** (`windowOf` starts Dec 2026 at `SEASONS[0].start`; `goalDay()` never returns a November date), so the first day counts. Every other month is a plain calendar month.
   - `practice()` is true during it. Goals point at December (`goalDay`).
   - Practice Primus crowns don't count in `primusCount`.
   - Practice workouts stay in the Annals.
 - **Seasons, races, lore:** `SEASONS`.
-  - **Seasons run whole Mon–Sun weeks** (Chris, Nov 28, 2026). The Passage is Dec 1 – Sun Jan 3. After that, the week holding the 1st of a new quarter starts the new season: Season 1 Jan 4 – Mar 28, Season 2 Mar 29 – Jun 27, Season 3 Jun 28 – Sep 26, Season 4 Sep 27 – Sun Jan 2, 2028 (the New Year week stays with December, like this year). Each season scores its own weeks, so keep boundaries on Mon/Sun; `weeks-test` checks it. Only the Nov 30 week is split (Monday is Practice Week), accepted as is. The Codex lists the dates from `SEASONS`.
+  - **Seasons run whole Mon–Sun weeks** (Chris, Nov 28 and 30, 2026). The Passage is Mon Nov 30 – Sun Jan 3. After that, the week holding the 1st of a new quarter starts the new season: Season 1 Jan 4 – Mar 28, Season 2 Mar 29 – Jun 27, Season 3 Jun 28 – Sep 26, Season 4 Sep 27 – Sun Jan 2, 2028 (the New Year week stays with December, like this year). Each season scores its own weeks, so keep boundaries on Mon/Sun; `weeks-test` checks it. The Codex lists the dates from `SEASONS`.
   - **Reporting is by calendar month** (Chris, Nov 28, 2026: "month based regardless of weekly goals"): monthly goals, the explorer's "by month" and any monthly summary use the 1st to the last day of the month, whatever the season weeks do.
   - The chain still restarts each season; Chris hasn't asked to carry it over.
   - Monthly goals can span two seasons (January): `seasonsIn(a, b)` sums across them.
