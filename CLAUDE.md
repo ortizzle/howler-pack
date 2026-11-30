@@ -133,6 +133,7 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
   - Tapping a row opens the log sheet pre-filled.
   - When the 60/day effort cap makes several rows tie, it says so ("N left today") and each capped row shows **maxes out in N min**. Ties sort by that, so the hardest workout comes first.
   - Pups see one line ("any N minutes = +X"; every activity counts the same for them) plus their favorites, with no MET talk.
+  - **🧮 Add up a plan** (Chris, Nov 30, 2026: "add up some workouts to see how I might do"): a second mode in the calculator. Stack activities + minutes for today; `planGain(id, items)` dry-runs them together (temporary `__plan<i>` records, never saved) and shows what each line adds, the total Laurels and Primus points, whether today becomes an Active Day, and Standard progress. "Log the first one" opens the log sheet.
 - **Where & how far** (Chris, Nov 25, 2026): every log sheet, kids' included, shows a route/place box (`title`) and, for distance activities, miles (`detail.miles`) right after "When". They're visible, never required, and recent places (`recentPlaces`) are one-tap chips so they're nearly always answered. These fields are not in "More stats".
 - **Editing:** tapping an Annals entry calls `openLog({ edit: record })`, which updates that record in place.
   - **Only the person who logged a workout (`by`) can change its shared facts** (activity, class type, minutes, date, place, distance, dogs) and use Apply to everyone (Chris, Nov 25, 2026). `canChange` / `canApplyAll`.

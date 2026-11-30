@@ -73,7 +73,8 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .card-arch { font-family: var(--fh); font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 1px 8px; border-radius: 3px; background: linear-gradient(to right, #c9a227, #e8b830); color: #fff; box-shadow: 0 1px 4px rgba(200,144,10,.4); }
 .card-quiet { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: rgba(110,95,70,.12); color: var(--muted); }
 .card-summary { display: flex; align-items: center; gap: 10px; padding: 6px 14px 12px; min-height: 56px; width: 100%; text-align: left; }
-.ghost.pg-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; } .pg-main { font-family: var(--fh); font-size: 19px; font-weight: 700; margin: 2px 0 4px; } .pg-hint { font-size: 14px; margin-top: 6px; } .pg-main.lead { color: var(--gold, #a07800); }
+.ghost.pg-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; } .pg-main { font-family: var(--fh); font-size: 19px; font-weight: 700; margin: 2px 0 4px; } .plan-add { width: auto; padding: 0 14px; min-height: 44px; } .plan-row { display: grid; grid-template-columns: 30px 1fr auto 44px; align-items: center; cursor: default; } .plan-total { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; text-align: center; } .plan-total b { display: block; font-family: var(--fh); font-size: 30px; color: var(--accent); } .plan-total small { color: var(--muted); } .plan-notes { margin: 6px 0 0 18px; font-size: 14px; line-height: 1.5; }
+.pg-hint { font-size: 14px; margin-top: 6px; } .pg-main.lead { color: var(--gold, #a07800); }
 .pp-plan { font-size: 14px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(201,162,39,.12); } .pp-head { font-size: 16px; font-weight: 600; margin: 4px 0 10px; } .pp-row { width: 100%; background: none; border: 0; border-top: 1px solid rgba(0,0,0,.06); font: inherit; text-align: left; min-height: 44px; align-items: center; cursor: pointer; color: inherit; } .pp-row.enough b { color: #2e7d32; }
 .card-name-block { flex: 1; min-width: 0; }
 .card-name { font-family: var(--fh); font-size: 22px; font-weight: 700; color: var(--house-color); line-height: 1.1; }
@@ -1352,10 +1353,46 @@ function myPace(id, act, cls) {
   if (d.mph || (d.miles && w.min)) out.mph = d.mph || Math.round(d.miles / (w.min / 60) * 10) / 10;
   if (d.incline) out.incline = d.incline; if (d.watts) out.watts = d.watts; return out;
 }
+// Add up a plan (Chris, Nov 30, 2026: "add up some workouts to see how I might do"): dry-run several workouts today together
+function planGain(id, items) {
+  const wk = weekKey(AZ.today()), se = currentSeason(), base = score(id, se).total, pBase = primusPoints(id, wk), steps = [];
+  let out;
+  try {
+    items.forEach((it, i) => { DB.records['__plan' + i] = { id: '__plan' + i, type: 'workout', member: id, date: AZ.today(), act: it.act, min: it.min, felt: 'normal', by: id, createdAt: Date.now() + i, detail: it.cls ? { cls: it.cls } : null }; _ver++;
+      steps.push(score(id, se).total - base - (steps.length ? steps.reduce((a, b) => a + b, 0) : 0)); });
+    const d = days(id, se)[AZ.today()] || { min: 0, active: false }, sc = score(id, se);
+    out = { total: Math.round(sc.total - base), primus: Math.round(primusPoints(id, wk) - pBase), steps: steps.map(Math.round), active: !!d.active, min: d.min, weekActive: sc.cur.active, need: sc.cur.need, std: sc.cur.standard };
+  } finally { items.forEach((it, i) => delete DB.records['__plan' + i]); _ver++; }
+  return out;
+}
 function openCalc() {
-  const id = me(), pup = isPup(id), body = h('div', { class: 'log-body' }); let mins = Local.get('calc_min', 20);
+  const id = me(), pup = isPup(id), body = h('div', { class: 'log-body' }); let mins = Local.get('calc_min', 20), mode = 'one', plan = [], pick = { act: pup ? 'play' : 'walk', min: 20 };
+  function drawPlan() {
+    const r = R(id), now = planGain(id, []), res = planGain(id, plan);
+    body.appendChild(h('div', { class: 'fld', style: 'margin-top:4px' }, 'Add workouts for today'));
+    body.appendChild(h('div', { class: 'chips' }, ACTIVITIES.filter(a => !a.hidden && !a.mind && (!pup || !a.types)).map(a => h('button', { class: 'chip-btn' + (pick.act === a.id ? ' on' : ''), type: 'button', 'aria-label': a.name, onclick: () => { pick.act = a.id; draw(); } }, a.icon))));
+    body.appendChild(h('div', { class: 'chips', style: 'margin-top:6px' }, [10, 15, 20, 30, 45, 60].map(n => h('button', { class: 'chip-btn' + (pick.min === n ? ' on' : ''), type: 'button', onclick: () => { pick.min = n; draw(); } }, n + 'm')),
+      h('button', { class: 'btn-primary plan-add', type: 'button', onclick: () => { plan.push({ act: pick.act, min: pick.min, cls: ACT[pick.act].types ? lastCls(pick.act) : undefined }); draw(); } }, '＋ Add ' + ACT[pick.act].name + ' ' + pick.min + 'm')));
+    const list = h('div', { class: 'calc-list plan-list' });
+    if (!plan.length) list.appendChild(h('p', { class: 'hint' }, 'Pick an activity and minutes, then tap Add. Stack as many as you like.'));
+    plan.forEach((it, i) => list.appendChild(h('div', { class: 'calc-row plan-row' }, h('span', { class: 'ic' }, ACT[it.act].icon), h('span', { class: 'nm' }, ACT[it.act].name + (it.cls && ACT[it.act].types ? ' · ' + (ACT[it.act].types.find(x => x.id === it.cls) || { name: '' }).name : '') + ' · ' + it.min + ' min'),
+      h('b', null, '+' + res.steps[i]), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Remove', onclick: () => { plan.splice(i, 1); draw(); } }, '✕'))));
+    body.appendChild(list);
+    if (plan.length) {
+      const was = now.active, mins_ = res.min;
+      body.appendChild(h('div', { class: 'plan-total' }, h('div', null, h('b', null, '+' + res.total), h('small', null, 'Laurels today')), h('div', null, h('b', null, '+' + res.primus), h('small', null, 'Primus pts'))));
+      body.appendChild(h('ul', { class: 'plan-notes' },
+        h('li', null, was ? 'Today was already an Active Day ✓' : res.active ? '✓ Makes today an Active Day (+' + r.activeDay + ')' : 'Today: ' + mins_ + ' of ' + r.activeMin + ' min, ' + (r.activeMin - mins_) + ' more for an Active Day'),
+        h('li', null, res.std && !now.std ? '✦ Completes your Standard (+' + r.standard + ')!' : res.std ? '✦ Standard already met this week' : 'This week: ' + res.weekActive + ' of ' + res.need + ' Active Days'),
+        pup || !plan.some(it => ACT[it.act].gentle) ? null : h('li', null, 'Stretching earns a little and tops up other movement, but never makes an Active Day alone.')));
+      body.appendChild(h('div', { class: 'two', style: 'margin-top:8px' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { plan = []; draw(); } }, 'Clear'),
+        h('button', { class: 'btn-primary', type: 'button', onclick: () => { const first = plan[0]; close(); openLog({ act: first.act, min: first.min, cls: first.cls }); } }, 'Log the first one')));
+    }
+  }
   function draw() {
     clear(body);
+    body.appendChild(segRow([['one', 'One workout'], ['plan', '🧮 Add up a plan']], mode, v => { mode = v; draw(); }));
+    if (mode === 'plan') { drawPlan(); return; }
     body.appendChild(h('div', { class: 'fld', style: 'margin-top:0' }, 'How much time do you have?'));
     body.appendChild(h('div', { class: 'chips' }, [10, 15, 20, 30, 45, 60].map(n => h('button', { class: 'chip-btn' + (mins === n ? ' on' : ''), type: 'button', onclick: () => { mins = n; Local.set('calc_min', n); draw(); } }, n + 'm'))));
     if (pup) {
