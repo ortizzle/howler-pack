@@ -76,6 +76,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .ghost.pg-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; } .pg-main { font-family: var(--fh); font-size: 19px; font-weight: 700; margin: 2px 0 4px; } .plan-add { width: auto; padding: 0 14px; min-height: 44px; } .plan-row { display: grid; grid-template-columns: 30px 1fr auto 44px; align-items: center; cursor: default; } .plan-total { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; text-align: center; } .plan-total b { display: block; font-family: var(--fh); font-size: 30px; color: var(--accent); } .plan-total small { color: var(--muted); } .plan-notes { margin: 6px 0 0 18px; font-size: 14px; line-height: 1.5; }
 .rt-rule { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,.06); } .rt-rule b { display: block; font-size: 16px; } .rt-rule small { color: var(--muted); font-size: 13px; } .rt-ic { font-size: 24px; text-align: center; }
 .rt-dots { display: flex; gap: 8px; margin: 6px 0; } .rt-dots span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2px solid rgba(160,120,40,.4); color: var(--muted); font-weight: 700; } .rt-dots span.on { background: var(--accent); border-color: var(--accent); color: #fff; } .rt-today { font-size: 15px; margin: 6px 0 0; }
+.sc-list { list-style: none; padding: 0; margin: 0; } .sc-list li { padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.06); } .sc-list li b { display: block; font-size: 15px; } .sc-list li small { color: var(--muted); font-size: 13px; } .sc-list li.ok b { color: #2e7d32; } .sc-list li.bad b { color: #b3261e; }
 .pg-hint { font-size: 14px; margin-top: 6px; } .pg-main.lead { color: var(--gold, #a07800); }
 .pp-plan { font-size: 14px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(201,162,39,.12); } .pp-head { font-size: 16px; font-weight: 600; margin: 4px 0 10px; } .pp-row { width: 100%; background: none; border: 0; border-top: 1px solid rgba(0,0,0,.06); font: inherit; text-align: left; min-height: 44px; align-items: center; cursor: pointer; color: inherit; } .pp-row.enough b { color: #2e7d32; }
 .card-name-block { flex: 1; min-width: 0; }
@@ -592,7 +593,7 @@ const Sync = {
       // keep anything typed while we were saving
       DB = this.merge(DB, merged); Store.set('data', DB); _ver++;
       if (!this.again) Store.set('dirty', 0);
-      this.lastAt = Date.now(); this.set('ok');
+      this.lastAt = Date.now(); Store.set('last_sync_ok', this.lastAt); this.set('ok');
     } catch (e) { this.set('error'); syncError(e); }
     finally { this.busy = false; if (this.again) { this.again = false; this.save(); } }
   },
@@ -602,7 +603,7 @@ const Sync = {
     try {
       const before = JSON.stringify(DB.records).length;
       DB = this.merge(DB, await this.pullRemote()); Store.set('data', DB); _ver++;
-      this.lastAt = Date.now(); this.set('ok');
+      this.lastAt = Date.now(); Store.set('last_sync_ok', this.lastAt); this.set('ok');
       if (Store.get('dirty', 0)) setTimeout(() => this.soon(), 0);   // something saved offline earlier: send it now
       return JSON.stringify(DB.records).length !== before;
     } catch (e) { this.set('error'); syncError(e); return false; }
@@ -616,8 +617,37 @@ const Sync = {
     return (await res.json()).id;
   },
 };
+// 🩺 One-tap diagnosis for a phone that isn't syncing or updating (Chris, Dec 1, 2026: River's phone).
+// Plain-language lines a kid can read to a parent, plus Sync now and a full app refresh.
+async function openSyncCheck() {
+  const body = h('div', { class: 'log-body sync-check' }), list = h('ul', { class: 'sc-list' }), line = (ok, txt, tip) => list.appendChild(h('li', { class: ok === true ? 'ok' : ok === false ? 'bad' : 'meh' }, h('b', null, (ok === true ? '✓ ' : ok === false ? '✗ ' : '• ') + txt), tip ? h('small', null, tip) : null));
+  body.appendChild(list); const close = openModal('🩺 Sync check', body);
+  line(null, 'App version: ' + APP_VERSION, 'If another phone shows a newer version, tap "Refresh the app" below.');
+  line(navigator.onLine, navigator.onLine ? 'This phone is online' : 'This phone looks offline', navigator.onLine ? null : 'Connect to Wi-Fi or data, then try again.');
+  line(!!me(), me() ? 'This phone belongs to ' + M(me()).name : 'No name picked on this phone');
+  const okAt = Store.get('last_sync_ok', 0), err = Store.get('last_sync_err', null);
+  if (!Sync.on()) line(false, 'Not joined to the family', 'Ask Mom or Dad for the join link (their Settings → Family sync → Invite family) and open it on this phone. Until then, everything stays on this phone only.');
+  else {
+    line(null, okAt ? 'Last good sync: ' + new Date(okAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'No good sync yet on this phone');
+    if (err && (!okAt || err.at > okAt)) line(false, 'Last problem: ' + ({ HTTP_401: 'the family key was refused', HTTP_403: 'the family key was refused', HTTP_404: 'family data not found' }[err.msg] || err.msg), 'If the key was refused or not found, open a fresh join link from a parent\'s phone.');
+    const wait = h('li', { class: 'meh' }, h('b', null, '… Checking the family data')); list.appendChild(wait);
+    try {
+      const res = await fetch('https://api.github.com/gists/' + Sync.id(), { headers: Sync.headers(), cache: 'no-store' }); wait.remove();
+      if (res.status === 401 || res.status === 403) line(false, 'The family key was refused', 'This phone has an old or wrong join link. Open a fresh join link from a parent\'s phone.');
+      else if (res.status === 404) line(false, 'Family data not found', 'The join link points somewhere that doesn\'t exist. Open a fresh join link from a parent\'s phone.');
+      else if (!res.ok) line(false, 'GitHub answered ' + res.status, 'Try again in a minute.');
+      else { const g = await res.json(), f = g.files && g.files[Sync.filename]; let remote = null; try { remote = f ? JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content) : null; } catch (e) { /* unreadable */ }
+        const rc = remote && remote.records ? Object.values(remote.records).filter(r => !r.deleted).length : 0, lc = Object.values(DB.records).filter(r => !r.deleted).length;
+        line(true, 'Reached the family data', rc + ' items there · ' + lc + ' on this phone' + (rc > lc ? '. Tap Sync now to catch up.' : '.')); }
+    } catch (e) { wait.remove(); line(false, 'Couldn\'t reach GitHub', 'Check the internet connection. School or parental-control filters can block github.com.'); }
+  }
+  body.appendChild(h('div', { class: 'two', style: 'margin-top:12px' },
+    h('button', { class: 'btn-ghost', type: 'button', onclick: () => { if (!Sync.on()) { toast('Join the family first'); return; } Sync.pull().then(ch => { toast(Sync.state === 'ok' ? 'Synced ✓' : 'Still not syncing'); afterSync(); close(); openSyncCheck(); }); } }, '↻ Sync now'),
+    h('button', { class: 'btn-primary', type: 'button', onclick: async () => { try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('pack-shell')).map(k => caches.delete(k))); const rs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : []; await Promise.all(rs.map(r => r.update().catch(() => {}))); } catch (e) { /* best effort */ } location.reload(); } }, '⟳ Refresh the app')));
+}
 let _lastSyncToast = 0;
 function syncError(e) {
+  Store.set('last_sync_err', { msg: e && e.message || String(e), at: Date.now() });
   if (Date.now() - _lastSyncToast < 60000) return; _lastSyncToast = Date.now();
   toast(/HTTP_40[13]/.test(e.message) ? 'Sync key was refused. Check Settings → Family sync.' : /HTTP_404/.test(e.message) ? 'Family data not found. Check the sync link in Settings.' : 'Offline. Saved on this phone; it will sync later.');
 }
@@ -3055,6 +3085,7 @@ function openSettings() {
     }
     // Family sync
     const sy = sec('FAMILY SYNC', Sync.on() ? (Sync.state === 'error' ? '⚠️ Last sync failed. Saved on this phone; it will retry.' : '✓ Connected. Changes sync within a few seconds.' + (Sync.lastAt ? ' Last sync ' + new Date(Sync.lastAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : '')) : 'Not connected: this phone only.');
+    sy.appendChild(h('button', { class: 'btn-ghost', type: 'button', style: 'margin-bottom:8px', onclick: () => openSyncCheck() }, '🩺 Check sync & app'));
     if (Sync.on()) {
       sy.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => Sync.pull().then(() => { render(); draw(); }) }, '↻ Sync now'));
       if (!pup) sy.appendChild(h('button', { class: 'btn-primary', type: 'button', style: 'margin-top:8px', onclick: async () => {
@@ -3273,7 +3304,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v1.0 · Nov 2026';
+const APP_VERSION = 'v1.1 · Dec 1, 2026';
 boot();
 
 </script>

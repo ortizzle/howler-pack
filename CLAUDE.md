@@ -31,6 +31,7 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
   - One private Gist file, `howler-pack.json`: `{ records: { id: {...} } }`.
   - Every record has `type` and `updatedAt`. Change records only through `put` / `putMany` / `del`; they stamp `updatedAt` monotonically.
   - Deletes are tombstones. Sync is fetch → merge (newest wins) → write. **If the fetch fails, nothing is written** (retry later rather than overwrite other phones). A `pack_dirty` flag marks unsent changes; the next successful pull sends them.
+- **🩺 Sync check** (Chris, Dec 1, 2026: River's phone wasn't syncing or updating): Settings → Family sync → **Check sync & app** (`openSyncCheck`), for everyone including Pups. Plain-language lines: app version (`APP_VERSION`, bump it with notable releases so phones can be compared), online, whose phone, joined or not, last good sync (`pack_last_sync_ok`), last problem (`pack_last_sync_err`), and a live read of the Gist (refused key / not found / unreachable / counts vs this phone). Buttons: **Sync now** and **Refresh the app** (clears `pack-shell-*` caches, updates the service worker, reloads).
 - **Weigh-ins never leave the phone** (`pack_weighins` in localStorage):
   - Only the derived Merit `award` records sync, plus a `pct` record when that parent turns sharing on.
   - **Goal weight** (Chris, Nov 26, 2026): set in pounds in Settings → My weight goal and stored only on the phone (`pack_goal_lb`, `goalLb()`).
