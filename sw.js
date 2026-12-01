@@ -57,11 +57,11 @@ async function check() {
   const recs = Object.values(data.records || {}).filter(r => !r.deleted), names = {};
   recs.filter(r => r.type === 'member').forEach(m => { names[m.mid] = m.name; });
   const seen = await getJSON('seen', null), now = azNow(), first = !seen, next = { ids: {}, nudged: (seen && seen.nudged) || '' };
-  const cheers = recs.filter(r => r.type === 'cheer' && r.to === cfg.me);
+  const cheers = recs.filter(r => (r.type === 'cheer' || r.type === 'like' || r.type === 'comment') && (r.tos || [r.to]).includes(cfg.me) && r.from !== cfg.me);
   cheers.forEach(c => { next.ids[c.id] = 1; });
   if (!first) {
     const fresh = cheers.filter(c => !seen.ids[c.id]).slice(-3);
-    for (const c of fresh) await self.registration.showNotification((names[c.from] || 'Family') + (c.reply ? ' sent you a ❤️ back' : ' cheered you ' + c.emoji), { body: c.reply ? 'They loved your cheer.' : (c.about ? 'For your ' + c.about + '. ' : '') + (c.text || 'Keep going!'), icon: './icon-192.png', badge: './icon-192.png', tag: 'cheer-' + c.id });
+    for (const c of fresh) await self.registration.showNotification((names[c.from] || 'Family') + (c.type === 'like' ? ' liked your day ❤️' : c.type === 'comment' ? ' commented on your day 💬' : c.reply ? ' sent you a ❤️ back' : ' cheered you ' + c.emoji), { body: c.type === 'like' ? (c.about || 'Open the Chronicle') : c.type === 'comment' ? c.text : c.reply ? 'They loved your cheer.' : (c.about ? 'For your ' + c.about + '. ' : '') + (c.text || 'Keep going!'), icon: './icon-192.png', badge: './icon-192.png', tag: 'cheer-' + c.id });
   }
   // Workouts someone else logged for you (a family walk, taekwondo): a heads-up so you can say "I wasn't there"
   const forMe = recs.filter(r => r.type === 'workout' && r.member === cfg.me && r.by && r.by !== cfg.me);
