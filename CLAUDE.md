@@ -174,7 +174,7 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
   - **Coaches follow the books as the family reads them.** All four appear in *Red Rising* (book 1). **Ragnar** (calm, wise strength) is saved for year 2, once the story reaches him (Chris, Nov 26, 2026). Don't add characters from later books before then.
   - **After Practice Week the coach lives in the season banner** (`coachBanner`), the place Chris hopes everyone reads daily (Nov 26, 2026).
     - **Split layout (option 1, Chris, Nov 26, 2026):**
-      - **The banner keeps the Practice Week banner's look** (Chris preferred it, Nov 26, 2026): the season as the title, the coach's note as the one sentence (`coachWord`: one Claude message a day saved in `pack_coach_day` when there's a key, else the built-in `coachLine`), "— Dancer · notes ›" underneath, and the days-left counter on the right (`.cb-classic`). Tapping it opens the notes. Don't turn it back into a busier card.
+      - **The banner keeps the Practice Week banner's look** (Chris preferred it, Nov 26, 2026): the season as the title, the coach's note as the one sentence (its minutes come from `R(id).activeMin`, so parents read 30 and Pups 20) (`coachWord`: one Claude message a day saved in `pack_coach_day` when there's a key, else the built-in `coachLine`), "— Dancer · notes ›" underneath, and the days-left counter on the right (`.cb-classic`). Tapping it opens the notes. Don't turn it back into a busier card.
       - **Three tiles that never move:** days this week (✦ when the Standard is met, 🎄 in holiday weeks), Primus place (♛ when leading), and **a goal** (Chris, Nov 26, 2026; it replaced "Merit to next rank").
         - The goal tile (`goalTile` / `bannerGoal`) shows the goal you 📌 pinned on the Goals tab (`pack_banner_goal`, per phone), else your first unfinished monthly goal, else a season goal, e.g. "3/8 🐕 dog walks".
         - With no goals it shows "🎯 Set a goal".
@@ -196,7 +196,7 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
 
 - **Today has three zones (option A).** Chris also liked B (a Me | Pack switch) and C (choose your own cards) for later.
   1. **The coach banner.**
-  2. **The Pack and the log box**: Log a workout, usuals, a two-button tools row (⏱ Got a few minutes? / ✨ Paste or snap), and the weigh-in for parents.
+  2. **The Pack and the log box**: Log a workout, usuals, a two-button tools row (⏱ Got a few minutes? / ✨ Paste or snap). **The parents' weigh-in lives on the Goals tab** (Chris, Dec 1, 2026), a "⚖️ Weigh-in · private · this phone only" card under the banner with "See your trend line ›" (jumps to The Ascent, `.ascent`). Pups never see it on any tab.
   3. **🔔 Needs you** (`needsCard`, a `.zone`, not a `.card`): every prompt in one place, time-sensitive first (added for you, taekwondo, stripes, weekly class, challenge invites, quest ideas, active quests, recap), then setup (Color, coach), then goals. Two show; the rest sit behind "Show N more" (`.needs-more`).
   4. **This week** (`weekTabs`): Primus | Race | Challenges tabs. Inactive panels stay in the DOM but hidden; challenge invites live in Needs you.
   - Cheers moved to the Pack tab. "This week" (`myWeekCard`) and Fuel (parents) moved to Progress.
@@ -240,6 +240,8 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
 - **Everyone picks their own Color** from `COLORS` (12 Colors from the books, each with a kid-language meaning). Stored as `member.house`, with `colorPicked`.
   - Picked in the welcome tour, from a Today prompt until chosen (`colorPrompt`), or in Settings → My Color.
   - Brown is left out on purpose.
+  - **Pink is #d44a8a and Violet #7b3fb0** (Chris, Dec 1, 2026: the old app's brighter shades; the earlier dark ones read as muddy).
+  - **The season banner fades from your Color to gold** (Chris, Dec 1, 2026: "red to gold… River's pink to gold"): `render()` sets `--me` to `houseColor(me())`, and `.season-banner` mixes it in with `color-mix`.
 - **Gold can't be picked; it's earned.** Reaching the Gold rank makes you Gold (`goldEarned` / `colorOf` / `colorLabel`), shown as "GOLD · BORN VIOLET", with a gold card. Peerless shows "Peerless Scarred".
   - Chris may adjust when Gold is earned at each quarterly status review.
 - **Gold shimmer:** the weekly Primus leader's row and the Primus card shimmer (`.gold-shimmer`, still under reduced motion).

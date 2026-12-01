@@ -661,7 +661,7 @@ function syncError(e) {
 }
 
 // ───────────────────────── The pack (roster lives in synced records so it can be edited)
-const HOUSES = { Red: '#9a1010', Orange: '#b4530f', Yellow: '#8a6d00', Green: '#1a4818', Blue: '#1a4a7a', Violet: '#4a1878', Pink: '#9c2d6e', Gray: '#4b5058', Obsidian: '#1e3858', Copper: '#8b4513', Silver: '#4a5568', White: '#6b6f76', Gold: '#8a7000' };
+const HOUSES = { Red: '#9a1010', Orange: '#b4530f', Yellow: '#8a6d00', Green: '#1a4818', Blue: '#1a4a7a', Violet: '#7b3fb0', Pink: '#d44a8a', Gray: '#4b5058', Obsidian: '#1e3858', Copper: '#8b4513', Silver: '#4a5568', White: '#6b6f76', Gold: '#8a7000' };
 // The Colors of Red Rising, in kid language. Everyone picks their own; Gold can't be picked: it's earned at the Gold rank.
 const COLORS = [
   { id: 'Red', icon: '🔴', means: 'Tough miners who never quit' }, { id: 'Orange', icon: '🟠', means: 'Builders and mechanics' },
@@ -2387,7 +2387,6 @@ function renderToday(main) {
     if (tops.length) lc.appendChild(us);
     lc.appendChild(h('div', { class: 'tools-row' }, h('button', { class: 'ai-btn calc-btn', type: 'button', onclick: () => openCalc() }, h('span', { class: 'tb-ic', 'aria-hidden': 'true' }, '⏱️'), h('span', null, 'Got a few minutes?')),
       h('button', { class: 'ai-btn', type: 'button', onclick: () => openReader() }, h('span', { class: 'tb-ic', 'aria-hidden': 'true' }, '✨'), h('span', null, 'Paste or snap'))));
-    lc.appendChild(weighRow());
   }
   main.appendChild(lc);
   syncQuestAwards();
@@ -2852,7 +2851,7 @@ function renderProgress(main) {
   if (!isPup(me())) { const fc = fuelCard(); if (fc) main.appendChild(fc); }
   const id = me(), se = currentSeason(), sc = score(id, se);
   if (!isPup(id)) {
-    const t = trendSeries(se.start, se.end), goalPct = goalPctFor(id, t), c = card('THE ASCENT', 'trend line, not daily noise');
+    const t = trendSeries(se.start, se.end), goalPct = goalPctFor(id, t), c = card('THE ASCENT', 'trend line, not daily noise'); c.classList.add('ascent');
     if (t && t.series.length) {
       const weeks = Math.max(1, (daysBetween(t.series[0].date, AZ.today()) + 1) / 7);
       c.appendChild(h('div', { class: 'stats4' }, [[t.start.toFixed(1), 'START'], [t.trend.toFixed(1), 'TREND'], ['−' + Math.max(0, t.pct).toFixed(1) + '%', 'LOST'], [(t.pct / weeks).toFixed(2) + '%', 'PER WEEK']]
@@ -2921,6 +2920,9 @@ function openGoalEditor(scope, startList) {
 function renderGoals(main) {
   const id = me(), day = goalDay(), se = seasonFor(day) || currentSeason();
   main.appendChild(seasonBanner());
+  // Parents weigh in here, next to their goals, not on Today (Chris, Nov 30, 2026). Pounds stay on this phone.
+  if (!isPup(id)) { const wc = card('⚖️ WEIGH-IN', 'private · this phone only'); wc.appendChild(weighRow());
+    wc.appendChild(h('button', { class: 'linklike', type: 'button', onclick: () => jumpTo('progress', '.ascent') }, 'See your trend line ›')); main.appendChild(wc); }
   [['month', windowOf('month', day)], ['season', windowOf('season', day)]].forEach(([scope, win]) => {
     const list = goalsOf(id, scope), c = card(win.name.toUpperCase() + ' GOALS', scope === 'month' ? daysBetween(AZ.today() < win.a ? win.a : AZ.today(), win.b) + ' days left' : se.trial ? 'practice round' : 'this season');
     if (list) list.forEach(g => { const r = goalRow(id, g, scope); if (r) c.appendChild(r); });
