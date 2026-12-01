@@ -184,7 +184,7 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
 
 ## Points reminders (Chris, Nov 30, 2026)
 
-- `ruleTip()` (from `boot`): on each person's next 3 opens, at least 3 hours apart, **a bottom sheet** (not a toast: Chris, Nov 30, 2026, the toast squeezed into a narrow column) titled "How you earn Laurels": three rules (Active Day, the Standard, the Primus crown), "Your week" dots (one per Standard day, ✓ for done), today's status, and **How points work** / **🧮 Plan today**. Pups get the 20-minute version with no MET talk.
+- `ruleTip()` (from `boot`): on each person's next 3 opens, at least 3 hours apart, **a bottom sheet** (not a toast: Chris, Nov 30, 2026, the toast squeezed into a narrow column) titled "How you earn Laurels": three rules (Active Day, the Standard, the Primus crown), "Your week" as a **Mon–Sun calendar** (Chris, Nov 30, 2026: "M, Tu, W… more helpful"): ✓ on Active Days, ½ on days with some minutes, a gold ring on today, later days faded, and "2 of 5 Active Days · 3 to go"; then today's status, and **How points work** / **🧮 Plan today**. Pups get the 20-minute version with no MET talk.
 - Long toasts with an action button now use the full width (`.toast { width: max-content }`).
 - Counted in `pack_rule_tips`; skipped (not counted) when the cheer card or a modal is showing. Automated browsers skip it unless `pack_tip_test` is set.
 
