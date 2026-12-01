@@ -96,7 +96,8 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
 - **Practice Week:** `PRACTICE` (Mon Nov 23 – Sun Nov 29, 2026). **The Passage starts Mon Nov 30** (Chris, Nov 30, 2026: "consistency and simplicity"), so every week is a whole Mon–Sun week. User-facing dates come from `SEASONS[0].start` / `PRACTICE`, not hard-coded "Dec 1".
   - It's deliberately not in `SEASONS`. `seasonFor` / `currentSeason` return it for those dates.
   - Points, ranks, Primus and a 15-step warm-up race work, then everything restarts Nov 30 with The Passage.
-  - **December's month goals include Mon Nov 30** (`windowOf` starts Dec 2026 at `SEASONS[0].start`; `goalDay()` never returns a November date), so the first day counts. Every other month is a plain calendar month.
+  - **December and The Passage share one set of goals** (Chris, Dec 1, 2026: "Shouldn't December's goals be the same as the passage?", option 1). While the month sits inside the trial season (`passageMonth`), the Goals tab shows one "December · The Passage" card (Nov 30 – Jan 3, up to 3 goals, `goalMax`, `goalTitle`), paid once at the season rate (+150). `goalsOf(id, 'month')` returns null then, `saveGoals(…, 'month')` saves to the season, and `mergePassageGoals()` (from `render()` and the award sync) folds any old December month goals into The Passage's once and tombstones the month record. Suggestions are sized for 5 weeks. Monthly goals start in January; Jan 1–3 shows January plus the finishing Passage card. `passgoal-test` covers it.
+  - (Before that) **December's month goals include Mon Nov 30** (`windowOf` starts Dec 2026 at `SEASONS[0].start`; `goalDay()` never returns a November date), so the first day counts. Every other month is a plain calendar month.
   - `practice()` is true during it. Goals point at December (`goalDay`).
   - Practice Primus crowns don't count in `primusCount`.
   - Practice workouts stay in the Annals.

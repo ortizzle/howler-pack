@@ -1119,7 +1119,20 @@ const GOAL_TYPES = {
 function seasonsIn(a, b) { return SEASONS.filter(se => se.start <= b && se.end >= a); }
 function periodOf(scope, day) { const se = seasonFor(day) || currentSeason(); return scope === 'month' ? day.slice(0, 7) : se.id; }
 function windowOf(scope, day) { if (scope === 'month') { const m1 = day.slice(0, 8) + '01', a = m1 === '2026-12-01' ? SEASONS[0].start : m1; return { a, b: monthEnd(m1), name: MONTHS_FULL[+day.slice(5, 7) - 1] }; } const se = seasonFor(day) || currentSeason(); return { a: se.start, b: se.end, name: se.name }; }
-function goalsOf(id, scope, day) { const r = rec('goals_' + id + '_' + scope + '_' + periodOf(scope, day || goalDay())); return r ? r.list : null; }
+// December lives inside The Passage (Nov 30 – Jan 3), so it has one set of goals, the season's (Chris, Dec 1, 2026: option 1).
+// It pays the season reward once; monthly goals start with January.
+function passageMonth(day) { const d = day || goalDay(), se = seasonFor(d); return !!(se && se.trial && windowOf('month', d).b <= se.end); }
+function goalMax(scope, day) { return scope === 'month' || passageMonth(day) ? 3 : 2; }
+function goalTitle(scope, day) { const d = day || goalDay(), se = seasonFor(d) || currentSeason(); return scope === 'season' && se.trial ? 'December · ' + se.name : windowOf(scope, d).name; }
+// One-time fold of December's month goals into The Passage's (this phone's person only). Earned awards stay.
+function mergePassageGoals() {
+  const id = me(); if (!id || PREVIEW) return; const s0 = SEASONS.find(x => x.trial); if (!s0) return;
+  const mr = rec('goals_' + id + '_month_2026-12'); if (!mr || !mr.list) return;
+  const sr = rec('goals_' + id + '_season_' + s0.id), list = ((sr && sr.list) || []).slice();
+  mr.list.forEach(g => { if (!list.some(x => x.type === g.type)) list.push(g); });
+  del(mr.id); put({ id: 'goals_' + id + '_season_' + s0.id, type: 'goals', member: id, scope: 'season', period: s0.id, list: list.slice(0, 3) });
+}
+function goalsOf(id, scope, day) { if (scope === 'month' && passageMonth(day)) return null; const r = rec('goals_' + id + '_' + scope + '_' + periodOf(scope, day || goalDay())); return r ? r.list : null; }
 function goalDay() { const d = preseason() || practice() ? SEASONS[0].start : AZ.today(); return d < '2026-12-01' ? '2026-12-01' : d; }   // Nov 30 belongs to December's goals   // goals start with The Passage
 function goalStatus(id, g, scope, day) {
   day = day || goalDay(); const win = windowOf(scope, day), T = GOAL_TYPES[g.type]; if (!T) return { v: 0, pct: 0, done: false, onPace: true };
@@ -1129,10 +1142,11 @@ function goalStatus(id, g, scope, day) {
 function suggestGoals(id, scope) {
   const se = currentSeason(), dm = days(id, se), n = Math.max(1, Math.min(daysBetween(se.start, AZ.today()) + 1, 31));
   const act = Object.keys(dm).filter(k => dm[k].active).length, perDay = act / n || (isPup(id) ? 3 / 7 : 4 / 7);
-  const out = [{ type: 'activeDays', target: Math.min(24, Math.max(8, Math.round(perDay * 30))) }];
-  if (isPup(id)) out.push({ type: 'tkd', target: 8 }); else out.push({ type: 'weight', target: scope === 'month' ? 2 : Math.min(M(id).goalPct || 6, 6) });
-  out.push({ type: 'dogs', target: 8 });
-  return out.slice(0, scope === 'month' ? 3 : 2);
+  const pm = scope === 'season' && passageMonth(), len = pm ? 35 : 30;   // The Passage: 5 weeks, one set of goals
+  const out = [{ type: 'activeDays', target: Math.min(pm ? 28 : 24, Math.max(8, Math.round(perDay * len))) }];
+  if (isPup(id)) out.push({ type: 'tkd', target: pm ? 9 : 8 }); else out.push({ type: 'weight', target: scope === 'month' || pm ? 2 : Math.min(M(id).goalPct || 6, 6) });
+  out.push({ type: 'dogs', target: pm ? 9 : 8 });
+  return out.slice(0, goalMax(scope));
 }
 
 // ───────────────────────── Private weigh-ins (this phone only) → synced Merit awards
@@ -1188,6 +1202,7 @@ function pctSeries(ws) { const start = ws[0].lbs; let t = start; return ws.map(w
 // Goal completions and Primus crowns become synced awards (deterministic ids, so phones agree)
 function syncGoalAndPrimusAwards() {
   const id = me(), writes = [], today = AZ.today(); if (!id || preseason()) return;
+  mergePassageGoals();
   ['month', 'season'].forEach(scope => {
     const gd = goalDay(), list = goalsOf(id, scope, gd) || [], per = periodOf(scope, gd);
     list.forEach(g => { const key = 'aw_' + id + '_goal_' + scope + '_' + per + '_' + g.type;
@@ -2615,9 +2630,9 @@ function openQuestPlanner(onDone, idea) {
   const close = openModal(idea ? '🏔 ' + M(idea.by).name + '\'s idea' : '🏔 Plan a family quest', body); draw();
 }
 function goalNudge() {
-  if (goalsOf(me(), 'month')) return null;
-  const win = windowOf('month', goalDay());
-  return h('div', { class: 'card prompt' }, h('p', null, '🎯 Set your ' + win.name + ' goals. It takes a minute, and suggestions are ready.'), h('div', { class: 'row' }, h('button', { class: 'yes', type: 'button', onclick: () => go('goals') }, 'Set goals')));
+  const sc = passageMonth() ? 'season' : 'month';
+  if (goalsOf(me(), sc)) return null;
+  return h('div', { class: 'card prompt' }, h('p', null, '🎯 Set your ' + goalTitle(sc) + ' goals. It takes a minute, and suggestions are ready.'), h('div', { class: 'row' }, h('button', { class: 'yes', type: 'button', onclick: () => go('goals') }, 'Set goals')));
 }
 
 // ───────────────────────── Progress
@@ -2900,14 +2915,14 @@ function bannerGoal(id) {
   if (!all_.length) return null; const pin = Local.get('banner_goal', null);
   return all_.find(x => pin && x.scope === pin.scope && x.g.type === pin.type) || all_.find(x => x.scope === 'month' && !x.st.done) || all_.find(x => !x.st.done) || all_[0];
 }
-function saveGoals(id, scope, list) { const day = goalDay(); put({ id: 'goals_' + id + '_' + scope + '_' + periodOf(scope, day), type: 'goals', member: id, scope, period: periodOf(scope, day), list }); }
+function saveGoals(id, scope, list) { const day = goalDay(); if (scope === 'month' && passageMonth(day)) scope = 'season'; put({ id: 'goals_' + id + '_' + scope + '_' + periodOf(scope, day), type: 'goals', member: id, scope, period: periodOf(scope, day), list }); }
 function openGoalEditor(scope, startList) {
   const id = me(), list = (startList || goalsOf(id, scope) || suggestGoals(id, scope)).map(g => Object.assign({}, g)), body = h('div', { class: 'log-body' }), win = windowOf(scope, goalDay());
   function draw() {
     clear(body);
-    body.appendChild(h('p', { class: 'hint', style: 'font-size:14px' }, scope === 'month' ? 'Up to 3 goals for ' + win.name + '.' : 'Up to 2 goals for ' + win.name + '.'));
+    body.appendChild(h('p', { class: 'hint', style: 'font-size:14px' }, 'Up to ' + goalMax(scope) + ' goals for ' + goalTitle(scope) + (passageMonth() && scope === 'season' ? ' (' + fmtShort(win.a) + ' – ' + fmtShort(win.b) + ').' : '.')));
     Object.keys(GOAL_TYPES).filter(k => GOAL_TYPES[k].who === 'all' || (GOAL_TYPES[k].who === 'proctor' && !isPup(id))).forEach(k => {
-      const T = GOAL_TYPES[k], g = list.find(x => x.type === k), max = scope === 'month' ? 3 : 2, step = T.step || 1;
+      const T = GOAL_TYPES[k], g = list.find(x => x.type === k), max = goalMax(scope), step = T.step || 1;
       body.appendChild(h('div', { class: 'edit-row' }, h('span', { class: 'gi' }, T.icon), h('span', { class: 'gl' }, g ? T.label(g.target) : T.label('…').replace('… ', '').replace('…', '')),
         g ? h('div', { class: 'stepper' }, h('button', { type: 'button', 'aria-label': 'Less', onclick: () => { g.target = Math.max(step, Math.round((g.target - step) * 10) / 10); draw(); } }, '−'), h('b', null, g.target),
           h('button', { type: 'button', 'aria-label': 'More', onclick: () => { g.target = Math.round((g.target + step) * 10) / 10; draw(); } }, '+'), h('button', { type: 'button', 'aria-label': 'Remove', onclick: () => { list.splice(list.indexOf(g), 1); draw(); } }, '✕'))
@@ -2923,8 +2938,12 @@ function renderGoals(main) {
   // Parents weigh in here, next to their goals, not on Today (Chris, Nov 30, 2026). Pounds stay on this phone.
   if (!isPup(id)) { const wc = card('⚖️ WEIGH-IN', 'private · this phone only'); wc.appendChild(weighRow());
     wc.appendChild(h('button', { class: 'linklike', type: 'button', onclick: () => jumpTo('progress', '.ascent') }, 'See your trend line ›')); main.appendChild(wc); }
-  [['month', windowOf('month', day)], ['season', windowOf('season', day)]].forEach(([scope, win]) => {
-    const list = goalsOf(id, scope), c = card(win.name.toUpperCase() + ' GOALS', scope === 'month' ? daysBetween(AZ.today() < win.a ? win.a : AZ.today(), win.b) + ' days left' : se.trial ? 'practice round' : 'this season');
+  mergePassageGoals();
+  const pm = passageMonth(day);
+  (pm ? [['season', windowOf('season', day)]] : [['month', windowOf('month', day)], ['season', windowOf('season', day)]]).forEach(([scope, win]) => {
+    const left = daysBetween(AZ.today() < win.a ? win.a : AZ.today(), win.b) + ' days left';
+    const list = goalsOf(id, scope), c = card(goalTitle(scope, day).toUpperCase() + ' GOALS', scope === 'month' || se.trial ? left : 'this season');
+    if (pm) c.appendChild(h('p', { class: 'hint goal-passage' }, 'December is The Passage (' + fmtShort(win.a) + ' – ' + fmtShort(win.b) + '), so it gets one set of goals. Monthly goals start in January.'));
     if (list) list.forEach(g => { const r = goalRow(id, g, scope); if (r) c.appendChild(r); });
     else { c.appendChild(h('p', { class: 'hint', style: 'font-size:14px' }, 'No goals yet. Here is a suggestion based on how you move:'));
       suggestGoals(id, scope).forEach(g => c.appendChild(h('div', { class: 'goal' }, h('div', { class: 'goal-top' }, h('span', { class: 'gi' }, GOAL_TYPES[g.type].icon), h('span', { class: 'gl' }, GOAL_TYPES[g.type].label(g.target))))));
@@ -3109,7 +3128,7 @@ function openCodex() {
     ['🏔 Family quest, team total: the family\'s minutes reach the target by the date', '+' + QUEST.total + ' each'],
     ['📜 Chronicle: ❤️ like someone\'s day or milestone · 💬 comment (a few real words). The person you praise doesn\'t earn; you do. Nothing for your own posts.', '+' + RULES.like + ' · +' + RULES.comment + ' (' + RULES.praiseDailyMax + '/day)'],
     ['♛ Weekly Primus: most Primus points this week (see the top)', '+' + RULES.primus],
-    ['Monthly goal · Season goal', '+' + P.goalMonth + ' · +' + P.goalSeason],
+    ['Monthly goal · Season goal (December and The Passage share one set, paid once as a season goal)', '+' + P.goalMonth + ' · +' + P.goalSeason],
     ['Race checkpoint on time · Reaching the destination (everyone)', '+' + RULES.raceCheckpoint + ' · +' + RULES.raceFinish]]);
   if (isPup(me())) { sec('Growth points', 'You earn growth points for beating your own bests. Mom and Dad earn theirs in their own way.');
     table([['Best week of minutes yet', '+' + G.bestWeek], ['Longest single outing yet (30+ min, once a week)', '+' + G.longest],
@@ -3311,8 +3330,8 @@ function seedSample() {
   });
   [['kat', 'chris', '2026-12-17', '🔥', 'That hill ride was no joke!'], ['sedona', 'river', '2026-12-17', '👏', ''], ['chris', 'sedona', '2026-12-16', '💪', 'Proud of you for going to TKD tired.'], ['river', 'kat', '2026-12-15', '🐺', '']]
     .forEach(([f, t, d, e, x], i) => { if (rec('member_' + f) && rec('member_' + t)) list.push({ id: 'c_s' + i, type: 'cheer', from: f, to: t, date: d, emoji: e, text: x, createdAt: Date.now() - i * 1000 }); });
-  memberIds().forEach(id => ['month', 'season'].forEach(scope => list.push({ id: 'goals_' + id + '_' + scope + '_' + (scope === 'month' ? '2026-12' : 's0'), type: 'goals', member: id, scope, period: scope === 'month' ? '2026-12' : 's0',
-    list: scope === 'month' ? (isPup(id) ? [{ type: 'activeDays', target: 14 }, { type: 'tkd', target: 8 }] : [{ type: 'activeDays', target: 18 }, { type: 'peloton', target: 12 }, { type: 'weight', target: 2 }]) : [{ type: 'standards', target: 4 }] })));
+  memberIds().forEach(id => ['season'].forEach(scope => list.push({ id: 'goals_' + id + '_' + scope + '_' + (scope === 'month' ? '2026-12' : 's0'), type: 'goals', member: id, scope, period: scope === 'month' ? '2026-12' : 's0',
+    list: isPup(id) ? [{ type: 'activeDays', target: 16 }, { type: 'tkd', target: 9 }, { type: 'standards', target: 4 }] : [{ type: 'activeDays', target: 20 }, { type: 'peloton', target: 14 }, { type: 'weight', target: 2 }] })));   // December = The Passage: one set
   const c0 = cfg(); list.push(Object.assign({}, c0, { prizes: { s0: 'Pancake breakfast + movie night 🥞🎬' } }));
   DB.records = {}; ensureFamily(); list.forEach(x => { x.updatedAt = Date.now(); DB.records[x.id] = x; });
   if (!isPup(me())) { const st = me() === 'kat' ? 158 : 214, rate = me() === 'kat' ? .07 : .21; const ws = [];
@@ -3326,6 +3345,7 @@ function seedSample() {
 // ───────────────────────── Shell
 function go(tab) { TAB = tab; Store.set('tab', tab); render(); scrollTo(0, 0); }
 function render() {
+  try { mergePassageGoals(); } catch (e) { /* never block a draw */ }
   const main = clear(document.getElementById('main')), tb = clear(document.getElementById('tabbar')), id = me();
   document.getElementById('preview-bar').hidden = !PREVIEW;
   if (!id || !rec('member_' + id)) { document.body.className = 'welcome-mode'; tb.hidden = true; document.getElementById('fab').hidden = true; renderWelcome(main); return; }
