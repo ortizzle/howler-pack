@@ -74,6 +74,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .card-quiet { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: rgba(110,95,70,.12); color: var(--muted); }
 .card-summary { display: flex; align-items: center; gap: 10px; padding: 6px 14px 12px; min-height: 56px; width: 100%; text-align: left; }
 .ghost.pg-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; } .pg-main { font-family: var(--fh); font-size: 19px; font-weight: 700; margin: 2px 0 4px; } .plan-add { width: auto; padding: 0 14px; min-height: 44px; } .plan-row { display: grid; grid-template-columns: 30px 1fr auto 44px; align-items: center; cursor: default; } .plan-total { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; text-align: center; } .plan-total b { display: block; font-family: var(--fh); font-size: 30px; color: var(--accent); } .plan-total small { color: var(--muted); } .plan-notes { margin: 6px 0 0 18px; font-size: 14px; line-height: 1.5; }
+.rt-rule.rt-spot { width: 100%; text-align: left; font: inherit; color: inherit; background: rgba(201,162,39,.14); border: 1px solid rgba(201,162,39,.45); border-radius: 12px; padding: 10px 10px; margin: 8px 0 4px; min-height: 44px; cursor: pointer; }
 .rt-rule { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,.06); } .rt-rule b { display: block; font-size: 16px; } .rt-rule small { color: var(--muted); font-size: 13px; } .rt-ic { font-size: 24px; text-align: center; }
 .rt-dots { display: flex; gap: 8px; margin: 6px 0; } .rt-dots span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2px solid rgba(160,120,40,.4); color: var(--muted); font-weight: 700; } .rt-dots span.on { background: var(--accent); border-color: var(--accent); color: #fff; } .rt-cal { display: grid !important; grid-template-columns: repeat(7, 1fr); gap: 4px; } .rt-day { display: flex; flex-direction: column; align-items: center; gap: 3px; } .rt-day small { font-size: 12px; color: var(--muted); font-weight: 600; } .rt-cal .rt-day span { width: 40px; height: 40px; } .rt-day.today span { box-shadow: 0 0 0 3px var(--gold, #c9a227); } .rt-day.today small { color: var(--accent); } .rt-day.later span { opacity: .45; } .rt-cal span.part { border-style: dashed; color: var(--accent); } .rt-count { display: block; color: var(--muted); margin-top: 6px; font-size: 13px; }
 .rt-today { font-size: 15px; margin: 6px 0 0; }
@@ -411,6 +412,8 @@ body.pup .fab { font-family: var(--fp); font-weight: 800; }
 .big-act .ic { font-size: 30px; line-height: 1; }
 /* goals */
 .goal { padding: 12px 0; border-top: 1px solid var(--line); } .goal:first-of-type { border-top: 0; }
+.goal-floor { display: block; font-size: 12.5px; color: var(--muted); margin: -2px 0 10px 34px; line-height: 1.3; }
+.goal-floor.low, .goal-top .gl small.goal-low, p.goal-low { color: #a8321e; }
 .goal-top { display: flex; gap: 10px; align-items: center; font-size: 15px; }
 .gi { font-size: 22px; width: 30px; text-align: center; flex: 0 0 auto; }
 .goal-top .gl { flex: 1; line-height: 1.25; } .goal-top .gl small { display: block; font-size: 12px; color: var(--muted); } .goal-top .gv { font-family: var(--fh); font-weight: 700; font-size: 16px; white-space: nowrap; }
@@ -725,6 +728,10 @@ const RULES = {
   chainStep: 0.10, chainMax: 5, together: 5, togetherDailyMax: 2, cheer: 2, cheerDailyMax: 5, like: 1, comment: 3, praiseDailyMax: 10,
   weighIn: 5, stepPct: 0.5, stepPts: 25, weeklyPctCap: 1.0, milestones: [[5, 100], [10, 150], [15, 200]],
   primus: 25, raceFinish: 50, raceCheckpoint: 25, hold: 100,
+  // Comeback week (Chris, Dec 1, 2026): meet the Standard the week after missing it. Getting back on track matters more than a perfect record.
+  comeback: 25,
+  // A goal earns Laurels only if its target is at least 80% of your usual pace (Chris, Dec 1, 2026), so goals stretch you
+  goalFloor: 0.8,
 };
 const TKD_MIN = 35;   // the girls' taekwondo class is about 35 minutes of actual training
 const HOLIDAYS = [
@@ -945,19 +952,24 @@ function score(id, se) {
       }); });
     // consistency, Standard, chain
     const weeks = []; let chain = 0;
+    // Comeback: the week before (the previous season's last week for a season's first week; never Practice Week) missed the Standard
+    const si = SEASONS.indexOf(se), prevSe = si > 0 ? SEASONS[si - 1] : null, pw = prevSe ? score(id, prevSe).weeks : [];
+    let missed = !!(pw.length && pw[pw.length - 1].complete && !pw[pw.length - 1].standard);
     if (se.start <= end) for (let wk = weekKey(se.start); wk <= end; wk = addDays(wk, 7)) {
       const wEnd = addDays(wk, 6), complete = wEnd < today, ds = range(wk, wEnd).filter(d => d >= se.start && d <= end);
       let active = 0, std = false, base = 0; const hol = holidayFor(wk), need = stdDays(id, wk);
       ds.forEach(d => { const di = dm[d];
         if (di && di.active) { active++; add(d, 'consistency', 'Active Day', r.activeDay); base += r.activeDay;
-          if (active === need) { std = true; add(d, 'consistency', 'Weekly Standard met', r.standard); base += r.standard; } }
+          if (active === need) { std = true; add(d, 'consistency', 'Weekly Standard met', r.standard); base += r.standard;
+            if (missed) add(d, 'bonus', 'Comeback week · back to the Standard', RULES.comeback); } }
         else if (di) {   // short of an Active Day: the +15 builds minute by minute (¾ point a minute), so there's no cliff at 20 minutes
           const frac = Math.min(1, Math.max(di.min / r.activeMin, !pup ? di.metMin / r.activeMetMin : 0)), pts = Math.round(r.activeDay * frac);
           if (pts > 0) { add(d, 'consistency', 'Showing up · ' + di.min + ' of ' + r.activeMin + ' min', pts); base += pts; } }
         if (di) base += di.eff; });
       const mult = 1 + RULES.chainStep * chain, bonus = Math.round(base * (mult - 1));
       add(complete ? (wEnd < se.end ? wEnd : se.end) : end, 'consistency', 'Chain bonus ×' + mult.toFixed(1), bonus);
-      weeks.push({ key: wk, end: wEnd, complete, active, standard: std, mult, chainIn: chain, need, hol });
+      weeks.push({ key: wk, end: wEnd, complete, active, standard: std, mult, chainIn: chain, need, hol, comeback: missed });
+      if (complete) missed = !std;
       if (complete) chain = std ? Math.min(chain + 1, RULES.chainMax) : hol ? chain : Math.max(chain - 1, 0);   // holiday weeks never cost a link
     }
     // cheers given
@@ -1139,11 +1151,25 @@ function goalStatus(id, g, scope, day) {
   const v = T.val(id, win.a, win.b), elapsed = Math.max(0, (daysBetween(win.a, AZ.today()) + 1)) / (daysBetween(win.a, win.b) + 1);
   return { v, pct: Math.min(1, v / g.target), done: v >= g.target, onPace: v >= g.target * Math.min(1, elapsed) * 0.95 };
 }
+// What your usual pace would reach over this goal's window (0 = not enough history to say). Active Days and the weight %
+// use the same numbers as the suggestions; the rest come from your last 4 weeks.
+function goalUsual(id, type, scope) {
+  if (type === 'activeDays' || type === 'weight') { const s = suggestGoals(id, scope).find(g => g.type === type); return s ? s.target : 0; }
+  const w = windowOf(scope, goalDay()), len = daysBetween(w.a, w.b) + 1, today = AZ.today(), mine = all('workout').filter(x => x.member === id);
+  if (type === 'standards') { const wks = [1, 2, 3, 4].map(i => addDays(weekKey(today), -7 * i)).map(k => { const se = seasonFor(k); return se && score(id, se).weeks.find(x => x.key === k && x.complete); }).filter(Boolean);
+    return wks.length >= 2 ? wks.filter(x => x.standard).length / wks.length * len / 7 : 0; }
+  const first = mine.reduce((m, x) => x.date < m ? x.date : m, today), a0 = addDays(today, -28), a = first > a0 ? first : a0, b = addDays(today, -1), span = daysBetween(a, b) + 1;
+  if (span < 14) return 0;
+  const T = GOAL_TYPES[type]; if (!T) return 0;
+  return T.val(id, a, b) / span * len;
+}
+function goalFloor(id, type, scope) { const T = GOAL_TYPES[type], step = (T && T.step) || 1, f = Math.floor(goalUsual(id, type, scope) * RULES.goalFloor / step) * step; return f >= step ? Math.round(f * 10) / 10 : 0; }
+function goalPays(g) { return !g.floor || g.target >= g.floor; }
 function suggestGoals(id, scope) {
   const se = currentSeason(), dm = days(id, se), n = Math.max(1, Math.min(daysBetween(se.start, AZ.today()) + 1, 31));
   const act = Object.keys(dm).filter(k => dm[k].active).length, perDay = act / n || (isPup(id) ? 3 / 7 : 4 / 7);
-  const pm = scope === 'season' && passageMonth(), len = pm ? 35 : 30;   // The Passage: 5 weeks, one set of goals
-  const out = [{ type: 'activeDays', target: Math.min(pm ? 28 : 24, Math.max(8, Math.round(perDay * len))) }];
+  const pm = scope === 'season' && passageMonth(), w = windowOf(scope, goalDay()), len = Math.min(daysBetween(w.a, w.b) + 1, scope === 'month' ? 30 : 400);   // sized to the goal's window
+  const out = [{ type: 'activeDays', target: Math.min(Math.round(len * 0.8), Math.max(8, Math.round(perDay * len))) }];
   if (isPup(id)) out.push({ type: 'tkd', target: pm ? 9 : 8 }); else out.push({ type: 'weight', target: scope === 'month' || pm ? 2 : Math.min(M(id).goalPct || 6, 6) });
   out.push({ type: 'dogs', target: pm ? 9 : 8 });
   return out.slice(0, goalMax(scope));
@@ -1206,7 +1232,7 @@ function syncGoalAndPrimusAwards() {
   ['month', 'season'].forEach(scope => {
     const gd = goalDay(), list = goalsOf(id, scope, gd) || [], per = periodOf(scope, gd);
     list.forEach(g => { const key = 'aw_' + id + '_goal_' + scope + '_' + per + '_' + g.type;
-      if (goalStatus(id, g, scope, gd).done && !rec(key)) writes.push({ id: key, type: 'award', member: id, cat: 'bonus', date: today, label: (scope === 'month' ? 'Monthly' : 'Season') + ' goal: ' + GOAL_TYPES[g.type].label(g.target), pts: R(id)[scope === 'month' ? 'goalMonth' : 'goalSeason'] }); });
+      if (goalPays(g) && goalStatus(id, g, scope, gd).done && !rec(key)) writes.push({ id: key, type: 'award', member: id, cat: 'bonus', date: today, label: (scope === 'month' ? 'Monthly' : 'Season') + ' goal: ' + GOAL_TYPES[g.type].label(g.target), pts: R(id)[scope === 'month' ? 'goalMonth' : 'goalSeason'] }); });
   });
   // Crown last week's Primus. Any phone may write it; one award per winner (aw_primus_<week>_<id>), so phones agree.
   // Monday and Tuesday it's re-decided on every sync, so a Sunday workout logged Monday morning still counts; after that it's final.
@@ -1365,6 +1391,7 @@ function chronoPosts(days) {
       let k = null, ic = '', txt = '';
       if (e.label === 'Weekly Standard met') { k = 'std'; ic = '✦'; txt = 'met the Standard this week (' + stdDays(id, weekKey(e.date)) + ' Active Days)'; }
       else if (/^Best (effort )?week yet/.test(e.label)) { k = 'best'; ic = '🔥'; txt = 'had their best week yet'; }
+      else if (/^Comeback week/.test(e.label)) { k = 'back'; ic = '💪'; txt = 'made a comeback: back to the Standard this week'; }
       else if (/^Longest outing yet/.test(e.label)) { k = 'long'; ic = '🏅'; txt = 'did their longest outing yet: ' + e.label.split('· ')[1]; }
       if (k) posts.push({ id: 'ms_' + k + '_' + id + '_' + e.date, kind: 'ms', member: id, date: e.date, icon: ic, text: txt, at: 0 }); }));
     all('milestone').filter(x => x.member === id && x.date >= from && MILESTONE_KINDS[x.kind]).forEach(x => posts.push({ id: 'ms_mile_' + id + '_' + x.id, kind: 'ms', member: id, date: x.date, icon: MILESTONE_KINDS[x.kind].icon, text: 'earned a ' + MILESTONE_KINDS[x.kind].label.toLowerCase() + (x.label ? ': ' + x.label : ''), at: x.createdAt || 0 }));
@@ -2903,7 +2930,8 @@ function goalRow(id, g, scope) {
   const T = GOAL_TYPES[g.type]; if (!T) return null; const st = goalStatus(id, g, scope), r = R(id);
   const pin = Local.get('banner_goal', null), pinned = id === me() && pin && pin.scope === scope && pin.type === g.type;
   return h('div', { class: 'goal goal-' + scope + '-' + g.type + (st.done ? ' done' : '') }, h('div', { class: 'goal-top' }, h('span', { class: 'gi' }, T.icon),
-    h('span', { class: 'gl' }, T.label(g.target), h('small', null, (st.done ? '✓ Done! +' : '+') + r[scope === 'month' ? 'goalMonth' : 'goalSeason'] + ' Laurels' + (st.done ? '' : st.onPace ? ' · on pace' : ' · a little behind pace') + (T.private ? ' · 🔒 only you see this' : ''))),
+    h('span', { class: 'gl' }, T.label(g.target), h('small', { class: goalPays(g) ? '' : 'goal-low' }, (goalPays(g) ? (st.done ? '✓ Done! +' : '+') + r[scope === 'month' ? 'goalMonth' : 'goalSeason'] + ' Laurels' : (st.done ? '✓ Done · ' : '') + 'below your usual pace (' + g.floor + '+), so no Laurels')
+      + (st.done ? '' : st.onPace ? ' · on pace' : ' · a little behind pace') + (T.private ? ' · 🔒 only you see this' : ''))),
     h('span', { class: 'gv' }, (T.step === 0.5 ? st.v.toFixed(1) : st.v) + '/' + g.target),
     id === me() ? h('button', { class: 'icon-btn pin-goal' + (pinned ? ' on' : ''), type: 'button', 'aria-pressed': pinned ? 'true' : 'false', 'aria-label': pinned ? 'Shown on my banner' : 'Show this goal on my banner', onclick: () => { Local.set('banner_goal', { scope, type: g.type }); render(); toast('📌 On your banner now'); } }, '📌') : null),
     h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(st.pct * 100) + '%' })));
@@ -2915,9 +2943,14 @@ function bannerGoal(id) {
   if (!all_.length) return null; const pin = Local.get('banner_goal', null);
   return all_.find(x => pin && x.scope === pin.scope && x.g.type === pin.type) || all_.find(x => x.scope === 'month' && !x.st.done) || all_.find(x => !x.st.done) || all_[0];
 }
-function saveGoals(id, scope, list) { const day = goalDay(); if (scope === 'month' && passageMonth(day)) scope = 'season'; put({ id: 'goals_' + id + '_' + scope + '_' + periodOf(scope, day), type: 'goals', member: id, scope, period: periodOf(scope, day), list }); }
+function saveGoals(id, scope, list) { const day = goalDay(); if (scope === 'month' && passageMonth(day)) scope = 'season';
+  const prev = (rec('goals_' + id + '_' + scope + '_' + periodOf(scope, day)) || {}).list || [];
+  list = list.map(g => { const p = prev.find(x => x.type === g.type && x.floor != null); return Object.assign({}, g, { floor: p ? p.floor : goalFloor(id, g.type, scope) }); });
+  put({ id: 'goals_' + id + '_' + scope + '_' + periodOf(scope, day), type: 'goals', member: id, scope, period: periodOf(scope, day), list }); }
 function openGoalEditor(scope, startList) {
   const id = me(), list = (startList || goalsOf(id, scope) || suggestGoals(id, scope)).map(g => Object.assign({}, g)), body = h('div', { class: 'log-body' }), win = windowOf(scope, goalDay());
+  const saved = goalsOf(id, scope) || [], floors = {}, floorOf = k => { if (!(k in floors)) { const p = saved.find(x => x.type === k && x.floor != null); floors[k] = p ? p.floor : goalFloor(id, k, scope); } return floors[k]; };
+  const pts = R(id)[scope === 'month' ? 'goalMonth' : 'goalSeason'];
   function draw() {
     clear(body);
     body.appendChild(h('p', { class: 'hint', style: 'font-size:14px' }, 'Up to ' + goalMax(scope) + ' goals for ' + goalTitle(scope) + (passageMonth() && scope === 'season' ? ' (' + fmtShort(win.a) + ' – ' + fmtShort(win.b) + ').' : '.')));
@@ -2926,11 +2959,13 @@ function openGoalEditor(scope, startList) {
       body.appendChild(h('div', { class: 'edit-row' }, h('span', { class: 'gi' }, T.icon), h('span', { class: 'gl' }, g ? T.label(g.target) : T.label('…').replace('… ', '').replace('…', '')),
         g ? h('div', { class: 'stepper' }, h('button', { type: 'button', 'aria-label': 'Less', onclick: () => { g.target = Math.max(step, Math.round((g.target - step) * 10) / 10); draw(); } }, '−'), h('b', null, g.target),
           h('button', { type: 'button', 'aria-label': 'More', onclick: () => { g.target = Math.round((g.target + step) * 10) / 10; draw(); } }, '+'), h('button', { type: 'button', 'aria-label': 'Remove', onclick: () => { list.splice(list.indexOf(g), 1); draw(); } }, '✕'))
-          : h('button', { class: 'chip-btn', type: 'button', onclick: () => { if (list.length >= max) { toast('Up to ' + max + ' goals'); return; } list.push({ type: k, target: T.step === 0.5 ? 1 : T.step === 60 ? 600 : 8 }); draw(); } }, 'Add')));
+          : h('button', { class: 'chip-btn', type: 'button', onclick: () => { if (list.length >= max) { toast('Up to ' + max + ' goals'); return; } list.push({ type: k, target: Math.max(floorOf(k), T.step === 0.5 ? 1 : T.step === 60 ? 600 : 8) }); draw(); } }, 'Add')));
+      const f = g ? floorOf(k) : 0;
+      if (g && f) body.appendChild(h('small', { class: 'goal-floor' + (g.target < f ? ' low' : '') }, g.target < f ? '⚠️ Below your usual pace, so it won\'t earn Laurels. ' + f + '+ counts.' : 'Earns +' + pts + ' Laurels · ' + f + '+ counts (80% of your usual pace)'));
     });
     body.appendChild(h('button', { class: 'btn-primary', type: 'button', style: 'margin-top:14px', onclick: () => { saveGoals(id, scope, list); close(); render(); toast('Goals saved'); } }, 'Save goals'));
   }
-  const close = openModal(win.name + ' goals', body); draw();
+  const close = openModal(goalTitle(scope) + ' goals', body); draw();
 }
 function renderGoals(main) {
   const id = me(), day = goalDay(), se = seasonFor(day) || currentSeason();
@@ -2943,7 +2978,8 @@ function renderGoals(main) {
   (pm ? [['season', windowOf('season', day)]] : [['month', windowOf('month', day)], ['season', windowOf('season', day)]]).forEach(([scope, win]) => {
     const left = daysBetween(AZ.today() < win.a ? win.a : AZ.today(), win.b) + ' days left';
     const list = goalsOf(id, scope), c = card(goalTitle(scope, day).toUpperCase() + ' GOALS', scope === 'month' || se.trial ? left : 'this season');
-    if (pm) c.appendChild(h('p', { class: 'hint goal-passage' }, 'December is The Passage (' + fmtShort(win.a) + ' – ' + fmtShort(win.b) + '), so it gets one set of goals. Monthly goals start in January.'));
+    if (pm) c.appendChild(h('p', { class: 'hint goal-passage' }, '🚀 Launch month: December is The Passage (' + fmtShort(win.a) + ' – ' + fmtShort(win.b) + '), so it gets one set of goals, and each pays +' + R(id).goalSeason + ' Laurels. From January, monthly goals pay +' + R(id).goalMonth + '.'));
+    if (list && list.some(g => !goalPays(g))) c.appendChild(h('p', { class: 'hint goal-low' }, 'A goal below your usual pace doesn\'t earn Laurels. Tap Edit goals to stretch it.'));
     if (list) list.forEach(g => { const r = goalRow(id, g, scope); if (r) c.appendChild(r); });
     else { c.appendChild(h('p', { class: 'hint', style: 'font-size:14px' }, 'No goals yet. Here is a suggestion based on how you move:'));
       suggestGoals(id, scope).forEach(g => c.appendChild(h('div', { class: 'goal' }, h('div', { class: 'goal-top' }, h('span', { class: 'gi' }, GOAL_TYPES[g.type].icon), h('span', { class: 'gl' }, GOAL_TYPES[g.type].label(g.target))))));
@@ -3128,7 +3164,8 @@ function openCodex() {
     ['🏔 Family quest, team total: the family\'s minutes reach the target by the date', '+' + QUEST.total + ' each'],
     ['📜 Chronicle: ❤️ like someone\'s day or milestone · 💬 comment (a few real words). The person you praise doesn\'t earn; you do. Nothing for your own posts.', '+' + RULES.like + ' · +' + RULES.comment + ' (' + RULES.praiseDailyMax + '/day)'],
     ['♛ Weekly Primus: most Primus points this week (see the top)', '+' + RULES.primus],
-    ['Monthly goal · Season goal (December and The Passage share one set, paid once as a season goal)', '+' + P.goalMonth + ' · +' + P.goalSeason],
+    ['🎯 Monthly goal · Season goal. 🚀 Launch month: December and The Passage share one set, each paid as a season goal. A goal counts when its target is at least ' + Math.round(RULES.goalFloor * 100) + '% of your usual pace (the editor shows the number).', '+' + P.goalMonth + ' · +' + P.goalSeason],
+    ['💪 Comeback week: meet the Standard the week after you missed it', '+' + RULES.comeback],
     ['Race checkpoint on time · Reaching the destination (everyone)', '+' + RULES.raceCheckpoint + ' · +' + RULES.raceFinish]]);
   if (isPup(me())) { sec('Growth points', 'You earn growth points for beating your own bests. Mom and Dad earn theirs in their own way.');
     table([['Best week of minutes yet', '+' + G.bestWeek], ['Longest single outing yet (30+ min, once a week)', '+' + G.longest],
@@ -3404,9 +3441,15 @@ function migrateUsuals() {
 // On the next 3 opens (at least 3 hours apart), a reminder of what counts and where you stand (Chris, Nov 30, 2026: "make sure everyone recalls the point system").
 function ruleTip() {
   const id = me(); if (!id || PREVIEW || (navigator.webdriver && !Local.get('tip_test', false))) return;
-  const s = Local.get('rule_tips', { n: 0, at: 0 }); if (s.n >= 3 || Date.now() - s.at < 3 * 3600000) return;
+  // Keep reminding (Chris, Dec 1, 2026): the next 3 opens after a rules change (v2: launch-month goals, goal floor, comeback),
+  // then the first open of every week, plus Thursday on if the Standard is still short.
+  let s = Local.get('rule_tips', { n: 0, at: 0 }); if (s.v !== 2) s = { n: 0, at: 0, v: 2 };
+  if (Date.now() - s.at < 3 * 3600000) return;
   if (document.querySelector('.cheer-toast') || document.querySelector('.modal-back')) return;   // the cheer or the tour gets this open
-  const r = R(id), sc = score(id), d = sc.days[AZ.today()] || { min: 0 }, need = sc.cur.need, have = sc.cur.active, pup = isPup(id);
+  const r = R(id), sc = score(id), d = sc.days[AZ.today()] || { min: 0 }, need = sc.cur.need, have = sc.cur.active, pup = isPup(id), wkNow = weekKey(AZ.today());
+  const mid = dow(AZ.today()) >= 3 && have < need && s.mid !== wkNow;
+  if (s.n >= 3 && s.wk === wkNow && !mid) return;
+  const spot = tipSpotlight(id, sc);
   // A sheet from the bottom, not a toast (Chris, Nov 30, 2026: the toast squeezed into a narrow column)
   const todayLine = d.active ? '✓ Today is already an Active Day' : d.min ? 'Today: ' + d.min + ' of ' + r.activeMin + ' min. ' + (r.activeMin - d.min) + ' more makes it an Active Day.' : 'Nothing logged yet today.';
   // A Mon–Sun calendar (Chris, Nov 30, 2026: "M, Tu, W… would be more helpful"): ✓ on Active Days, a ring on today, later days faded
@@ -3418,11 +3461,23 @@ function ruleTip() {
     h('div', { class: 'rt-rule' }, h('span', { class: 'rt-ic' }, '📅'), h('div', null, h('b', null, r.activeMin + '+ minutes = an Active Day'), h('small', null, (pup ? 'Any activity counts.' : 'Or a hard 20-minute run.') + ' +' + r.activeDay + ' Laurels'))),
     h('div', { class: 'rt-rule' }, h('span', { class: 'rt-ic' }, '✦'), h('div', null, h('b', null, need + ' Active Days this week = the Standard'), h('small', null, '+' + r.standard + ' Laurels, and your chain grows'))),
     h('div', { class: 'rt-rule' }, h('span', { class: 'rt-ic' }, '♛'), h('div', null, h('b', null, 'Most Primus points by Sunday = the crown'), h('small', null, '+' + RULES.primus + ' Laurels'))),
+    spot ? h('button', { class: 'rt-rule rt-spot', type: 'button', onclick: () => { close(); spot.go(); } }, h('span', { class: 'rt-ic' }, spot.icon), h('div', null, h('b', null, spot.title), h('small', null, spot.sub))) : null,
     h('div', { class: 'fld' }, 'Your week'), dots, h('p', { class: 'rt-today' }, todayLine),
     h('div', { class: 'two', style: 'margin-top:12px' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openCodex(); } }, 'How points work'),
       h('button', { class: 'btn-primary', type: 'button', onclick: () => { close(); openCalc(); } }, d.active ? 'Got it' : '🧮 Plan today')));
   const close = openModal((pup ? '🐾 ' : '🐺 ') + 'How you earn Laurels', body);
-  Local.set('rule_tips', { n: s.n + 1, at: Date.now() });
+  Local.set('rule_tips', { n: s.n + 1, at: Date.now(), v: 2, wk: wkNow, mid: mid || dow(AZ.today()) >= 3 ? wkNow : s.mid });
+}
+// The one thing worth a nudge right now: a comeback week, then your goals (unset, below your pace, or the closest one)
+function tipSpotlight(id, sc) {
+  if (sc.cur.comeback && !sc.cur.standard) return { icon: '💪', title: 'Comeback week!', sub: 'Meet the Standard this week for +' + RULES.comeback + ' extra Laurels. Getting back on track is what counts.', go: () => openCalc() };
+  if (sc.cur.comeback && sc.cur.standard) return { icon: '💪', title: 'You made your comeback', sub: 'Back to the Standard: +' + RULES.comeback + ' extra Laurels.', go: () => goChronicle() };
+  const sc0 = passageMonth() ? 'season' : 'month', list = goalsOf(id, sc0), pm = passageMonth();
+  if (!list) return { icon: '🎯', title: 'Set your ' + goalTitle(sc0) + ' goals', sub: pm ? '🚀 Launch month: each one pays +' + R(id).goalSeason + ' Laurels.' : 'Each one pays +' + R(id).goalMonth + ' Laurels.', go: () => go('goals') };
+  const low = list.find(g => !goalPays(g)); if (low) return { icon: '🎯', title: 'Stretch a goal', sub: GOAL_TYPES[low.type].label(low.target) + ' is below your usual pace (' + low.floor + '+), so it won\'t earn Laurels yet.', go: () => go('goals') };
+  const open = list.map(g => ({ g, st: goalStatus(id, g, sc0) })).filter(x => !x.st.done && GOAL_TYPES[x.g.type] && !(isPup(id) && GOAL_TYPES[x.g.type].private)).sort((a, b) => b.st.pct - a.st.pct)[0];
+  if (open) return { icon: GOAL_TYPES[open.g.type].icon, title: (GOAL_TYPES[open.g.type].step === 0.5 ? open.st.v.toFixed(1) : open.st.v) + ' of ' + GOAL_TYPES[open.g.type].label(open.g.target), sub: '+' + R(id)[sc0 === 'month' ? 'goalMonth' : 'goalSeason'] + ' Laurels when done' + (pm ? ' · 🚀 launch month' : '') + (open.st.onPace ? ' · on pace' : ' · a little behind'), go: () => go('goals') };
+  return null;
 }
 function toastNewCheers() {
   const told = Local.get('cheers_told', {}), fresh = unseenCheers().filter(c => !told[c.id]); if (!fresh.length) return;
@@ -3444,7 +3499,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v1.1 · Dec 1, 2026';
+const APP_VERSION = 'v1.2 · Dec 1, 2026';
 boot();
 
 </script>
