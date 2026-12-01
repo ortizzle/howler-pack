@@ -81,6 +81,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .post-pts { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(160,120,40,.35); background: rgba(201,162,39,.1); font: inherit; font-weight: 700; color: var(--accent); cursor: pointer; } .post-body { margin: 6px 0 4px 16px; font-size: 15px; } .post-item small { color: var(--muted); } .post-breakdown { margin: 4px 0 6px; }
 .post-ms { background: linear-gradient(180deg, rgba(201,162,39,.12), transparent) !important; } .post-ms-body { display: flex; gap: 10px; align-items: center; margin: 6px 0; font-size: 16px; font-weight: 600; } .post-ms-ic { font-size: 28px; }
 .post-bar { display: flex; gap: 8px; margin-top: 6px; align-items: center; } .post-btn { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(120,90,40,.3); background: transparent; font: inherit; cursor: pointer; color: inherit; } .post-btn.on { background: rgba(179,28,30,.1); border-color: rgba(179,28,30,.4); } .post-likes { font-size: 14px; color: var(--muted); }
+.post-bd-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid rgba(0,0,0,.06); font-size: 14px; } .post-bd-row b { color: var(--gold, #a07800); white-space: nowrap; } .post-breakdown .pb-head { margin: 8px 0 2px; font-size: 14px; }
 .post-likers { font-size: 13px; color: var(--muted); margin-top: 6px; } .post-comment { font-size: 14px; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: rgba(0,0,0,.04); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; } .post-del { margin-left: auto; } .post-compose { margin-top: 8px; }
 .tabbar button { font-size: 11px; }
 .pg-hint { font-size: 14px; margin-top: 6px; } .pg-main.lead { color: var(--gold, #a07800); }
@@ -1395,7 +1396,7 @@ function postCard(p) {
   const names = postTo(p).length > 1 ? h('b', { class: 'post-name' }, postTo(p).map((x, i) => [i ? (i === postTo(p).length - 1 ? ' & ' : ', ') : '', h('span', { style: 'color:' + houseColor(x) }, M(x).name)])) : h('b', { class: 'post-name' }, m.name);
   const head = h('div', { class: 'post-head' }, h('span', { class: 'post-dot' }), names, h('span', { class: 'post-date' }, ' · ' + (p.date === AZ.today() ? 'today' : fmtDow(p.date))));
   if (p.kind === 'day') { const who = postTo(p), dls = who.map(x => dayLaurels(x, p.date)), lo = Math.min(...dls.map(d => d.pts)), hi = Math.max(...dls.map(d => d.pts));
-    const det = h('div', { class: 'post-breakdown', hidden: true }, who.map((x, i) => [who.length > 1 ? h('div', { class: 'pb-head', style: 'color:' + houseColor(x) }, M(x).name + ' · +' + dls[i].pts) : null, dls[i].lines.map(e => h('div', { class: 'pb-row' }, h('span', { class: 'pb-l' }, e.label), h('b', null, '+' + Math.round(e.pts))))]));
+    const det = h('div', { class: 'post-breakdown', hidden: true }, who.map((x, i) => [who.length > 1 ? h('div', { class: 'pb-head', style: 'color:' + houseColor(x) }, M(x).name + ' · +' + dls[i].pts) : null, dls[i].lines.map(e => h('div', { class: 'post-bd-row' }, h('span', null, e.label), h('b', null, '+' + Math.round(e.pts))))]));
     head.appendChild(h('button', { class: 'post-pts', type: 'button', 'aria-label': 'Laurels, show the breakdown', onclick: () => { det.hidden = !det.hidden; } }, '+' + lo + (hi > lo ? '–' + hi : '') + ' 🌿 ›'));
     c.appendChild(head);
     c.appendChild(h('div', { class: 'post-body' }, p.items.map(w => { const crew = w.group ? all('workout').filter(x => x.group === w.group && x.member !== p.member).map(x => M(x.member).name) : [];
@@ -1406,10 +1407,15 @@ function postCard(p) {
   // likes and comments
   const bar = h('div', { class: 'post-bar' },
     mine ? h('span', { class: 'post-likes' }, likes.length ? '❤️ ' + likes.length : '') : h('button', { class: 'post-btn' + (iLiked ? ' on' : ''), type: 'button', 'aria-pressed': String(iLiked), onclick: () => toggleLike(p) }, (iLiked ? '❤️ Liked' : '🤍 Like') + (likes.length ? ' · ' + likes.length : '')),
-    h('button', { class: 'post-btn', type: 'button', onclick: () => { CHRON.open = CHRON.open === p.id ? null : p.id; render(); setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 30); } }, '💬 ' + (mine ? 'Reply' : 'Comment') + (comments.length ? ' · ' + comments.length : '')));
+    h('button', { class: 'post-btn', type: 'button', onclick: () => { CHRON.open = CHRON.open === p.id ? null : p.id; render(); setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 30); } }, '💬 ' + (mine ? 'Reply' : 'Comment') + (comments.filter(x => !(x.type === 'cheer' && !x.text)).length ? ' · ' + comments.filter(x => !(x.type === 'cheer' && !x.text)).length : '')));
   c.appendChild(bar);
   if (likes.length) c.appendChild(h('div', { class: 'post-likers' }, '❤️ ' + likes.map(l => l.from === me() ? 'You' : M(l.from).name).join(', ')));
-  comments.forEach(x => c.appendChild(h('div', { class: 'post-comment' }, h('b', { style: 'color:' + houseColor(x.from) }, M(x.from).name), ' ', x.type === 'cheer' ? x.emoji + (x.text ? ' ' + x.text : '') : x.text,
+  const emojiOnly = comments.filter(x => x.type === 'cheer' && !x.text && x.from !== me()), talk = comments.filter(x => !emojiOnly.includes(x));   // your own stay as rows so you can take them back
+  if (emojiOnly.length) { const tally = {}; emojiOnly.forEach(x => { const k = x.from + '|' + x.emoji; tally[k] = (tally[k] || 0) + 1; });
+    c.appendChild(h('div', { class: 'post-likers' }, Object.keys(tally).map((k, i) => { const [f, e] = k.split('|'); return (i ? ' · ' : '') + e + (tally[k] > 1 ? ' ×' + tally[k] : '') + ' ' + M(f).name; }).join(''))); }
+  const showAll = CHRON.all && CHRON.all.has(p.id), shown = showAll ? talk : talk.slice(-3);
+  if (talk.length > shown.length) c.appendChild(h('button', { class: 'linklike', type: 'button', onclick: () => { CHRON.all = CHRON.all || new Set(); CHRON.all.add(p.id); render(); } }, 'Show all ' + talk.length + ' comments'));
+  shown.forEach(x => c.appendChild(h('div', { class: 'post-comment' }, h('b', { style: 'color:' + houseColor(x.from) }, M(x.from).name), ' ', x.type === 'cheer' ? x.emoji + (x.text ? ' ' + x.text : '') : x.text,
     x.from === me() ? h('button', { class: 'icon-btn post-del', type: 'button', 'aria-label': 'Delete this', onclick: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } }, '✕') : null)));
   if (CHRON.open === p.id) {
     const inp = h('input', { class: 'txt post-input', type: 'text', maxlength: '200', placeholder: mine ? 'Say thanks…' : 'Say something kind…', 'aria-label': 'Comment' });
