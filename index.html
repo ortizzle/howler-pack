@@ -286,6 +286,9 @@ body.pup .fab { font-family: var(--fp); font-weight: 800; }
 .chip-btn.who.on { border-color: var(--house); background: var(--house); color: #fff; box-shadow: none; }
 .txt { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 0 12px; font-size: 16px; width: 100%; font-family: var(--fb); }
 .txt.num-sm { width: 110px; min-height: 44px; }
+.annals-scroll { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); padding-bottom: 24px; }
+.annals-more { margin: 6px 0 0; text-align: center; font-size: 13px; }
 .photo-btn { width: 100%; min-height: 44px; margin-bottom: 10px; }
 label.num.missing input { border-style: dashed; border-color: var(--gold); background: transparent; }
 .photo-read { margin: 10px 0 6px; padding: 10px 12px; border: 1px solid var(--gold); border-radius: 10px; background: rgba(201,162,39,.1); font-size: 14px; line-height: 1.45; }
@@ -2152,16 +2155,17 @@ function playerCard(sc, isPrimus, place, stand) {
          isPup(id) && !isPup(me()) ? h('button', { type: 'button', onclick: () => openMilestone(id) }, '🏅 Milestone') : null,
          quiet >= 3 ? h('button', { type: 'button', onclick: () => sendCheer(id, '❤️', 'Thinking of you. Want to go for a walk?', 'Encouragement sent to ' + m.name) }, '🌙 Encourage') : null]));
   } else {
-    const ws = all('workout').filter(w => w.member === id && w.date <= AZ.today()).sort((a, b) => (b.date + (b.createdAt || 0)) > (a.date + (a.createdAt || 0)) ? 1 : -1).slice(0, 8);
-    const canEdit = mine || (!isPup(me()) && isPup(id));
+    const ws = all('workout').filter(w => w.member === id && w.date <= AZ.today()).sort((a, b) => (b.date + (b.createdAt || 0)) > (a.date + (a.createdAt || 0)) ? 1 : -1).slice(0, 30);   // the last 30, in a scroll box (Chris, Dec 3, 2026: long records made the cards huge)
+    const canEdit = mine || (!isPup(me()) && isPup(id)), list = h('div', { class: 'annals-scroll', tabindex: '0', 'aria-label': M(id).name + '\'s recent workouts, scrollable' });
     if (!ws.length) inner.appendChild(h('p', { class: 'hint' }, 'Nothing logged yet.'));
     if (ws.length && canEdit) inner.appendChild(h('p', { class: 'hint', style: 'margin:0 0 4px' }, 'Tap an entry to edit it or add stats.'));
     ws.forEach(w => { const txt = [(ACT[w.act] ? ACT[w.act].icon : '') + ' ' + (w.title || actLabel(w)) + ' · ' + w.min + ' min',
         h('small', null, (w.group ? 'with ' + all('workout').filter(x => x.group === w.group && x.member !== id).map(x => M(x.member).name).join(' & ') : 'solo') + (w.by && w.by !== id ? ' · added by ' + M(w.by).name : '') + (w.pelotonId || w.source === 'peloton' ? ' · Peloton ✓' + ((w.overrides || []).length ? ' · ' + w.overrides.length + ' edited' : '') : '')),
         statsLine(w) ? h('small', null, statsLine(w)) : null, cheersOn(w).length ? h('small', { class: 'cheer-for' }, '📣 ' + cheersOn(w).map(c => c.emoji + ' ' + M(c.from).name).join(' · ')) : null, w.note ? h('small', { class: 'note-line' }, '“' + w.note + '”') : null];
-      inner.appendChild(h('div', { class: 'annal' }, h('span', { class: 'ad' }, fmtShort(w.date)),
+      list.appendChild(h('div', { class: 'annal' }, h('span', { class: 'ad' }, fmtShort(w.date)),
       canEdit ? h('button', { class: 'll annal-edit', type: 'button', 'aria-label': 'Edit ' + actLabel(w) + ' on ' + fmtDow(w.date), onclick: () => openLog({ edit: w }) }, txt) : h('span', { class: 'll' }, txt),
       canEdit ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Delete this workout', onclick: () => confirmModal('Delete workout?', actLabel(w) + ' on ' + fmtDow(w.date) + ' will be removed for everyone.', 'Delete', () => { del(w.id); render(); toast('Deleted', 'Undo', () => { put(Object.assign({}, w, { deleted: false })); render(); }); }) }, '✕') : null)); });
+    if (ws.length) { inner.appendChild(list); if (ws.length > 4) inner.appendChild(h('p', { class: 'hint annals-more' }, 'Last ' + ws.length + ' workouts · scroll for more')); }
   }
   cardEl.appendChild(h('div', { class: 'card-detail' }, inner));
   return h('div', { class: 'pcard-wrap' }, cardEl);
