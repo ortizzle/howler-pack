@@ -286,7 +286,8 @@ body.pup .fab { font-family: var(--fp); font-weight: 800; }
 .chip-btn.who.on { border-color: var(--house); background: var(--house); color: #fff; box-shadow: none; }
 .txt { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 0 12px; font-size: 16px; width: 100%; font-family: var(--fb); }
 .txt.num-sm { width: 110px; min-height: 44px; }
-.photo-row { margin-bottom: 10px; } .photo-row .ai-btn { min-height: 44px; }
+.photo-btn { width: 100%; min-height: 44px; margin-bottom: 10px; }
+label.num.missing input { border-style: dashed; border-color: var(--gold); background: transparent; }
 .photo-read { margin: 10px 0 6px; padding: 10px 12px; border: 1px solid var(--gold); border-radius: 10px; background: rgba(201,162,39,.1); font-size: 14px; line-height: 1.45; }
 .ep-big { font-size: 15px; margin-bottom: 10px; } .ep-big b { font-size: 28px; color: var(--accent); } .ep-day { margin: 10px 0 4px; font-size: 15px; }
 .more-btn { min-height: 44px; margin-top: 12px; color: var(--accent); font-size: 14px; text-align: left; }
@@ -1682,8 +1683,9 @@ function openLog(preset) {
       if (!list.length) { photoStatus.textContent = 'No workout found in that photo.'; return; }
       const pr = readToPreset(list[0]); Object.assign(f, { act: pr.act, min: pr.min, felt: pr.felt, date: pr.date, title: pr.title || f.title, detail: pr.detail, open: true, photo: 'photo' });
       if (ACT[f.act].types && !f.detail.cls) f.detail.cls = lastCls(f.act);
-      photoStatus.textContent = list.length > 1 ? 'That photo had ' + list.length + ' workouts; this is the first. ✨ Paste text → 📷 Photo reads them all.' : '';
-      draw(); } catch (er) { photoStatus.textContent = er.message === 'IMAGE' ? 'Could not open that photo.' : aiErr(er); } } });
+      if (list.length > 1) { close(); openReader({ list, src: 'photo' }); return; }   // several workouts: check each in turn
+      photoStatus.textContent = ''; draw(); } catch (er) { photoStatus.textContent = er.message === 'IMAGE' ? 'Could not open that photo.' : aiErr(er); } } });
+  const pickPhoto = () => { if (!getKey()) { toast('Reading photos needs a Claude key: Settings ⚙️'); return; } photoIn.click(); };
   // redraws caused by a field's change event wait a tick: change fires on blur, and rebuilding the sheet mid-blur breaks the DOM
   const redraw = () => setTimeout(draw, 0);
   function draw() {
@@ -1691,12 +1693,10 @@ function openLog(preset) {
     const anyAdult = f.crew.some(i => !isPup(i));
     if (lock) { drawLocked(anyAdult); return; }
     if (!pup && !ed) {
-      body.appendChild(h('div', { class: 'two photo-row' }, h('button', { class: 'ai-btn', type: 'button', onclick: () => { if (!getKey()) { toast('Photos need a Claude key: Settings ⚙️'); return; } photoIn.click(); } }, '📷 Fill from a photo'),
-        h('button', { class: 'ai-btn', type: 'button', onclick: () => { close(); openReader(); } }, '✨ Paste text')));
+      body.appendChild(h('button', { class: 'ai-btn photo-btn', type: 'button', onclick: pickPhoto }, f.photo ? '📷 Use a different photo' : '📷 Fill from a Peloton photo'));
       body.appendChild(photoIn); body.appendChild(photoStatus);
       if (f.photo) { const pf = photoFound(f);
-        body.appendChild(h('div', { class: 'photo-read', role: 'status' }, h('b', null, (f.photo === 'text' ? '✨ Read from your text.' : '📷 Read from your photo.') + ' Check it, fix anything, then Log it.'),
-          pf.got.length ? h('div', null, 'Found: ' + pf.got.join(' · ')) : null, pf.miss.length ? h('div', { class: 'hint' }, (f.photo === 'text' ? 'Not in the text: ' : 'Not on the photo: ') + pf.miss.join(', ') + '. Add them below if you have them.') : null)); }
+        body.appendChild(h('div', { class: 'photo-read', role: 'status' }, h('b', null, '📷 Filled from your photo.'), ' Check the numbers below, then Log it.' + (pf.miss.length ? ' Dashed boxes weren\'t on the photo; fill them in if you have them.' : ''))); }
     }
     const grid = h('div', { class: 'act-grid' }); let lastG = '';
     ACTIVITIES.filter(a => !a.hidden && !(pup && (a.id === 'strength' || a.id === 'bootcamp'))).forEach(a => {
@@ -1767,7 +1767,8 @@ function openLog(preset) {
         const grid2 = h('div', { class: 'stat-grid' });
         const pd = ed && ed.peloton ? (ed.peloton.detail || {}) : null;
         statKeys(f.act).filter(k => k !== 'miles').forEach(k => { const sf = STAT_FIELDS[k], edited = pd && pd[k] && (f.detail[k] || 0) !== pd[k];
-          grid2.appendChild(h('label', { class: 'num' + (edited ? ' edited' : '') }, sf[0] + ' (' + sf[1] + ')' + (edited ? ' · edited' : ''), h('input', { type: 'number', inputmode: 'decimal', step: sf[2], min: '0', value: f.detail[k] || '',
+          const gap = f.photo && !ed && !(f.detail[k] > 0);
+          grid2.appendChild(h('label', { class: 'num' + (edited ? ' edited' : '') + (gap ? ' missing' : '') }, sf[0] + ' (' + sf[1] + ')' + (edited ? ' · edited' : '') + (gap ? ' · not on photo' : ''), h('input', { type: 'number', inputmode: 'decimal', step: sf[2], min: '0', value: f.detail[k] || '',
             oninput: e => { const v = parseFloat(e.target.value); if (v > 0) f.detail[k] = v; else delete f.detail[k]; upd(); }, onchange: () => { if (pd) redraw(); } }),
             edited ? h('button', { class: 'restore', type: 'button', onclick: e => { e.preventDefault(); f.detail[k] = pd[k]; draw(); } }, '↺ Peloton: ' + pd[k]) : null)); });
         body.appendChild(grid2);
@@ -1841,6 +1842,7 @@ function openLog(preset) {
   }
   const close = openModal(ed ? 'Edit workout' : pup ? 'What did you do? 🐾' : 'Log a workout', body);
   draw();
+  if (preset && preset.pickPhoto) pickPhoto();   // Today's 📷 button: straight to the photo picker, still inside the tap
 }
 const MILESTONE_KINDS = { stripe: { icon: '🥋', label: 'Taekwondo stripe' }, belt: { icon: '🥋', label: 'Belt test passed' }, pb: { icon: '⚡', label: 'Personal best' } };
 function openMilestone(id) {
@@ -1904,22 +1906,14 @@ async function readWorkouts(text, image) {
   return (JSON.parse(txt).workouts || []);
 }
 // One reader result → a log-sheet preset, so every photo is checked (and editable) before it's saved (Chris, Dec 3, 2026)
-function readToPreset(w, src) {
+function readToPreset(w) {
   const today = AZ.today(), detail = {}; Object.keys(STAT_FIELDS).forEach(k => { if (w[k] > 0) detail[k] = w[k]; });
   if (ACT[w.activity].types && ACT[w.activity].types.some(ty => ty.id === w.cls)) detail.cls = w.cls;
-  return { act: w.activity, min: Math.round(w.minutes), felt: w.felt || 'normal', date: /^\d{4}-\d{2}-\d{2}$/.test(w.date || '') && w.date <= today ? w.date : today, title: w.title || '', detail, open: true, photo: src || 'photo' };
+  return { act: w.activity, min: Math.round(w.minutes), felt: w.felt || 'normal', date: /^\d{4}-\d{2}-\d{2}$/.test(w.date || '') && w.date <= today ? w.date : today, title: w.title || '', detail, open: true, photo: 'photo' };
 }
 function photoFound(f) {   // "Found: …" / "Not on the photo: …" for the activity's own numbers
   const keys = ['miles'].concat(statKeys(f.act).filter(k => k !== 'miles')), name = k => STAT_FIELDS[k][0].replace(/^Avg /, '').replace(' (device)', '').toLowerCase();
   return { got: keys.filter(k => f.detail[k] > 0).map(k => name(k) + ' ' + f.detail[k] + (STAT_FIELDS[k][1] === '%' ? '%' : ' ' + STAT_FIELDS[k][1])), miss: keys.filter(k => !(f.detail[k] > 0)).map(name) };
-}
-function readSimple(text) {   // no-key fallback for pasted text
-  const lo = text.toLowerCase(), num = re => { const m = lo.match(re); return m ? parseFloat(m[1]) : undefined; };
-  const kinds = [['tread', /\b(run|running|tread|hills|hike|hiking|walking)\b/], ['bike', /\b(ride|cycling|bike|climb|output)\b/], ['strength', /\b(strength|upper body|lower body|arms|core)\b/], ['yoga', /\b(yoga|stretch)\b/], ['bootcamp', /bootcamp/], ['dogwalk', /\b(dog|cookie|biscuit)\b/], ['hike', /\bhike\b/], ['tkd', /taekwondo/]];
-  const k = kinds.find(x => x[1].test(lo));
-  const cls = k && k[0] === 'tread' ? (/hik/.test(lo) ? 'hike' : /bootcamp/.test(lo) ? 'bootcamp' : /walk/.test(lo) ? 'walk' : 'run') : k && k[0] === 'bike' ? (/low impact/.test(lo) ? 'lowimpact' : 'ride') : undefined;
-  return [{ activity: k ? k[0] : 'walk', cls, minutes: num(/(\d+)\s*(?:min|minute)/) || 30, title: text.split('\n')[0].slice(0, 60) || 'Workout',
-    mph: num(/([\d.]+)\s*mph/), incline: num(/([\d.]+)\s*%\s*(?:avg\s*)?incline/) || num(/incline[^\d]{0,12}([\d.]+)/), watts: num(/([\d.]+)\s*(?:w\b|watts)/), miles: num(/([\d.]+)\s*(?:mi\b|miles)/), felt: /brutal|crushed|destroyed/.test(lo) ? 'brutal' : /easy|chill/.test(lo) ? 'easy' : undefined }];
 }
 function shrinkImage(blob) {
   return new Promise((ok, bad) => { const img = new Image(), url = URL.createObjectURL(blob);
@@ -1927,47 +1921,27 @@ function shrinkImage(blob) {
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok({ type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); };
     img.onerror = () => bad(new Error('IMAGE')); img.src = url; });
 }
+// The photo reader: a screenshot shared from the Peloton app, or a photo with several workouts. Pasting text was dropped
+// (Chris, Dec 3, 2026: "just have importing from a photo"); one workout always lands in the log sheet to check before saving.
 function openReader(shared) {
-  const body = h('div', { class: 'log-body' }), hasKey = !!getKey();
-  const ta = h('textarea', { class: 'ai-text', rows: '5', placeholder: 'Paste from Peloton, a text, anything. e.g. "45 min Climb Ride, 184 avg watts, felt brutal"' });
-  const photo = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => { const fl = e.target.files[0]; if (!fl) return; try { run(null, await shrinkImage(fl)); } catch (er) { toast('Could not open that photo'); } } });
-  const status = h('div', { class: 'hint', role: 'status' });
-  async function run(text, image) {
-    if (!text && !image) { toast('Paste something or add a photo first'); return; }
-    status.textContent = hasKey ? 'Reading…' : '';
-    let list;
-    try { list = hasKey ? await readWorkouts(text, image) : readSimple(text || ''); } catch (er) { status.textContent = aiErr(er); return; }
-    review(list.filter(w => w.activity !== 'skip' && ACT[w.activity] && w.minutes > 0), image ? 'photo' : 'text');
-  }
-  function review(list, src) {
-    clear(body);
-    if (!list.length) { body.appendChild(h('p', null, 'No workouts found in that.')); return; }
-    if (list.length === 1) { close(); openLog(readToPreset(list[0], src)); return; }   // one workout: check and edit it in the normal log sheet
-    body.appendChild(h('p', { class: 'hint', style: 'font-size:14px;margin-bottom:6px' }, 'Check these, then add. Tap ✎ to check and edit one, ✕ to drop one.'));
-    const today = AZ.today(), rows = list.map(w => { const detail = {}; Object.keys(STAT_FIELDS).forEach(k => { if (w[k] > 0) detail[k] = w[k]; }); if (ACT[w.activity].types && ACT[w.activity].types.some(ty => ty.id === w.cls)) detail.cls = w.cls;
-      return { act: w.activity, min: Math.round(w.minutes), felt: w.felt || 'normal', date: /^\d{4}-\d{2}-\d{2}$/.test(w.date || '') && w.date <= today ? w.date : today, title: w.title, detail: Object.keys(detail).length ? detail : null, keep: true }; });
-    const listEl = h('div');
-    const drawRows = () => { clear(listEl); rows.forEach(r => { const mm = metFor(r), dupe = all('workout').some(x => x.member === me() && x.date === r.date && x.act === r.act && x.min === r.min);
-      listEl.appendChild(h('div', { class: 'imp-row' + (r.keep ? '' : ' off') }, h('span', { class: 'act-ico' }, ACT[r.act].icon),
-        h('span', { class: 'll' }, r.title || ACT[r.act].long, h('small', null, fmtShort(r.date) + ' · ' + r.min + ' min · ' + mm.met.toFixed(1) + ' MET' + (statsLine(r) ? ' · ' + statsLine(r) : '') + (dupe ? ' · looks already logged' : ''))),
-        r.keep ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Check and edit', onclick: () => { const rest = list.filter((x, j) => rows[j] !== r && rows[j].keep); close(); openLog(Object.assign(readToPreset(list[rows.indexOf(r)], src), { onDone: rest.length ? () => openReader({ list: rest, src }) : null })); } }, '✎') : null,
-        h('button', { class: 'icon-btn', type: 'button', 'aria-label': r.keep ? 'Drop' : 'Keep', onclick: () => { r.keep = !r.keep; drawRows(); } }, r.keep ? '✕' : '↺'))); }); };
+  if (shared && shared.list) { review(shared.list); return; }
+  if (!shared || !shared.image) { openLog(); return; }   // a text-only share: nothing to read, so just open the log sheet
+  if (!getKey()) { toast('Reading photos needs a Claude key: Settings ⚙️'); openLog(); return; }
+  toast('📷 Reading your photo…');
+  readWorkouts(null, shared.image).then(list => review(list.filter(w => w.activity !== 'skip' && ACT[w.activity] && w.minutes > 0)), er => toast(aiErr(er)));
+  function review(list) {
+    if (!list.length) { toast('No workout found in that photo'); openLog(); return; }
+    if (list.length === 1) { openLog(readToPreset(list[0])); return; }
+    const body = h('div', { class: 'log-body' }), rows = list.map(w => ({ w, keep: true })), listEl = h('div');
+    body.appendChild(h('p', { class: 'hint', style: 'font-size:14px;margin-bottom:6px' }, 'This photo has ' + list.length + ' workouts. Tap ✎ to check each one before it\'s saved, or ✕ to skip one.'));
+    const drawRows = () => { clear(listEl); rows.forEach(r => { const pr = readToPreset(r.w), dupe = all('workout').some(x => x.member === me() && x.date === pr.date && x.act === pr.act && x.min === pr.min);
+      listEl.appendChild(h('div', { class: 'imp-row' + (r.keep ? '' : ' off') }, h('span', { class: 'act-ico' }, ACT[pr.act].icon),
+        h('span', { class: 'll' }, pr.title || ACT[pr.act].long, h('small', null, fmtShort(pr.date) + ' · ' + pr.min + ' min' + (statsLine(pr) ? ' · ' + statsLine(pr) : '') + (dupe ? ' · looks already logged' : ''))),
+        r.keep ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Check and edit', onclick: () => { const rest = rows.filter(x => x !== r && x.keep).map(x => x.w); close(); openLog(Object.assign(pr, { onDone: rest.length ? () => openReader({ list: rest }) : null })); } }, '✎') : null,
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': r.keep ? 'Skip' : 'Keep', onclick: () => { r.keep = !r.keep; drawRows(); } }, r.keep ? '✕' : '↺'))); }); };
     drawRows(); body.appendChild(listEl);
-    if (!hasKey) body.appendChild(h('p', { class: 'hint' }, 'Simple reader (no Claude key). With a key it reads photos and exact numbers.'));
-    body.appendChild(h('button', { class: 'btn-primary', type: 'button', style: 'margin-top:14px', onclick: () => {
-      const keep = rows.filter(r => r.keep); let ids = [];
-      const g = gainFor([me()], () => { const now = Date.now(); const recs = keep.map((r, i) => ({ id: rid('w') + i, type: 'workout', member: me(), date: r.date, act: r.act, min: r.min, felt: r.felt, detail: r.detail, title: r.title, by: me(), createdAt: now })); ids = recs.map(x => x.id); putMany(recs); });
-      close(); render(); toast('Added ' + keep.length + ' · ' + gainText(g), 'Undo', () => undoLog(ids)); } }, 'Add workouts'));
+    const close = openModal('📷 Workouts in your photo', body);
   }
-  body.appendChild(ta);
-  body.appendChild(h('div', { class: 'ai-row' }, h('button', { class: 'btn-primary', type: 'button', onclick: () => run(ta.value.trim(), null) }, 'Read it'),
-    h('button', { class: 'chip-btn', type: 'button', onclick: () => { if (!hasKey) { toast('Photos need a Claude key: Settings ⚙️'); return; } photo.click(); } }, '📷 Photo')));
-  body.appendChild(photo); body.appendChild(status);
-  body.appendChild(h('p', { class: 'hint' }, hasKey ? 'Uses the Claude key on this phone' + (keySource() === 'fuel' ? ' (from Fuel)' : '') + ' · about 1–2¢ a read. Tip: in the Peloton app tap Share → Howler Pack.' : 'No Claude key on this phone: pasted text uses a simple reader.'));
-  body.appendChild(h('button', { class: 'more-btn', type: 'button', onclick: () => { close(); openImport(); } }, '▸ Or import a whole Peloton CSV (backfill)'));
-  const close = openModal('✨ Paste or snap a workout', body);
-  if (shared && shared.list) { review(shared.list, shared.src); return; }
-  if (shared) { if (shared.text) ta.value = shared.text; if (shared.image) run(null, shared.image); else if (shared.text) run(shared.text, null); }
 }
 
 // ───────────────────────── Peloton CSV import (free: onepeloton.com → Profile → Workouts → Download Workouts)
@@ -2485,7 +2459,7 @@ function renderToday(main) {
       h('span', null, (u.act === 'dogwalk' ? dogs().map(x => x.name).join(' & ') : ACT[u.act].name + (u.cls ? ' ' + ACT[u.act].types.find(x => x.id === u.cls).name : '')) + ' ' + u.min + 'm', h('small', null, u.auto ? 'logged ' + u.n + '× lately' : 'your usual')))));
     if (tops.length) lc.appendChild(us);
     lc.appendChild(h('div', { class: 'tools-row' }, h('button', { class: 'ai-btn calc-btn', type: 'button', onclick: () => openCalc() }, h('span', { class: 'tb-ic', 'aria-hidden': 'true' }, '⏱️'), h('span', null, 'Got a few minutes?')),
-      h('button', { class: 'ai-btn', type: 'button', onclick: () => openReader() }, h('span', { class: 'tb-ic', 'aria-hidden': 'true' }, '✨'), h('span', null, 'Paste or snap'))));
+      h('button', { class: 'ai-btn', type: 'button', onclick: () => openLog({ pickPhoto: true }) }, h('span', { class: 'tb-ic', 'aria-hidden': 'true' }, '📷'), h('span', null, 'Log from a photo'))));
   }
   main.appendChild(lc);
   syncQuestAwards();
