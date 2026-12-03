@@ -162,6 +162,13 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
     - Editing a Peloton record marks changed fields "edited" with a per-field ↺ restore and a "Restore all Peloton numbers" button.
     - This matters most for outdoor workouts, whose GPS numbers often need fixing.
   - Re-importing adds nothing and never undoes an override.
+- **Photos and pasted text are always checked before saving** (Chris, Dec 3, 2026: two Peloton screenshots each lost half their numbers, and the class showed as his username).
+  - `WORKOUT_SCHEMA` makes every stat **required but nullable** (`NUMQ`), so the reader has to look for each tile instead of skipping optional ones; photos read at effort `medium`. The prompt names each Peloton tile, says the big name on a workout page is the username (never the class), and takes minutes from the timeline's last mark.
+  - The log sheet starts with **📷 Fill from a photo** / **✨ Paste text** (adults, new entries). A photo fills the sheet in place (`readToPreset`) and a gold box (`.photo-read`, `photoFound`) lists what was found and what wasn't, with More stats open, so anything can be fixed before Log it.
+  - The reader (and the Peloton share target) sends a single workout straight to that sheet; several show a list where ✎ opens each one in the sheet and `onDone` brings back the rest.
+  - The Tread keeps elevation, total output and average output now (`STATS_FOR.tread`), so edits no longer drop them. They're stored and shown; Tread effort still comes from speed and incline.
+- **Edits say what they were worth** (Chris, Dec 3, 2026: "if I edit retroactively… see points earned"). `editPoints` measures the year Laurels and that day's Laurels before and after the save; the toast reads "Saved … · +17 Laurels" with **See points** (`openEditPoints`: the change, the day now vs before with its lines, the year total, **Undo the change**, **All my Laurels ›**). Undo lives in that sheet now.
+- **Taekwondo minutes** (Chris, Dec 3, 2026: classes are 35 minutes). With Taekwondo picked, the log sheet's minute chips are 10 / 20 / 35 / 60 / 90 (no 30 or 45 to tap by mistake), and switching to Taekwondo from an untouched 30 or 45 sets 35.
 - **Redraws from a field's `change` event go through `redraw()`** (setTimeout 0). `change` fires on blur, and rebuilding the sheet mid-blur throws `removeChild` errors.
 - **Weekly Primus:** `primusScores` / `primusPoints`. **It goes to whoever earns the most Primus points that week** (Chris, Nov 27, 2026: "it needs to be based on points… clear to understand").
   - Primus points are plain workout Merit: Active Day / showing-up points, the Standard bonus and effort. Cheers, goals, quests, chain bonuses, stripes and weight points don't count.
