@@ -1665,7 +1665,7 @@ function openLog(preset) {
     const grid = h('div', { class: 'act-grid' }); let lastG = '';
     ACTIVITIES.filter(a => !a.hidden && !(pup && (a.id === 'strength' || a.id === 'bootcamp'))).forEach(a => {
       if (a.group !== lastG) { lastG = a.group; grid.appendChild(h('div', { class: 'act-group' }, a.group)); }
-      grid.appendChild(h('button', { class: 'act-btn' + (f.act === a.id ? ' on' : ''), type: 'button', onclick: () => { if (f.act !== a.id) { const keep = {}; STATS_ALL.forEach(k => { if (f.detail[k]) keep[k] = f.detail[k]; }); f.detail = keep; } f.act = a.id; if (ACT[a.id].types && !f.detail.cls) f.detail.cls = lastCls(a.id); autoCrew(); draw(); } }, h('span', { class: 'act-ico' }, a.icon), h('span', null, a.name)));
+      grid.appendChild(h('button', { class: 'act-btn' + (f.act === a.id ? ' on' : ''), type: 'button', onclick: () => { if (f.act !== a.id) { const keep = {}; STATS_ALL.forEach(k => { if (f.detail[k]) keep[k] = f.detail[k]; }); f.detail = keep; } if (a.id === 'tkd' && f.act !== 'tkd' && !ed && [30, 45].includes(f.min)) f.min = TKD_MIN; f.act = a.id; if (ACT[a.id].types && !f.detail.cls) f.detail.cls = lastCls(a.id); autoCrew(); draw(); } }, h('span', { class: 'act-ico' }, a.icon), h('span', null, a.name)));
     });
     body.appendChild(h('div', { class: 'fld' }, 'What')); body.appendChild(grid);
     if (ACT[f.act].types) {
@@ -1680,9 +1680,10 @@ function openLog(preset) {
     }
     body.appendChild(h('div', { class: 'fld' }, 'How long', ed && ed.peloton && ed.peloton.min && f.min !== ed.peloton.min ? h('small', null, ' · edited (Peloton: ' + ed.peloton.min + ' min) ') : null,
       ed && ed.peloton && ed.peloton.min && f.min !== ed.peloton.min ? h('button', { class: 'restore', type: 'button', onclick: () => { f.min = ed.peloton.min; draw(); } }, '↺ Peloton') : null));
-    const custom = h('input', { class: 'txt num-sm', type: 'number', inputmode: 'numeric', min: '1', max: '300', placeholder: 'other', 'aria-label': 'Minutes', value: [10, 20, 30, 45, 60, 90].includes(f.min) ? '' : f.min,
+    const minChips = f.act === 'tkd' ? [10, 20, TKD_MIN, 60, 90] : [10, 20, 30, 45, 60, 90];   // a taekwondo class is 35 min: no 30/45 to tap by mistake
+    const custom = h('input', { class: 'txt num-sm', type: 'number', inputmode: 'numeric', min: '1', max: '300', placeholder: 'other', 'aria-label': 'Minutes', value: minChips.includes(f.min) ? '' : f.min,
       onchange: e => { const v = parseInt(e.target.value, 10); if (v > 0 && v <= 300) { f.min = v; redraw(); } } });
-    body.appendChild(h('div', { class: 'chips' }, [10, 20, 30, 45, 60, 90].map(n => h('button', { class: 'chip-btn' + (f.min === n ? ' on' : ''), type: 'button', onclick: () => { f.min = n; draw(); } }, n + 'm')), custom));
+    body.appendChild(h('div', { class: 'chips' }, minChips.map(n => h('button', { class: 'chip-btn' + (f.min === n ? ' on' : ''), type: 'button', onclick: () => { f.min = n; draw(); } }, n + 'm')), custom));
     body.appendChild(h('div', { class: 'fld' }, 'When'));
     const dIn = h('input', { class: 'txt num-sm', type: 'date', max: today, value: f.date, 'aria-label': 'Date', onchange: e => { if (e.target.value && e.target.value <= today) { f.date = e.target.value; redraw(); } } });
     body.appendChild(h('div', { class: 'chips' }, [[today, 'Today'], [addDays(today, -1), 'Yesterday']].map(x => h('button', { class: 'chip-btn' + (f.date === x[0] ? ' on' : ''), type: 'button', onclick: () => { f.date = x[0]; draw(); } }, x[1])), dIn));
