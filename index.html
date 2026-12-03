@@ -155,7 +155,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .chip-btn.same { border-style: dashed; }
 .chips.ex-metrics, .chips.ex-scroll { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 8px; padding: 2px 16px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .ex-metrics::-webkit-scrollbar, .ex-scroll::-webkit-scrollbar { display: none; } .ex-metrics .chip-btn, .ex-scroll .chip-btn { flex: 0 0 auto; white-space: nowrap; } .ex-title { font-weight: 700; font-size: 14px; margin: 8px 0 4px; } .ex-wrap { position: relative; }
 .ex-chart { width: 100%; height: auto; display: block; } .ex-grid { stroke: var(--line); stroke-width: 1; } .ex-ax { font-size: 10px; fill: var(--muted, #7a6c55); font-family: inherit; }
-.ex-bar.sel { stroke: var(--ink, #222); stroke-width: 1.5; } .ex-trend { stroke: var(--muted, #7a6c55); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ex-bar.ex-now { opacity: .5; } .ex-bar.sel { stroke: var(--ink, #222); stroke-width: 1.5; } .ex-trend { stroke: var(--muted, #7a6c55); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .ex-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; margin-top: 4px; } .ex-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 .ex-table-all { font-size: 15px; margin: 4px 0 8px; } .ex-table-all th, .ex-table-all td { padding: 8px 4px; } .ex-table .ex-top { font-weight: 800; color: var(--accent); } .ex-table .ex-total td { font-weight: 700; border-top: 2px solid rgba(160,120,40,.45); }
 .mr-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; } .mr-nav b { font-family: var(--fh); font-size: 18px; } .mr-table td:first-child { white-space: nowrap; }
@@ -2782,10 +2782,19 @@ const EX_METRICS = [
   { id: 'points', icon: '🧩', label: 'Where my points came from', kid: '🧩 Where my points came from', special: true },
 ];
 function exPeriods(by) {
+  // Each period: a/b (range), label (full, for the table and the tap note), axis (short, under the bar), now (still in progress).
+  // Months use windowOf, so December starts Mon Nov 30 like Month in review and the goals; November ends the day before (Chris, Dec 3, 2026).
   const today = AZ.today(), first = PRACTICE.start, out = [];
-  if (by === 'month') { let y = +today.slice(0, 4), m = +today.slice(5, 7); for (let i = 0; i < 6; i++) { const a = y + '-' + String(m).padStart(2, '0') + '-01'; if (a < first.slice(0, 7) + '-01') break;
-      const nm = m === 12 ? (y + 1) + '-01-01' : y + '-' + String(m + 1).padStart(2, '0') + '-01'; out.unshift({ a: a < first ? first : a, b: addDays(nm, -1), label: MONTHS[m - 1] }); m--; if (!m) { m = 12; y--; } } return out; }
-  let wk = weekKey(today); for (let i = 0; i < 8 && addDays(wk, 6) >= first; i++, wk = addDays(wk, -7)) out.unshift({ a: wk, b: addDays(wk, 6), label: fmtShort(wk) });
+  if (by === 'month') { let y = +today.slice(0, 4), m = +today.slice(5, 7); for (let i = 0; i < 6; i++) { const m1 = y + '-' + String(m).padStart(2, '0') + '-01'; if (m1 < first.slice(0, 7) + '-01') break;
+      const nm = m === 12 ? (y + 1) + '-01-01' : y + '-' + String(m + 1).padStart(2, '0') + '-01', w = windowOf('month', m1), nextA = windowOf('month', nm).a;
+      const a = w.a < first ? first : w.a, b = addDays(nextA, -1), now = a <= today && today <= b;
+      out.unshift({ a, b, label: MONTHS[m - 1] + (now ? ' (so far)' : ''), axis: MONTHS[m - 1], now }); m--; if (!m) { m = 12; y--; } } return out; }
+  // Weeks: the bar under way is "This week"; the rest read as their Mon–Sun range (Chris, Dec 3, 2026: "Nov 30" hid that it was this week).
+  const rng = (a, b) => fmtShort(a) + '–' + (a.slice(0, 7) === b.slice(0, 7) ? toD(b).getUTCDate() : fmtShort(b));
+  let wk = weekKey(today); for (let i = 0; i < 8 && addDays(wk, 6) >= first; i++, wk = addDays(wk, -7)) { const b = addDays(wk, 6), now = wk <= today && today <= b;
+    out.unshift({ a: wk, b, label: now ? 'This week (' + rng(wk, b) + ')' : rng(wk, b), axis: now ? 'This week' : null, now }); }
+  // Ranges fit under up to 4 bars; with more, the other bars show their Monday.
+  out.forEach(pd => { if (!pd.axis) pd.axis = out.length <= 4 ? rng(pd.a, pd.b) : fmtShort(pd.a); });
   return out;
 }
 // "Am I getting faster?": the same exercise over time. Speed (mph) for anything with speed or miles; watts for the Bike.
@@ -2847,14 +2856,14 @@ function barChart(per, data, unit, S) {
     data.forEach((d, j) => { const v = d.vals[i], hgt = v ? Math.max(3, v / max * ph) : 0, x = x0 + j * (bw + gap), y = T + ph - hgt, r = Math.min(4, bw / 2, hgt);
       const path = hgt ? 'M' + x + ',' + (T + ph) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + r) + 'V' + (T + ph) + 'Z' : null;
       const sel = S.sel && S.sel.i === i && S.sel.id === d.id;
-      if (path) svg.appendChild(s('path', { d: path, fill: houseColor(d.id), class: 'ex-bar' + (sel ? ' sel' : '') }));
+      if (path) svg.appendChild(s('path', { d: path, fill: houseColor(d.id), class: 'ex-bar' + (sel ? ' sel' : '') + (pd.now ? ' ex-now' : '') }));
       svg.appendChild(s('rect', { x: x - 2, y: T, width: bw + 4, height: ph, fill: 'transparent', class: 'ex-hit', 'data-i': i, 'data-id': d.id })); });
-    if (per.length <= 8) svg.appendChild(s('text', { x: L + i * slot + slot / 2, y: H - 8, class: 'ex-ax', 'text-anchor': 'middle' }, pd.label)); });
+    if (per.length <= 8) svg.appendChild(s('text', { x: L + i * slot + slot / 2, y: H - 8, class: 'ex-ax', 'text-anchor': 'middle' }, pd.axis || pd.label)); });
   svg.addEventListener('click', e => { const t = e.target.closest('.ex-hit'); if (!t) return; exState.sel = { i: +t.getAttribute('data-i'), id: t.getAttribute('data-id') }; render(); });
   const box = h('div', { class: 'ex-wrap' }, svg);
   if (data.length > 1) box.appendChild(h('div', { class: 'ex-legend' }, data.map(d => h('span', null, h('i', { style: 'background:' + houseColor(d.id) }), M(d.id).name))));
-  if (S.sel && per[S.sel.i]) { const d = data.find(x => x.id === S.sel.id); if (d) box.appendChild(h('p', { class: 'ex-tip' }, (S.by === 'week' ? 'Week of ' : '') + per[S.sel.i].label + ' · ' + M(d.id).name + ': ' + unitN(d.vals[S.sel.i], unit))); }
-  else box.appendChild(h('p', { class: 'ex-tip hint' }, 'Tap a bar to see its number.'));
+  if (S.sel && per[S.sel.i]) { const d = data.find(x => x.id === S.sel.id); if (d) box.appendChild(h('p', { class: 'ex-tip' }, (S.by === 'week' && !per[S.sel.i].now ? 'Week of ' : '') + per[S.sel.i].label + ' · ' + M(d.id).name + ': ' + unitN(d.vals[S.sel.i], unit))); }
+  else box.appendChild(h('p', { class: 'ex-tip hint' }, 'Tap a bar to see its number.' + (per.some(pd => pd.now) ? ' The faded bar is still going.' : '')));
   return box;
 }
 function fasterChart(id) {
