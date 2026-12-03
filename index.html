@@ -2813,7 +2813,7 @@ function unitN(n, u) { return n + ' ' + (n === 1 && /s$/.test(u) && u !== 'wins'
 function exportState() { Local.set('explore', exState); }
 function exploreCard() {
   const id = me(), pup = isPup(id);
-  if (!exState) exState = Object.assign({ m: 'minutes', by: 'week', who: 'me', act: pup ? 'tkd' : 'tread', fx: null, sel: null, table: false }, Local.get('explore_fav', null) || {});
+  if (!exState) exState = Object.assign({ m: 'byday', by: 'week', who: 'me', act: pup ? 'tkd' : 'tread', fx: null, sel: null, table: false }, Local.get('explore_fav', null) || {});
   const S = exState, set = patch => { Object.assign(S, patch, 'sel' in patch ? {} : { sel: null }); exportState(); render(); };
   const ms = EX_METRICS.filter(m => !(pup && m.adult) && !(!pup && m.kidOnly)), M_ = ms.find(m => m.id === S.m) || ms[0];
   const c = card('📊 EXPLORE MY DATA', null, 'explore');
