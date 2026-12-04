@@ -488,6 +488,37 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .fuel-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 14px; padding: 6px 18px 6px 8px; border-radius: 12px; background: #172a45; border: 1px solid #d2a06f; color: #f1e9dc !important; text-decoration: none; font-family: Manrope, system-ui, sans-serif; font-weight: 800; font-size: 15px; box-shadow: 0 2px 6px rgba(14,22,38,.3); }
 .fuel-btn img { width: 32px; height: 32px; border-radius: 8px; display: block; }
 .fuel-card .fuel-btn { margin-top: 14px; }
+
+/* Celebrations (Chris, Dec 4, 2026) */
+.cel-back { background: rgba(28,18,8,.62); align-items: flex-start; overflow-y: auto; padding: 64px 14px 24px; }
+.cel-conf { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.cel-conf i { position: absolute; top: -20px; width: 8px; height: 13px; border-radius: 2px; opacity: .95; animation: cel-fall linear 1 forwards; transform: rotate(var(--r)); }
+@keyframes cel-fall { 0% { transform: translateY(0) rotate(var(--r)); opacity: 1; } 100% { transform: translateY(105vh) rotate(calc(var(--r) + 540deg)); opacity: .9; } }
+.cel-card { position: relative; z-index: 1; width: 100%; max-width: 420px; margin: 0 auto; padding: 22px 18px 14px; color: #3a2a14; background: #fbf4e2 linear-gradient(180deg, #fffaf0, #f4e8cc); border: 1px solid rgba(140,100,30,.45); outline: 1px solid rgba(201,162,39,.55); outline-offset: -7px; border-radius: 6px 18px 8px 16px / 16px 6px 18px 8px; box-shadow: 0 20px 50px rgba(0,0,0,.45); animation: cel-pop .35s ease-out; }
+@keyframes cel-pop { 0% { transform: scale(.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.cel-badge { width: 76px; height: 76px; margin: -58px auto 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 38px; background: radial-gradient(circle at 35% 30%, #fff3c4, #e9cf72 45%, #b8901c); box-shadow: 0 0 0 4px #fbf4e2, 0 0 0 6px #c9a227, 0 8px 20px rgba(0,0,0,.3); }
+.cel-badge img { width: 56px; height: 56px; border-radius: 50%; }
+.cel-kick { text-align: center; font-family: var(--fh); font-weight: 700; letter-spacing: .14em; font-size: 15px; color: #8a6a1c; }
+.cel-title { margin: 2px 0; text-align: center; font-family: var(--fh); font-size: 28px; line-height: 1.1; color: #7d0f10; }
+.cel-what { text-align: center; font-style: italic; font-size: 15px; color: #6b5634; margin-bottom: 6px; }
+.cel-big { text-align: center; margin: 2px 0 10px; } .cel-big b { font-family: var(--fh); font-size: 56px; line-height: 1; background: linear-gradient(180deg, #e9cf72, #a77c12); -webkit-background-clip: text; background-clip: text; color: transparent; } .cel-big span { display: block; font-size: 14px; color: #6b5634; letter-spacing: .06em; }
+.cel-row { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid rgba(140,100,30,.2); animation: cel-in .4s ease-out both; }
+@keyframes cel-in { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
+.cel-row .ic { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; background: #f1e4c3; }
+.cel-row b { display: block; font-size: 16px; } .cel-row small { display: block; font-size: 12.5px; color: #7b6648; line-height: 1.3; }
+.cel-row .pt { font-family: var(--fh); font-weight: 700; font-size: 22px; color: #2e7d32; } .cel-row .pt.neg { color: #a03020; }
+.cel-row.hi { background: linear-gradient(90deg, rgba(233,207,114,.4), rgba(233,207,114,0)); border-radius: 10px; } .cel-row.hi .ic { background: linear-gradient(180deg, #f1d77a, #c9a227); }
+.cel-empty { text-align: center; font-size: 14.5px; color: #6b5634; margin: 6px 0; }
+.cel-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid #c9a227; margin-top: 2px; padding: 8px 4px 0; font-family: var(--fh); font-size: 19px; font-weight: 700; } .cel-total .pt { color: #7a5a1c; font-size: 24px; }
+.cel-after { margin: 10px 0 0; padding: 9px 12px; border-radius: 12px; background: #fff8e6; border: 1px dashed #c9a227; font-size: 14.5px; text-align: center; }
+.cel-after.gold { background: linear-gradient(90deg, #fff1b8, #ffe48a, #fff1b8); border: 1px solid #c9a227; font-weight: 600; }
+.cel-btns { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; margin-top: 14px; } .cel-btns button { min-height: 48px; }
+.cel-go { min-height: 48px; border-radius: 12px; border: 1px solid #5e0a0b; color: #fff; font-family: var(--fh); font-weight: 700; font-size: 17px; letter-spacing: .06em; background: linear-gradient(180deg, #b31c1e, #7d0f10); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 3px 0 #5a0a0a; cursor: pointer; }
+.cel-undo { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 12px; font-size: 14px; color: #7b6648; }
+.cel-back.big .cel-kick { color: #a77c12; font-size: 16px; } .cel-back.big .cel-card { box-shadow: 0 0 0 3px rgba(233,207,114,.6), 0 20px 50px rgba(0,0,0,.45); }
+.cel-back.pup .cel-title, .cel-back.pup .cel-big b, .cel-back.pup .cel-total, .cel-back.pup .cel-row b { font-family: var(--fp); } .cel-back.pup .cel-title { color: #9a5016; }
+.cel-back.pup .cel-go { font-family: var(--fp); letter-spacing: 0; background: linear-gradient(180deg, #cc7a34, #9a5016); border-color: #7a3d0e; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 3px 0 #6f3a10; }
+@media (prefers-reduced-motion: reduce) { .cel-conf i { animation: none; top: auto; transform: translateY(calc(var(--r) / 4)) rotate(var(--r)); } .cel-card, .cel-row { animation: none; } }
 </style>
 </head>
 <body>
@@ -1534,6 +1565,110 @@ function openEditPoints(ep, w, undo) {
 }
 function gainText(g) { return (Object.keys(g).length > 1 ? 'Logged for ' + Object.keys(g).length + ' · ' : '') + Object.keys(g).map(i => M(i).name + ' +' + g[i]).join(' · ') + (Object.keys(g).length > 1 ? ' Laurels' : ' Laurels') + (preseason() ? ' (scoring starts Dec 1)' : practice() ? ' (practice, resets Dec 1)' : ''); }
 
+// ──── celebrations (Chris, Dec 4, 2026: "every effort is a celebration") ────
+// After every workout you log for yourself: a confetti splash with the Laurels broken down by kind (the workout's
+// effort, the Active Day or showing-up points, the Standard, together, the chain…), measured as the difference in
+// your own ledger before and after the save, so it always matches the total. Big moments (the Standard, a new rank,
+// taking the Primus, best/longest/comeback) get a gold kicker and extra confetti. Points that land later (chain,
+// best week, goals, quests, the race) get their own splash the next time you open the app (`laterSplash`).
+function ledgerMap(id, ses) { const m = {}; ses.forEach(se => { if (se) score(id, se).ledger.forEach(e => { const k = e.date + '|' + e.cat + '|' + e.label; m[k] = (m[k] || 0) + e.pts; }); }); return m; }
+function celebSnap(id) { const sc = score(id); return { id, se: sc.se, map: ledgerMap(id, [sc.se]), year: sc.year, rank: sc.rank.i, primus: isPrimus(id), lead: primusLeaders() }; }
+function ledgerDiff(id, before, ses) { const now = ledgerMap(id, ses), out = [];
+  new Set(Object.keys(now).concat(Object.keys(before))).forEach(k => { const d = (now[k] || 0) - (before[k] || 0); if (Math.abs(d) > 1e-6) { const [date, cat, ...rest] = k.split('|'); out.push({ key: k, date, cat, label: rest.join('|'), raw: d }); } });
+  return out; }
+function celebSeen() { return Local.get('celebrated', null); }
+function markCelebrated(keys) { const c = celebSeen() || { keys: {} }; keys.forEach(k => c.keys[k] = 1); Local.set('celebrated', c); }
+// One readable line per kind of point. pup: minutes wording, never MET.
+function celebRows(id, diff, w) {
+  const pup = isPup(id), r = R(id), rows = [], MIL = [];
+  const eff = diff.filter(x => x.cat === 'effort'), effPts = eff.reduce((a, x) => a + x.raw, 0);
+  if (eff.length) { const mine = eff.filter(x => x.raw > 0).sort((a, b) => b.raw - a.raw)[0], met = mine && /([\d.]+) MET/.exec(mine.label), min = w ? w.min : mine && +((/(\d+) min/.exec(mine.label) || [])[1]);
+    rows.push({ ic: pup ? '⏱' : '💪', t: pup ? 'Your minutes' : 'This workout', sub: pup ? (min ? min + ' minutes of moving' : 'minutes of moving') : met && min ? 'Effort: ' + met[1] + ' MET × ' + min + ' min ÷ 10' : 'Effort points', raw: effPts,
+      note: mine && effPts < mine.raw - 0.5 ? 'today\'s effort tops out at ' + (pup ? r.minCap : r.effortCap) : null }); }
+  const showing = diff.filter(x => /^Showing up/.test(x.label)), sNeg = showing.filter(x => x.raw < 0).reduce((a, x) => a + x.raw, 0);
+  diff.forEach(x => {
+    if (x.cat === 'effort' || /^Showing up/.test(x.label)) return;
+    if (x.label === 'Active Day') rows.push({ ic: '📅', t: 'Active Day', sub: (sNeg ? Math.round(x.raw) + ', minus the ' + Math.round(-sNeg) + ' you had for showing up' : r.activeMin + '+ minutes moved ' + (w && w.date && w.date !== AZ.today() ? 'on ' + fmtDow(w.date) : 'today')), raw: x.raw + sNeg });
+    else if (x.label === 'Weekly Standard met') { MIL.push('std'); rows.push({ ic: '✦', t: 'The Standard', sub: 'Active Day ' + stdDays(id, weekKey(x.date)) + ' of ' + stdDays(id, weekKey(x.date)) + (weekKey(x.date) < weekKey(AZ.today()) ? ' that week' : ' this week'), raw: x.raw, hi: true }); }
+    else if (/^Chain bonus/.test(x.label)) rows.push({ ic: '🔗', t: 'Chain bonus', sub: x.label.replace(/^Chain bonus /, '') + (weekKey(x.date) < weekKey(AZ.today()) ? ' on that week\'s points' : ' on this week\'s points'), raw: x.raw });
+    else if (/^Together with/.test(x.label)) rows.push({ ic: '🤝', t: 'Together', sub: pup ? 'You moved with ' + x.label.replace(/^Together with /, '') : x.label, raw: x.raw });
+    else if (/^Comeback/.test(x.label)) { MIL.push('comeback'); rows.push({ ic: '💪', t: 'Comeback week', sub: 'Back to the Standard', raw: x.raw, hi: true }); }
+    else if (/^Longest outing/.test(x.label)) { MIL.push('long'); rows.push({ ic: '🏅', t: 'Longest outing yet', sub: x.label.replace(/^Longest outing yet · /, ''), raw: x.raw, hi: true }); }
+    else if (/^Best (effort )?week yet/.test(x.label)) { MIL.push('best'); rows.push({ ic: '🔥', t: x.label.split(' · ')[0], sub: x.label.split(' · ')[1] || '', raw: x.raw, hi: true }); }
+    else rows.push({ ic: /checkpoint|finish|race|Pack Steps/i.test(x.label) ? '🏁' : /goal/i.test(x.label) ? '🎯' : /quest/i.test(x.label) ? '🏔' : /stripe|belt/i.test(x.label) ? '🥋' : /personal best/i.test(x.label) ? '⚡' : '🌿', t: x.label.split(' · ')[0], sub: x.label.split(' · ').slice(1).join(' · '), raw: x.raw });
+  });
+  if (showing.length && !diff.some(x => x.label === 'Active Day')) { const sPts = showing.reduce((a, x) => a + x.raw, 0), lab = (showing.find(x => x.raw > 0) || showing[0]).label;
+    if (Math.abs(sPts) > 1e-6) rows.splice(eff.length ? 1 : 0, 0, { ic: '🌱', t: 'Showing up', sub: lab.replace(/^Showing up · /, '') + ' toward an Active Day', raw: sPts }); }
+  // whole numbers that still add up to the real total
+  const total = Math.round(rows.reduce((a, x) => a + x.raw, 0)); rows.forEach(x => x.pts = Math.round(x.raw));
+  const off = total - rows.reduce((a, x) => a + x.pts, 0); if (off && rows.length) rows.slice().sort((a, b) => Math.abs(b.raw) - Math.abs(a.raw))[0].pts += off;
+  return { rows: rows.filter(x => x.pts !== 0), total, MIL };
+}
+function confettiEl(n) { const box = h('div', { class: 'cel-conf', 'aria-hidden': 'true' }), cs = ['#c9a227', '#e9cf72', '#b31c1e', '#2e7d32', '#7b3fb0', '#f47230', '#257de0'];
+  for (let i = 0; i < n; i++) box.appendChild(h('i', { style: 'left:' + ((i * 37 + 11) % 100) + '%;background:' + cs[i % cs.length] + ';animation-delay:' + ((i * 53) % 900) / 1000 + 's;animation-duration:' + (1.8 + ((i * 29) % 12) / 10) + 's;--r:' + ((i * 41) % 360) + 'deg' }));
+  return box; }
+function celRow(x) { return h('div', { class: 'cel-row' + (x.hi ? ' hi' : '') }, h('span', { class: 'ic' }, x.ic), h('div', null, h('b', null, x.t), x.sub || x.note ? h('small', null, [x.sub, x.note].filter(Boolean).join(' · ')) : null), h('span', { class: 'pt' + (x.pts < 0 ? ' neg' : '') }, (x.pts < 0 ? '−' : '+') + Math.abs(x.pts))); }
+function openCelebration(o) {
+  document.querySelectorAll('.cel-back').forEach(x => x.remove());
+  const pup = isPup(o.id), back = h('div', { class: 'modal-back cel-back' + (pup ? ' pup' : '') + (o.big ? ' big' : '') }), close = () => { back.remove(); document.removeEventListener('keydown', esc); }, esc = e => { if (e.key === 'Escape') close(); };
+  const card = h('div', { class: 'cel-card', role: 'dialog', 'aria-label': o.title },
+    h('div', { class: 'cel-badge' }, o.badge || h('img', { src: 'icon-192.png', alt: '' })),
+    h('div', { class: 'cel-kick' }, o.kicker), h('h2', { class: 'cel-title' }, o.title), o.what ? h('div', { class: 'cel-what' }, o.what) : null,
+    h('div', { class: 'cel-big' }, h('b', null, (o.total < 0 ? '−' : '+') + Math.abs(o.total)), h('span', null, 'LAURELS 🌿')));
+  const list = h('div', { class: 'cel-rows' }); o.rows.forEach((x, i) => { const r = celRow(x); r.style.animationDelay = (0.25 + i * 0.12) + 's'; list.appendChild(r); });
+  if (!o.rows.length) list.appendChild(h('p', { class: 'cel-empty' }, o.empty || 'Every minute counts toward your week.'));
+  card.appendChild(list);
+  if (o.rows.length > 1) card.appendChild(h('div', { class: 'cel-total' }, h('span', null, o.totalLabel || 'In all'), h('span', { class: 'pt' }, (o.total < 0 ? '−' : '+') + Math.abs(o.total))));
+  (o.after || []).forEach(a => card.appendChild(h('div', { class: 'cel-after' + (a.gold ? ' gold' : '') }, a.text)));
+  card.appendChild(h('div', { class: 'cel-btns' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openMeritBreakdown(o.id, o.by || 'week'); } }, pup ? 'My Laurels' : 'See all my Laurels'),
+    h('button', { class: 'cel-go', type: 'button', onclick: close }, o.go || (pup ? 'Yay!' : 'Awesome!'))));
+  if (o.undo) card.appendChild(h('button', { class: 'linklike cel-undo', type: 'button', onclick: () => { close(); o.undo(); toast('Undone'); } }, 'Undo this log'));
+  back.appendChild(confettiEl(o.big ? 60 : 32)); back.appendChild(card);
+  back.addEventListener('click', e => { if (e.target === back) close(); }); document.addEventListener('keydown', esc);
+  document.body.appendChild(back); setTimeout(() => { const b = back.querySelector('.cel-go'); if (b) b.focus(); }, 50);
+  return close;
+}
+const CEL_CHEERS = ['NICE WORK', 'EVERY MINUTE COUNTS', 'STRONG EFFORT', 'THE PACK SEES YOU', 'THAT\'S HOW IT\'S DONE'], CEL_PUP = ['AWOOOO! 🐺', 'WAY TO MOVE! 🐾', 'HOWL! 🐺', 'YOU DID IT! 🐾'];
+function actNoun(w) { const T = w.detail && w.detail.cls && clsOf(w); if (w.act === 'dogwalk') return 'walk'; return (T ? T.name : ACT[w.act] ? ACT[w.act].name : 'workout').toLowerCase(); }
+// After a log: celebrate if it was yours, else the usual toast. s = celebSnap(me()) taken before the save.
+function celebrateLog(s, g, w, ids, undo) {
+  const id = me();
+  if (!s || !(id in g)) { toast((ACT[w.act] ? ACT[w.act].icon + ' ' : '') + gainText(g), 'Undo', undo); return; }
+  const diff = ledgerDiff(id, s.map, [s.se]), R_ = celebRows(id, diff, w), pup = isPup(id), sc = score(id), wk = sc.cur;
+  markCelebrated(diff.map(x => x.key));
+  const newRank = sc.rank.i > s.rank, nowPrimus = isPrimus(id) && !s.primus, MIL = R_.MIL.concat(newRank ? ['rank'] : [], nowPrimus ? ['primus'] : []);
+  const kicker = nowPrimus ? '♛ YOU\'RE THE PRIMUS ♛' : newRank ? '🎉 NEW RANK: ' + sc.rank.rank.name.toUpperCase() : MIL.includes('std') ? '✦ THE STANDARD IS YOURS ✦' : MIL.includes('comeback') ? '💪 COMEBACK WEEK' : MIL.includes('best') ? '🔥 YOUR BEST WEEK YET' : MIL.includes('long') ? '🏅 LONGEST OUTING YET' : (pup ? CEL_PUP : CEL_CHEERS)[Math.floor(Date.now() / 1000) % (pup ? CEL_PUP : CEL_CHEERS).length];
+  const name = M(id).name.split(' ')[0], after = [];
+  if (nowPrimus) { const passed = s.lead.filter(x => x !== id); after.push({ gold: true, text: '♛ ' + Math.round(s.year).toLocaleString() + ' → ' + Math.round(sc.year).toLocaleString() + ' Laurels.' + (passed.length ? ' You just passed ' + passed.map(x => M(x).name).join(' & ') + ':' : '') + ' you\'re the Primus!' }); }
+  if (newRank) after.push({ gold: true, text: '🎉 You\'re now ' + sc.rank.rank.icon + ' ' + sc.rank.rank.name + (pup ? '!' : '. ' + (sc.rank.rank.motto || '')) });
+  const left = wk.need - wk.active, part = diff.find(x => /^Showing up/.test(x.label) && x.date === AZ.today()), partMin = part && +((/(\d+) of/.exec(part.label) || [])[1]);
+  if (!wk.standard) after.push({ text: wk.active + ' of ' + wk.need + ' Active Days this week · ' + left + ' to go' + (left === 1 ? '. One more for +' + R(id).standard + ' ✦' : '') + (partMin && partMin < R(id).activeMin && w.date === AZ.today() ? '. ' + (R(id).activeMin - partMin) + ' more minutes today makes it an Active Day' : '') });
+  else if (!MIL.includes('std')) after.push({ text: '✦ Standard met this week. Everything else is bonus!' });
+  if (!nowPrimus && !preseason()) { const gp = primusGap(id); if (gp.kind === 'behind') after.push({ text: gp.gap.toLocaleString() + ' Laurels to ♛ Primus' }); else if (gp.kind === 'lead') after.push({ text: '♛ Still the Primus, ' + gp.lead.toLocaleString() + ' ahead' }); }
+  const others = Object.keys(g).filter(x => x !== id); if (others.length) after.push({ text: 'Also logged for ' + others.map(x => M(x).name + ' +' + Math.round(g[x])).join(' · ') });
+  if (preseason() || practice()) after.push({ text: preseason() ? 'Scoring starts ' + fmtShort(SEASONS[0].start) + '.' : 'Practice points: everything resets ' + fmtShort(SEASONS[0].start) + '.' });
+  openCelebration({ id, big: MIL.length > 0, kicker, title: pup ? 'Way to go, ' + name + '!' : 'Great ' + actNoun(w) + ', ' + name + '!', badge: MIL.length ? null : h('span', null, ACT[w.act] ? ACT[w.act].icon : '🐺'),
+    what: actLabel(w) + ' · ' + w.min + (pup ? ' minutes' : ' min') + (others.length ? ' · with ' + others.map(x => M(x).name).join(' & ') : ''), rows: R_.rows, total: R_.total, totalLabel: 'This ' + actNoun(w),
+    empty: 'Today\'s points are maxed out. Every minute still counts toward your week.', after, undo });
+}
+// Points that land after the fact (chain, best week, goals, quests, the race): one splash on the next open.
+const LATER_SKIP = /^(Active Day|Weekly Standard met|Showing up|Together with|Liked |Commented on |Cheered |♛ Primus)|weigh|trend/i;   // weigh-in points are earned (and shown) at the weigh-in
+function laterSplash() {
+  const id = me(); const tst = Store.get('celebrate_test', false); if (!id || ((PREVIEW || navigator.webdriver) && !tst) || document.querySelector('.modal-back')) return;
+  const t = AZ.today(), ses = [currentSeason(), seasonFor(addDays(t, -7))].filter((x, i, a) => x && a.indexOf(x) === i), map = ledgerMap(id, ses);
+  const keys = Object.keys(map).filter(k => { const [date, cat, ...rest] = k.split('|'), label = rest.join('|'); return date < t && cat !== 'effort' && !LATER_SKIP.test(label) && map[k] > 0; });
+  const seen = celebSeen() || (tst === 'fresh' ? { keys: {} } : null); if (!seen) { markCelebrated(keys); return; }       // first run: nothing old floods in
+  const fresh = keys.filter(k => !seen.keys[k]); if (!fresh.length) return;
+  markCelebrated(fresh);
+  const diff = fresh.map(k => { const [date, cat, ...rest] = k.split('|'); return { key: k, date, cat, label: rest.join('|'), raw: map[k] }; }), R_ = celebRows(id, diff, null), pup = isPup(id);
+  if (new Set(diff.map(x => weekKey(x.date))).size > 1) R_.rows.forEach((x, i) => { const d = diff.find(y => y.label.startsWith(x.t) || (x.t === 'Chain bonus' && /^Chain/.test(y.label))); if (d) x.sub = [x.sub, 'week of ' + fmtShort(weekKey(d.date))].filter(Boolean).join(' · '); });
+  const lastWk = diff.every(x => x.date >= addDays(weekKey(t), -7) && x.date < weekKey(t));
+  openCelebration({ id, big: true, by: 'month', kicker: pup ? 'BONUS TIME! 🐺' : '🌿 YOUR WEEK PAID OFF', title: 'Bonus Laurels, ' + M(id).name.split(' ')[0] + '!', badge: h('span', null, '🎁'),
+    what: lastWk ? 'Earned last week (' + fmtShort(addDays(weekKey(t), -7)) + '–' + fmtShort(addDays(weekKey(t), -1)).replace(/^\w+ /, '') + ')' : 'Earned since you last looked',
+    rows: R_.rows, total: R_.total, totalLabel: 'Bonus', go: pup ? 'Yay!' : 'Let\'s go!',
+    after: [{ text: 'You now have ' + Math.round(score(id).year).toLocaleString() + ' Laurels this year.' }] });
+}
+
 // ───────────────────────── Logging
 // Who may change a workout's shared facts (activity, time, date, place, distance): whoever logged it.
 // Parents keep fix-up rights on the kids' entries. Everyone can add personal stats to their own copy or remove it.
@@ -1819,7 +1954,7 @@ function openLog(preset) {
     if (ed) { const before = Object.assign({}, ed), next = Object.assign({}, ed, base()); if (next.peloton) next.overrides = pelotonDiffs(next);
       const ep = editPoints(ed.member, [before.date, next.date], () => put(next)); close(); render();
       toast('Saved ' + ACT[f.act].icon + ' ' + actLabel(next) + ' · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { put(before); render(); })); return; }
-    const crew = f.crew.slice(), b0 = base(), doLog = who => { if (!who.length) { close(); toast('Nothing new to add'); return; } let ids; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); toast(ACT[f.act].icon + ' ' + gainText(g), 'Undo', () => undoLog(ids)); if (preset && preset.onDone) setTimeout(preset.onDone, 400);
+    const crew = f.crew.slice(), b0 = base(), doLog = who => { if (!who.length) { close(); toast('Nothing new to add'); return; } let ids; const snap = who.includes(me()) ? celebSnap(me()) : null; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); celebrateLog(snap, g, b0, ids, () => undoLog(ids)); if (preset && preset.onDone) setTimeout(preset.onDone, 400);
       if (who.includes(me())) recoveryNudge(b0, ids); };
     // Same activity already on someone's day (e.g. Kat logged the family walk for everyone too)? Ask before counting it twice.
     const already = isSolo(b0.act) ? [] : crew.map(id => ({ id, w: all('workout').find(w => w.member === id && w.date === b0.date && w.act === b0.act) })).filter(x => x.w);   // Peloton classes are solo: two in a day is normal
@@ -2252,7 +2387,7 @@ function classPrompts() {
       const done = () => { const s2 = Local.get('seen', {}); s2[key] = 1; Local.set('seen', s2); };
       out.push(h('div', { class: 'card prompt' }, h('p', null, A.icon + ' ' + A.name + ' ' + when + '?'),
         h('div', { class: 'row' },
-          h('button', { class: 'yes', type: 'button', onclick: () => { let ids; const g = gainFor([id], () => { ids = logGroup([id], { date: d, act: c.act, min: c.min, felt: 'normal', by: id }); }); done(); render(); toast(A.icon + ' ' + gainText(g), 'Undo', () => undoLog(ids)); } }, 'Yes, ' + c.min + ' min'),
+          h('button', { class: 'yes', type: 'button', onclick: () => { let ids; const w0 = { date: d, act: c.act, min: c.min, felt: 'normal', by: id }, snap = id === me() ? celebSnap(id) : null; const g = gainFor([id], () => { ids = logGroup([id], w0); }); done(); render(); celebrateLog(snap, g, w0, ids, () => undoLog(ids)); } }, 'Yes, ' + c.min + ' min'),
           h('button', { type: 'button', onclick: () => { done(); openLog({ act: c.act, min: c.min, date: d }); } }, 'Yes, with details…'),
           h('button', { type: 'button', onclick: () => { done(); render(); toast('No worries. Streaks are weekly, not daily.'); } }, 'Skipped'))));
       break;
@@ -2279,7 +2414,7 @@ function tkdPrompt() {
     const missing = kidsIds.filter(k => !went.includes(k)).filter(k => !isPup(me()) || k === me());
     if (!missing.length) continue;
     const when = back === 0 ? 'tonight' : back === 1 ? 'yesterday' : DOWS[dow(d)];
-    const log = ids => { let wIds; const g = gainFor(ids, () => { wIds = logGroup(ids, { date: d, act: 'tkd', min: TKD_MIN, felt: 'normal', by: me() }); }); render(); toast('🥋 ' + gainText(g), 'Undo', () => undoLog(wIds)); };
+    const log = ids => { let wIds; const w0 = { date: d, act: 'tkd', min: TKD_MIN, felt: 'normal', by: me() }, snap = ids.includes(me()) ? celebSnap(me()) : null; const g = gainFor(ids, () => { wIds = logGroup(ids, w0); }); render(); celebrateLog(snap, g, w0, wIds, () => undoLog(wIds)); };
     const skip = () => { const s2 = Local.get('seen', {}); s2['tkd' + d] = 1; Local.set('seen', s2); render(); toast('No worries. Streaks are weekly, not daily.'); };
     return h('div', { class: 'card prompt' }, h('p', null, '🥋 Taekwondo was ' + when + '. ' + (isPup(me()) ? 'Did you go?' : 'Did ' + missing.map(k => M(k).name).join(' & ') + ' go?')),
       h('div', { class: 'row' }, missing.length > 1 ? h('button', { class: 'yes', type: 'button', onclick: () => log(missing) }, 'Both went') : null,
@@ -3458,7 +3593,7 @@ function renderWelcome(main) {
 let _saved = null;
 function enterPreview() {
   _saved = { DB, me: me() }; PREVIEW = true; for (const k in PREVIEW_MEM) delete PREVIEW_MEM[k];
-  DB = { records: {} }; ensureFamily(); Local.set('me', _saved.me || 'chris'); seedSample(); _ver++; TAB = 'today'; render(); scrollTo(0, 0);
+  DB = { records: {} }; ensureFamily(); Local.set('me', _saved.me || 'chris'); seedSample(); _ver++; TAB = 'today'; render(); scrollTo(0, 0); setTimeout(laterSplash, 800);
 }
 function exitPreview() { PREVIEW = false; DB = _saved ? _saved.DB : Store.get('data', { records: {} }); _ver++; _saved = null; render(); scrollTo(0, 0); }
 function seedSample() {
@@ -3527,6 +3662,7 @@ async function boot() {
   if (me()) ensureFamily();
   render();
   if (Sync.on()) { await Sync.pull(); afterSync(); }
+  setTimeout(laterSplash, 1200);
   setTimeout(ruleTip, 1500);
   document.getElementById('gear').addEventListener('click', openSettings);
   document.getElementById('fab').addEventListener('click', () => isPup(me()) ? openPupChooser() : openLog());
@@ -3606,7 +3742,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v1.4 · Dec 4, 2026';
+const APP_VERSION = 'v1.5 · Dec 4, 2026';
 boot();
 
 </script>
