@@ -203,6 +203,8 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
 
 ## Today and Progress layout (Chris, Nov 26, 2026)
 
+- **The floating log button shows on every tab, Today included** (Chris, Dec 4, 2026: logging is what he does most, and the in-page button sat below the Pack cards). `#main` has 96 px of bottom padding so it never covers the last card. The in-page Log a workout button in zone 2 stays.
+- **Fuel looks like Fuel** (Chris, Dec 4, 2026): the Progress card (`fuelCard`, `.fuel-card`) and the Settings link (`.fuel-btn`) use Fuel's Harbor navy (`#172236` / `#172a45`), brass `#d2a06f`, bone ink, Manrope and its real app icon (`fuel-icon.png`, copied from the Fuel repo and cached by `sw.js`). Calories fill brass, protein coral, as in Fuel. Parents only, as before.
 - **Today has three zones (option A).** Chris also liked B (a Me | Pack switch) and C (choose your own cards) for later.
   1. **The coach banner.**
   2. **The Pack and the log box**: Log a workout, usuals, a two-button tools row (⏱ Got a few minutes? / ✨ Paste or snap). **The parents' weigh-in lives on the Goals tab** (Chris, Dec 1, 2026), a "⚖️ Weigh-in · private · this phone only" card under the banner with "See your trend line ›" (jumps to The Ascent, `.ascent`). Pups never see it on any tab.

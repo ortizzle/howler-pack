@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Baloo+2:wght@500;700;800&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Baloo+2:wght@500;700;800&family=Spectral:ital,wght@0,400;0,600;1,400&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Gold of Luna — ivory parchment, wine crimson, restrained gold (from the original Howlers) */
 :root {
@@ -476,6 +476,18 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .chips.ex-metrics, .chips.ex-scroll { gap: 6px; margin: 0 -16px 10px; padding: 2px 22px 6px 16px; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent); }
 .chips.ex-metrics .chip-btn, .chips.ex-scroll .chip-btn { font-size: 14px; padding: 0 14px; border-radius: 22px; }
 .ex-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ex-controls .seg { margin: 0 0 8px; } .ex-controls .seg-b { font-size: 13px; padding: 0 4px; }
+
+/* Fuel in its own look (Chris, Dec 4, 2026): Fuel's Harbor navy, brass accent, bone ink, Manrope, its app icon */
+#main { padding-bottom: 96px; }
+.fuel-card { margin-top: 14px; padding: 16px; border-radius: 18px; background: #172236; border: 1px solid #283753; color: #f1e9dc; font-family: Manrope, system-ui, sans-serif; box-shadow: 0 8px 20px rgba(14,22,38,.25); }
+.fc-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; } .fc-head img { width: 40px; height: 40px; border-radius: 10px; display: block; }
+.fc-head b { display: block; font-size: 17px; font-weight: 800; } .fc-head small { display: block; font-size: 13px; color: #c3bbac; }
+.fc-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: #c3bbac; margin-top: 8px; } .fc-row b { color: #f1e9dc; font-weight: 700; }
+.fc-bar { height: 8px; border-radius: 4px; background: #283753; overflow: hidden; margin-top: 5px; } .fc-bar i { display: block; height: 100%; border-radius: 4px; background: #d2a06f; } .fc-bar.p i { background: #d9455e; }
+.fc-note { font-size: 12px; color: #8b91a0; margin: 10px 0 0; }
+.fuel-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 14px; padding: 6px 18px 6px 8px; border-radius: 12px; background: #172a45; border: 1px solid #d2a06f; color: #f1e9dc !important; text-decoration: none; font-family: Manrope, system-ui, sans-serif; font-weight: 800; font-size: 15px; box-shadow: 0 2px 6px rgba(14,22,38,.3); }
+.fuel-btn img { width: 32px; height: 32px; border-radius: 8px; display: block; }
+.fuel-card .fuel-btn { margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -2339,11 +2351,13 @@ function myWeekCard() {
 }
 function fuelCard() {
   const f = readFuel(AZ.today()); if (!f || isPup(me())) return null;
-  const c = card('FUEL TODAY', f.entries + ' logged in Fuel');
-  c.appendChild(h('div', { class: 'fuel' }, h('div', { class: 'fl' }, h('div', null, f.kcal.toLocaleString() + ' / ' + f.kcalT.toLocaleString() + ' kcal'), h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.min(100, f.kcal / f.kcalT * 100) + '%' })),
-    h('div', null, 'Protein ' + f.protein + ' / ' + f.proteinT + ' g'), h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.min(100, f.protein / f.proteinT * 100) + '%;background:var(--green)' }))),
-    h('a', { href: FUEL_URL, target: '_blank', rel: 'noopener' }, 'Open Fuel ↗')));
-  c.appendChild(h('div', { class: 'hint' }, 'Read from Fuel on this phone only. Food never goes into the family data.'));
+  // In Fuel's own look (Chris, Dec 4, 2026): its navy and brass, Manrope, and its icon
+  const c = h('div', { class: 'fuel-card' },
+    h('div', { class: 'fc-head' }, h('img', { src: 'fuel-icon.png', alt: '', width: '40', height: '40' }), h('div', null, h('b', null, 'Fuel today'), h('small', null, f.entries + ' logged'))),
+    h('div', { class: 'fc-row' }, h('span', null, 'Calories'), h('b', null, f.kcal.toLocaleString() + ' / ' + f.kcalT.toLocaleString())), h('div', { class: 'fc-bar' }, h('i', { style: 'width:' + Math.min(100, f.kcal / f.kcalT * 100) + '%' })),
+    h('div', { class: 'fc-row' }, h('span', null, 'Protein'), h('b', null, f.protein + ' / ' + f.proteinT + ' g')), h('div', { class: 'fc-bar p' }, h('i', { style: 'width:' + Math.min(100, f.protein / f.proteinT * 100) + '%' })),
+    h('a', { class: 'fuel-btn', href: FUEL_URL, target: '_blank', rel: 'noopener' }, h('img', { src: 'fuel-icon.png', alt: '', width: '28', height: '28' }), h('span', null, 'Open Fuel')),
+    h('p', { class: 'fc-note' }, 'Read from Fuel on this phone only. Food never goes into the family data.'));
   return c;
 }
 function weighRow() {
@@ -3392,7 +3406,7 @@ function openSettings() {
     if (!pup) {
       const fu = sec('FUEL', 'Your food app. The Pack reads today\'s calories and protein from it on this phone only.');
       fu.appendChild(h('p', { class: 'hint' }, readFuel(AZ.today()) ? '✓ Fuel found on this phone.' : 'Fuel isn\'t on this phone yet.'));
-      fu.appendChild(h('a', { class: 'btn-ghost linkbtn', href: FUEL_URL, target: '_blank', rel: 'noopener' }, 'Open Fuel ↗'));
+      fu.appendChild(h('a', { class: 'fuel-btn', href: FUEL_URL, target: '_blank', rel: 'noopener' }, h('img', { src: 'fuel-icon.png', alt: '', width: '28', height: '28' }), h('span', null, 'Open Fuel')));
       sec('PELOTON HISTORY', 'Missed a week? Pull everything from Peloton\'s free CSV.').appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openImport(); } }, 'Import Peloton CSV'));
     }
     const nt = sec('REMINDERS', 'On your Pixel, the installed app can send notifications: cheers from the family, and an evening nudge if you haven\'t moved. Android decides how often it checks, so these can arrive late.');
@@ -3488,7 +3502,7 @@ function render() {
   [['today', '🏠', 'Today'], ['progress', '📈', 'Progress'], ['goals', '🎯', 'Goals'], ['pack', '🐺', 'Pack'], ['chronicle', '📜', 'Chronicle']].forEach(t => tb.appendChild(h('button', { class: TAB === t[0] ? 'on' : '', type: 'button', 'aria-current': TAB === t[0] ? 'page' : null, onclick: () => go(t[0]) }, h('span', { 'aria-hidden': 'true' }, t[1]), t[2], t[0] === 'chronicle' && nCheer ? h('i', { class: 'tab-badge', 'aria-label': nCheer + ' new for you' }, String(nCheer)) : null)));
   updateBadge();
   if (!PREVIEW && !toastNewCheers.done) { toastNewCheers.done = true; setTimeout(toastNewCheers, 900); }
-  const fab = document.getElementById('fab'); fab.hidden = TAB === 'today'; fab.className = 'fab icon-fab'; fab.setAttribute('aria-label', isPup(id) ? 'I moved! Log something' : 'Log a workout');
+  const fab = document.getElementById('fab'); fab.hidden = false; fab.className = 'fab icon-fab'; fab.setAttribute('aria-label', isPup(id) ? 'I moved! Log something' : 'Log a workout');
   clear(fab).appendChild(h('img', { src: 'icon-192.png', alt: '' })); fab.appendChild(h('span', { class: 'plus', 'aria-hidden': 'true' }));
   try {
     if (TAB === 'progress') renderProgress(main); else if (TAB === 'goals') renderGoals(main); else if (TAB === 'pack') renderPack(main); else if (TAB === 'chronicle') renderChronicle(main); else renderToday(main);

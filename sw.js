@@ -2,8 +2,8 @@
    - offline app shell (network first for the page, so updates land quickly)
    - share target: Peloton app → Share → Howler Pack hands the screenshot/text to the workout reader
    - background check (Periodic Background Sync on installed Android apps): cheers for you + an evening nudge */
-const SHELL = 'pack-shell-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './ortiz-drive.js'];
+const SHELL = 'pack-shell-v2';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './fuel-icon.png', './ortiz-drive.js'];
 const TZ = 'America/Phoenix';
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
