@@ -160,7 +160,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .ex-table-all { font-size: 15px; margin: 4px 0 8px; } .ex-table-all th, .ex-table-all td { padding: 8px 4px; } .ex-table .ex-top { font-weight: 800; color: var(--accent); } .ex-table .ex-total td { font-weight: 700; border-top: 2px solid rgba(160,120,40,.45); }
 .mr-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; } .mr-nav b { font-family: var(--fh); font-size: 18px; } .mr-table td:first-child { white-space: nowrap; }
 .ex-tip { font-size: 13px; margin: 6px 0 0; min-height: 18px; } .ex-say { font-weight: 600; margin: 8px 0; } .ex-table { width: 100%; font-size: 13px; border-collapse: collapse; margin-top: 6px; } .ex-table td, .ex-table th { padding: 4px; border-bottom: 1px solid var(--line); text-align: right; } .ex-table td:first-child, .ex-table th:first-child { text-align: left; }
-.ex-fav { margin-top: 10px; } .pt-row { display: grid; grid-template-columns: 1.2fr 2fr auto; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; } .pt-bar { height: 12px; background: var(--panel2); border-radius: 6px; overflow: hidden; } .pt-bar i { display: block; height: 100%; border-radius: 6px; }
+.ex-fav { margin-top: 10px; } .ex-val { font-weight: 700; fill: var(--ink); } .ex-what { text-align: left !important; font-size: 12px; color: var(--muted); } .ex-day-more { margin: 6px 0 0; } 
 .needs-more, .ex-more { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: transparent; color: var(--accent, #9a1010); font: inherit; font-size: 14px; text-align: left; }
 .tools-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; } .tools-row .ai-btn { min-height: 50px; } .tools-row .ai-btn { margin: 0; font-size: 14px; padding: 8px 10px; display: flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.2; } .tools-row .tb-ic { font-size: 17px; line-height: 1; flex: 0 0 auto; }
 .needs .need + .need { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; } .needs .need > .card { box-shadow: none; border: 0; margin: 0; padding: 0; background: transparent; }
@@ -2163,7 +2163,7 @@ function sparkPct(series) {
 // ───────────────────────── Screens
 let TAB = Store.get('tab', 'today');
 const openCards = {}, cardSide = {}, coachMsg = {};
-const CAT_COLORS = { consistency: '#9a1010', effort: '#b08a1e', progress: '#2e7d32', together: '#4a1878', bonus: '#c9a227' };
+const CAT_COLORS = { consistency: '#9a1010', effort: '#b08a1e', progress: '#2e7d32', together: '#4a1878', bonus: '#2a6fb0' }; // Bonus was a second gold beside Effort and the two blurred in stacked bars (Dec 5, 2026), so it is blue now.
 const CAT_LABEL = { consistency: 'Showing up', effort: 'Effort', progress: 'Progress', together: 'Together & cheers', bonus: 'Goals, quests & race' };
 
 // The Pack: everyone at a glance; tap ▼ to open (like the original main page)
@@ -2892,36 +2892,63 @@ const EX_SEASONS = () => [PRACTICE].concat(SEASONS).filter(se => se.start <= AZ.
 function rangeEff(id, a, b) { let v = 0; EX_SEASONS().forEach(se => { const dm = days(id, se); for (const d in dm) if (d >= a && d <= b && d >= se.start && d <= se.end) v += dm[d].eff; }); return v; }
 function rangeMerit(id, a, b) { let v = 0; EX_SEASONS().forEach(se => score(id, se).ledger.forEach(e => { if (e.date >= a && e.date <= b && e.date >= se.start && e.date <= se.end) v += e.pts; })); return Math.round(v); }
 function rangeDays(id, a, b) { const end = b < AZ.today() ? b : AZ.today(); return a > end ? 0 : range(a, end).filter(d => seasonFor(d) && isActive(id, d, seasonFor(d))).length; }
-const EX_METRICS = [
-  { id: 'minutes', icon: '⏱', label: 'Active minutes', kid: '⏱ Minutes moved', unit: 'min', f: (id, a, b) => workoutsOf(id, a, b).reduce((x, w) => x + moveMin(w), 0) },
-  { id: 'byday', icon: '🗓', label: 'Days of the week', kid: '🗓 My week by day', special: true },
-  { id: 'days', icon: '📅', label: 'Active Days', kid: '📅 Active Days', unit: 'days', f: rangeDays },
-  { id: 'effort', icon: '🔥', label: 'Effort points', adult: true, unit: 'effort', f: rangeEff },
-  { id: 'merit', icon: '🌿', label: 'Laurels', kid: '🌿 Laurels', unit: 'Laurels', f: rangeMerit },
-  { id: 'together', icon: '🤝', label: 'Together workouts', kid: '🤝 Together', unit: 'together', f: (id, a, b) => new Set(workoutsOf(id, a, b).filter(w => w.group).map(w => w.group)).size },
-  { id: 'dogwalks', icon: '🐕', label: 'Dog walks', kid: '🐕 Dog walks', unit: 'walks', f: (id, a, b) => workoutsOf(id, a, b).filter(w => w.act === 'dogwalk').length },
-  { id: 'act', icon: '🏷', label: 'One activity', kid: '🏷 One activity', unit: 'times', f: (id, a, b, act) => workoutsOf(id, a, b).filter(w => w.act === act).length },
-  { id: 'quests', icon: '🏔', label: 'Family quests', kid: '🏔 Family quests', unit: 'quests', f: (id, a, b) => all('award').filter(x => x.kind === 'quest' && x.member === id && x.date >= a && x.date <= b).length },
-  { id: 'wins', icon: '⚔️', label: 'Challenges won', kid: '⚔️ Challenges won', unit: 'wins', f: (id, a, b) => all('challenge').filter(c => c.status === 'on' && c.week >= weekKey(a) && c.week <= b && addDays(c.week, 6) < AZ.today() && chResult(c).winner === id).length },
-  { id: 'stripes', icon: '🥋', label: 'Stripes & belts', kid: '🥋 Stripes & belts', kidOnly: true, unit: 'earned', f: (id, a, b) => all('milestone').filter(x => x.member === id && (x.kind === 'stripe' || x.kind === 'belt') && x.date >= a && x.date <= b).length },
-  { id: 'faster', icon: '⚡', label: 'Am I getting faster?', kid: '⚡ Am I faster?', special: true },
-  { id: 'points', icon: '🧩', label: 'Where my points came from', kid: '🧩 Where my points came from', special: true },
-];
-function exPeriods(by) {
-  // Each period: a/b (range), label (full, for the table and the tap note), axis (short, under the bar), now (still in progress).
-  // Months use windowOf, so December starts Mon Nov 30 like Month in review and the goals; November ends the day before (Chris, Dec 3, 2026).
-  const today = AZ.today(), first = PRACTICE.start, out = [];
-  if (by === 'month') { let y = +today.slice(0, 4), m = +today.slice(5, 7); for (let i = 0; i < 6; i++) { const m1 = y + '-' + String(m).padStart(2, '0') + '-01'; if (m1 < first.slice(0, 7) + '-01') break;
-      const nm = m === 12 ? (y + 1) + '-01-01' : y + '-' + String(m + 1).padStart(2, '0') + '-01', w = windowOf('month', m1), nextA = windowOf('month', nm).a;
-      const a = w.a < first ? first : w.a, b = addDays(nextA, -1), now = a <= today && today <= b;
-      out.unshift({ a, b, label: MONTHS[m - 1] + (now ? ' (so far)' : ''), axis: MONTHS[m - 1], now }); m--; if (!m) { m = 12; y--; } } return out; }
-  // Weeks: the bar under way is "This week"; the rest read as their Mon–Sun range (Chris, Dec 3, 2026: "Nov 30" hid that it was this week).
-  const rng = (a, b) => fmtShort(a) + '–' + (a.slice(0, 7) === b.slice(0, 7) ? toD(b).getUTCDate() : fmtShort(b));
-  let wk = weekKey(today); for (let i = 0; i < 8 && addDays(wk, 6) >= first; i++, wk = addDays(wk, -7)) { const b = addDays(wk, 6), now = wk <= today && today <= b;
-    out.unshift({ a: wk, b, label: now ? 'This week (' + rng(wk, b) + ')' : rng(wk, b), axis: now ? 'This week' : null, now }); }
-  // Ranges fit under up to 4 bars; with more, the other bars show their Monday.
-  out.forEach(pd => { if (!pd.axis) pd.axis = out.length <= 4 ? rng(pd.a, pd.b) : fmtShort(pd.a); });
+// Every report works by Day, Week or Month (Chris, Dec 5, 2026: "a day, week, month option … instead of creating a report
+// just to show daily data"). Minutes stack by activity and Laurels by where they came from; the rest are plain bars.
+// `items` lists what's behind a tapped bar, for the card under the chart.
+function exWorkoutRows(id, a, b, keep) {
+  return workoutsOf(id, a, b).filter(keep).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (x.createdAt || '') < (y.createdAt || '') ? -1 : 1).map(w => {
+    const mates = w.group ? all('workout').filter(x => x.group === w.group && x.member !== id).map(x => M(x.member) ? M(x.member).name : '').filter(Boolean) : [];
+    const sub = [a === b ? '' : fmtDow(w.date), w.title, mates.length ? 'with ' + (mates.length > 1 ? mates.slice(0, -1).join(', ') + ' & ' + mates[mates.length - 1] : mates[0]) : ''].filter(Boolean).join(' · ');
+    return { act: w.act, name: (ACT[w.act] ? ACT[w.act].icon + ' ' : '') + actLabel(w), sub, v: moveMin(w), txt: moveMin(w) + ' min' }; });
+}
+function exDayRows(id, a, b, what) {
+  const end = b < AZ.today() ? b : AZ.today(), out = [];
+  if (a > end) return out;
+  range(a, end).forEach(d => { const se = seasonFor(d); if (!se) return; const dm = days(id, se)[d]; if (!dm) return;
+    const mins = workoutsOf(id, d, d).reduce((x, w) => x + moveMin(w), 0);
+    if (what === 'active' ? dm.active : dm.eff > 0) out.push({ name: fmtDow(d), sub: workoutsOf(id, d, d).filter(w => moveMin(w) > 0).map(w => ACT[w.act] ? ACT[w.act].icon : '').join(' '), v: what === 'active' ? mins : dm.eff, txt: what === 'active' ? mins + ' min' : Math.round(dm.eff) + ' effort' }); });
   return out;
+}
+function exCats(id, a, b) { const out = {}; EX_SEASONS().forEach(se => score(id, se).ledger.forEach(e => { if (e.date >= a && e.date <= b && e.date >= se.start && e.date <= se.end) out[e.cat] = (out[e.cat] || 0) + e.pts; }));
+  for (const k in out) { out[k] = Math.round(out[k]); if (out[k] <= 0) delete out[k]; } return out; }
+const catName = (k, pup) => k === 'progress' && pup ? 'Growth' : CAT_LABEL[k] || k;
+const EX_METRICS = [
+  { id: 'minutes', icon: '⏱', label: 'Active minutes', kid: '⏱ Minutes moved', unit: 'min', stack: 'act', f: (id, a, b) => workoutsOf(id, a, b).reduce((x, w) => x + moveMin(w), 0), items: (id, a, b) => exWorkoutRows(id, a, b, w => moveMin(w) > 0) },
+  { id: 'days', icon: '📅', label: 'Active Days', kid: '📅 Active Days', unit: 'days', noDay: true, f: rangeDays, items: (id, a, b) => exDayRows(id, a, b, 'active') },
+  { id: 'effort', icon: '🔥', label: 'Effort points', adult: true, unit: 'effort', f: rangeEff, items: (id, a, b) => exDayRows(id, a, b, 'eff') },
+  { id: 'merit', icon: '🌿', label: 'Laurels', kid: '🌿 Laurels', unit: 'Laurels', stack: 'cat', f: (id, a, b) => Object.values(exCats(id, a, b)).reduce((x, v) => x + v, 0) },
+  { id: 'together', icon: '🤝', label: 'Together workouts', kid: '🤝 Together', unit: 'together', f: (id, a, b) => new Set(workoutsOf(id, a, b).filter(w => w.group).map(w => w.group)).size, items: (id, a, b) => exWorkoutRows(id, a, b, w => w.group) },
+  { id: 'dogwalks', icon: '🐕', label: 'Dog walks', kid: '🐕 Dog walks', unit: 'walks', f: (id, a, b) => workoutsOf(id, a, b).filter(w => w.act === 'dogwalk').length, items: (id, a, b) => exWorkoutRows(id, a, b, w => w.act === 'dogwalk') },
+  { id: 'act', icon: '🏷', label: 'One activity', kid: '🏷 One activity', unit: 'times', f: (id, a, b, act) => workoutsOf(id, a, b).filter(w => w.act === act).length, items: (id, a, b, act) => exWorkoutRows(id, a, b, w => w.act === act) },
+  { id: 'quests', icon: '🏔', label: 'Family quests', kid: '🏔 Family quests', unit: 'quests', f: (id, a, b) => all('award').filter(x => x.kind === 'quest' && x.member === id && x.date >= a && x.date <= b).length,
+    items: (id, a, b) => all('award').filter(x => x.kind === 'quest' && x.member === id && x.date >= a && x.date <= b).map(x => ({ name: '🏔 ' + (x.label || 'Family quest'), sub: fmtDow(x.date), txt: '+' + x.pts })) },
+  { id: 'wins', icon: '⚔️', label: 'Challenges won', kid: '⚔️ Challenges won', unit: 'wins', noDay: true, f: (id, a, b) => exWins(id, a, b).length,
+    items: (id, a, b) => exWins(id, a, b).map(c => { const o = c.from === id ? c.to : c.from; return { name: '⚔️ Beat ' + (M(o) ? M(o).name : 'someone'), sub: 'Week of ' + fmtShort(c.week) }; }) },
+  { id: 'stripes', icon: '🥋', label: 'Stripes & belts', kid: '🥋 Stripes & belts', kidOnly: true, unit: 'earned', f: (id, a, b) => exStripes(id, a, b).length, items: (id, a, b) => exStripes(id, a, b).map(x => ({ name: '🥋 ' + (x.label || (x.kind === 'belt' ? 'New belt' : 'New stripe')), sub: fmtDow(x.date) })) },
+  { id: 'faster', icon: '⚡', label: 'Am I getting faster?', kid: '⚡ Am I faster?', special: true },
+];
+function exWins(id, a, b) { return all('challenge').filter(c => c.status === 'on' && c.week >= weekKey(a) && c.week <= b && addDays(c.week, 6) < AZ.today() && chResult(c).winner === id); }
+function exStripes(id, a, b) { return all('milestone').filter(x => x.member === id && (x.kind === 'stripe' || x.kind === 'belt') && x.date >= a && x.date <= b); }
+// Periods for Day (the 7 days of one Mon–Sun week), Week (8 weeks) or Month (6 months), paged with ‹ › (`back`).
+// Each period: a/b, label (the table and the card), axis (under the bar), now (still under way), fut (not here yet).
+// Months use windowOf, so December starts Mon Nov 30 like Month in review and the goals (Chris, Dec 3, 2026).
+function exPeriods(by, back) {
+  const today = AZ.today(), first = PRACTICE.start, rng = (a, b) => fmtShort(a) + '–' + (a.slice(0, 7) === b.slice(0, 7) ? toD(b).getUTCDate() : fmtShort(b));
+  back = back || 0;
+  if (by === 'day') { const wk = addDays(weekKey(today), -7 * back);
+    return { per: DOWS.map((dw, i) => { const d = addDays(wk, i); return { a: d, b: d, label: DOWS_FULL[i] + ', ' + fmtShort(d), axis: dw, now: d === today, fut: d > today }; }),
+      title: back === 0 ? 'This week' : back === 1 ? 'Last week' : rng(wk, addDays(wk, 6)), older: addDays(wk, -1) >= first, unit: 'week' }; }
+  let all_ = [];
+  if (by === 'month') { let y = +first.slice(0, 4), m = +first.slice(5, 7);
+    for (;;) { const m1 = y + '-' + pad2(m) + '-01'; if (m1 > today) break; const nm = m === 12 ? (y + 1) + '-01-01' : y + '-' + pad2(m + 1) + '-01', w = windowOf('month', m1), a = w.a < first ? first : w.a, b = addDays(windowOf('month', nm).a, -1);
+      all_.push({ a, b, label: MONTHS[m - 1], axis: MONTHS[m - 1] }); m++; if (m > 12) { m = 1; y++; } } }
+  else for (let wk = weekKey(first); wk <= today; wk = addDays(wk, 7)) all_.push({ a: wk, b: addDays(wk, 6) });
+  const n = by === 'month' ? 6 : 8, end = all_.length - n * back, per = all_.slice(Math.max(0, end - n), end);
+  per.forEach(pd => { pd.now = pd.a <= today && today <= pd.b;
+    if (by === 'week') { pd.label = pd.now ? 'This week (' + rng(pd.a, pd.b) + ')' : rng(pd.a, pd.b); pd.axis = pd.now ? 'This week' : per.length <= 4 ? rng(pd.a, pd.b) : fmtShort(pd.a); }
+    else if (pd.now) pd.label += ' (so far)'; });
+  const title = back === 0 ? (by === 'month' ? 'Last ' + per.length + ' month' + (per.length === 1 ? '' : 's') : 'Last ' + per.length + ' week' + (per.length === 1 ? '' : 's')) : per[0].label + ' – ' + per[per.length - 1].label;
+  return { per, title, older: end - n > 0, unit: by };
 }
 // "Am I getting faster?": the same exercise over time. Speed (mph) for anything with speed or miles; watts for the Bike.
 function fastOptions(id) {
@@ -2936,64 +2963,129 @@ function fastOptions(id) {
 let exState = null;
 function unitN(n, u) { return n + ' ' + (n === 1 && /s$/.test(u) && u !== 'wins' ? u.slice(0, -1) : n === 1 && u === 'wins' ? 'win' : u); }
 function exportState() { Local.set('explore', exState); }
+// Older saved charts: "Days of the week" is now Active minutes by Day, and "Where my points came from" is Laurels (stacked by category).
+function exFix(st) { if (st.m === 'byday') { st.m = 'minutes'; st.by = 'day'; } if (st.m === 'points') st.m = 'merit'; if (st.dw != null) { st.back = st.dw; delete st.dw; } return st; }
+// One bar's pieces, in a fixed order: activities by their color slot (Other last), categories in CAT_LABEL order.
+function exStack(id, pd, kind, slots) {
+  const by = {};
+  if (kind === 'cat') Object.assign(by, exCats(id, pd.a, pd.b));
+  else workoutsOf(id, pd.a, pd.b).forEach(w => { const m = moveMin(w); if (m > 0) { const k = slots[w.act] ? w.act : 'other'; by[k] = (by[k] || 0) + m; } });
+  const order = kind === 'cat' ? Object.keys(CAT_LABEL) : null;
+  return Object.keys(by).sort((x, y) => order ? order.indexOf(x) - order.indexOf(y) : (x === 'other') - (y === 'other') || DAY_COLORS.indexOf(slots[x]) - DAY_COLORS.indexOf(slots[y])).map(k => [k, by[k]]);
+}
 function exploreCard() {
   const id = me(), pup = isPup(id);
-  if (!exState) exState = Object.assign({ m: 'byday', by: 'week', who: 'me', act: pup ? 'tkd' : 'tread', fx: null, sel: null, table: false }, Local.get('explore_fav', null) || {});
+  if (!exState) exState = exFix(Object.assign({ m: 'minutes', by: 'day', who: 'me', act: pup ? 'tkd' : 'tread', fx: null, sel: null, table: false, back: 0 }, Local.get('explore_fav', null) || {}));
   const S = exState, set = patch => { Object.assign(S, patch, 'sel' in patch ? {} : { sel: null }); exportState(); render(); };
   const ms = EX_METRICS.filter(m => !(pup && m.adult) && !(!pup && m.kidOnly)), M_ = ms.find(m => m.id === S.m) || ms[0];
   const c = card('📊 EXPLORE MY DATA', null, 'explore');
   setTimeout(() => { const on = document.querySelector('.ex-metrics .chip-btn.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }, 0);
   c.appendChild(h('div', { class: 'chips ex-metrics' }, ms.map(m => h('button', { class: 'chip-btn' + (m.id === M_.id ? ' on' : ''), type: 'button', onclick: () => set({ m: m.id }) }, pup ? m.kid : m.icon + ' ' + m.label))));
   if (M_.id === 'act') c.appendChild(h('div', { class: 'chips ex-scroll' }, ACTIVITIES.filter(a => !a.hidden && !(pup && (a.id === 'strength' || a.id === 'bootcamp'))).map(a => h('button', { class: 'chip-btn' + (S.act === a.id ? ' on' : ''), type: 'button', 'aria-label': a.name, onclick: () => set({ act: a.id }) }, a.icon))));
-  if (M_.id === 'byday') { c.appendChild(dayChart(id)); }
-  else if (M_.id === 'faster') { c.appendChild(fasterChart(id)); }
-  else if (M_.id === 'points') { c.appendChild(pointsChart(id, S.by)); c.appendChild(segRow([['week', 'This week'], ['month', 'This month']], S.by, v => set({ by: v }))); }
+  if (M_.id === 'faster') c.appendChild(fasterChart(id));
   else {
-    c.appendChild(h('div', { class: 'ex-controls' }, segRow([['week', 'Week'], ['month', 'Month']], S.by, v => set({ by: v })), segRow([['me', 'Just me'], ['all', 'Everyone']], S.who, v => set({ who: v }))));
-    const per = exPeriods(S.by), who = S.who === 'all' ? memberIds() : [id];
-    const data = who.map(m => ({ id: m, vals: per.map(pd => Math.round(M_.f(m, pd.a, pd.b, S.act) || 0)) }));
-    const title = (M_.id === 'act' ? ACT[S.act].icon + ' ' + ACT[S.act].name + ' (times)' : M_.label) + ' · ' + (S.by === 'week' ? 'by week' : 'by month');
-    c.appendChild(h('div', { class: 'ex-title' }, title));
+    const by = M_.noDay && S.by === 'day' ? 'week' : (S.by || 'day'), back = S.back || 0;
+    c.appendChild(h('div', { class: 'ex-controls' }, segRow([['day', 'Day'], ['week', 'Week'], ['month', 'Month']].filter(o => !(M_.noDay && o[0] === 'day')), by, v => set({ by: v, back: 0 })),
+      segRow([['me', 'Just me'], ['all', 'Everyone']], S.who, v => set({ who: v }))));
+    const P = exPeriods(by, back), per = P.per, who = S.who === 'all' ? memberIds() : [id];
+    const step = d => set({ back: Math.max(0, back + d) });
+    c.appendChild(h('div', { class: 'ex-weeknav' },
+      h('button', { class: 'btn-ghost', type: 'button', 'aria-label': 'Earlier ' + P.unit, disabled: P.older ? null : true, onclick: () => step(1) }, '‹'),
+      h('b', null, P.title), h('button', { class: 'btn-ghost', type: 'button', 'aria-label': 'Later ' + P.unit, disabled: back > 0 ? null : true, onclick: () => step(-1) }, '›')));
+    const data = who.map(m => ({ id: m, vals: per.map(pd => pd.fut ? 0 : Math.round(M_.f(m, pd.a, pd.b, S.act) || 0)) }));
+    const slots = actSlots(id), stk = M_.stack && S.who !== 'all' ? per.map(pd => pd.fut ? [] : exStack(id, pd, M_.stack, slots)) : null;
+    const colOf = k => M_.stack === 'cat' ? CAT_COLORS[k] || DAY_OTHER : slots[k] || DAY_OTHER;
+    const nameOf = k => M_.stack === 'cat' ? catName(k, pup) : k === 'other' ? 'Other' : ACT[k] ? ACT[k].icon + ' ' + ACT[k].name : k;
+    c.appendChild(h('div', { class: 'ex-title' }, (M_.id === 'act' ? ACT[S.act].icon + ' ' + ACT[S.act].name + ' (times)' : pup && M_.kid ? M_.kid.replace(/^\S+\s/, '') : M_.label) + ' · by ' + by));
     // Everyone: a table reads better than four sets of bars (Chris, Nov 30, 2026). Each row's leader is bold; totals at the bottom.
-    const numTable = () => { const tb = h('table', { class: 'ex-table' + (S.who === 'all' ? ' ex-table-all' : '') }, h('tr', null, h('th', null, ''), ...who.map(m => h('th', { style: 'color:' + houseColor(m) }, M(m).name))));
-      per.forEach((pd, i) => { const top = Math.max(...data.map(d => d.vals[i])); tb.appendChild(h('tr', null, h('td', null, pd.label), ...data.map(d => h('td', { class: who.length > 1 && top > 0 && d.vals[i] === top ? 'ex-top' : '' }, String(d.vals[i]))))); });
-      if (per.length > 1 && M_.unit !== 'mph' && M_.unit !== 'W') tb.appendChild(h('tr', { class: 'ex-total' }, h('td', null, 'Total'), ...data.map(d => h('td', null, String(d.vals.reduce((a, v) => a + v, 0))))));
+    const numTable = () => { const tb = h('table', { class: 'ex-table' + (S.who === 'all' ? ' ex-table-all' : '') }, h('tr', null, h('th', null, ''), ...who.map(m => h('th', { style: 'color:' + houseColor(m) }, M(m).name)), stk ? h('th', null, 'What') : null));
+      per.forEach((pd, i) => { const top = Math.max(...data.map(d => d.vals[i])); tb.appendChild(h('tr', null, h('td', null, pd.label), ...data.map(d => h('td', { class: who.length > 1 && top > 0 && d.vals[i] === top ? 'ex-top' : '' }, pd.fut ? '' : String(d.vals[i]))),
+        stk ? h('td', { class: 'ex-what' }, stk[i].map(([k, v]) => nameOf(k) + ' ' + v).join(', ') || '—') : null)); });
+      if (per.length > 1) tb.appendChild(h('tr', { class: 'ex-total' }, h('td', null, 'Total'), ...data.map(d => h('td', null, String(d.vals.reduce((a, v) => a + v, 0)))), stk ? h('td', null, '') : null));
       return tb; };
+    const showChart = S.who !== 'all' || S.chart;
     if (S.who === 'all') {
       c.appendChild(numTable());
       c.appendChild(h('button', { class: 'ex-more', type: 'button', 'aria-expanded': S.chart ? 'true' : 'false', onclick: () => set({ chart: !S.chart }) }, (S.chart ? '▾ ' : '▸ ') + 'Show as a chart'));
-      if (S.chart) c.appendChild(barChart(per, data, M_.unit, S));
-    } else c.appendChild(barChart(per, data, M_.unit, S));
-    const mine = data.find(d => d.id === id).vals, last = mine[mine.length - 1], prev = mine[mine.length - 2];
-    if (prev !== undefined) c.appendChild(h('p', { class: 'ex-say' }, (S.by === 'week' ? 'This week: ' : 'This month: ') + unitN(last, M_.unit) + (last > prev ? ', up from ' + prev + '. Nice!' : last < prev ? ' so far (last ' + S.by + ': ' + prev + ').' : ', same as last ' + S.by + '.')));
+    }
+    if (showChart) {
+      c.appendChild(exChart(per, data, S, stk, colOf, by));
+      if (stk) { const tot = {}; stk.forEach(sg => sg.forEach(([k, v]) => tot[k] = (tot[k] || 0) + v));
+        const keys = Object.keys(tot); if (keys.length) c.appendChild(h('div', { class: 'ex-legend' }, (M_.stack === 'cat' ? Object.keys(CAT_LABEL).filter(k => tot[k]) : stk.flat().map(x => x[0]).filter((k, i, a) => a.indexOf(k) === i).sort((x, y) => (x === 'other') - (y === 'other') || DAY_COLORS.indexOf(slots[x]) - DAY_COLORS.indexOf(slots[y])))
+          .map(k => h('span', null, h('i', { style: 'background:' + colOf(k) }), nameOf(k) + ' ' + tot[k])))); }
+      // The tapped bar as a card of its own (Chris, Dec 3, 2026: big type beats a one-line tip). With nothing tapped it
+      // shows your period under way, or your latest one with something in it.
+      let pick = S.sel && per[S.sel.i] && who.includes(S.sel.id) ? S.sel : null;
+      if (!pick) { const mine = data.find(d => d.id === id).vals, nowI = per.findIndex(pd => pd.now); let i = nowI >= 0 && mine[nowI] ? nowI : -1;
+        if (i < 0) for (let k = per.length - 1; k >= 0; k--) if (mine[k]) { i = k; break; } if (i >= 0) pick = { i, id }; }
+      if (pick) c.appendChild(exDetail(pick.id, per[pick.i], data.find(d => d.id === pick.id).vals[pick.i], M_, S, by, pick.id === id ? slots : actSlots(pick.id)));
+      c.appendChild(h('p', { class: 'ex-tip hint' }, 'Tap a bar to see what\'s in it.' + (per.some((pd, i) => pd.now && data.some(d => d.vals[i])) ? ' The faded bar is still going.' : '')));
+    }
+    const mine = data.find(d => d.id === id).vals, live = per.filter(pd => !pd.fut).length;
+    if (by === 'day') { const sum = mine.reduce((a, v) => a + v, 0), moved = mine.filter(v => v > 0).length, best = mine.indexOf(Math.max(...mine));
+      c.appendChild(h('p', { class: 'ex-say' }, sum ? unitN(sum, M_.unit) + ' on ' + moved + (moved === 1 ? ' day' : ' days') + (moved > 1 ? '. Biggest day: ' + DOWS[best] + ' (' + mine[best] + ')' : '') + '.' : back === 0 ? 'Nothing yet this week.' : 'Nothing that week.')); }
+    else if (back === 0 && live > 1) { const last = mine[live - 1], prev = mine[live - 2];
+      c.appendChild(h('p', { class: 'ex-say' }, (by === 'week' ? 'This week: ' : 'This month: ') + unitN(last, M_.unit) + (last > prev ? ', up from ' + prev + '. Nice!' : last < prev ? ' so far (last ' + by + ': ' + prev + ').' : ', same as last ' + by + '.'))); }
     if (S.who !== 'all') { c.appendChild(h('button', { class: 'ex-more', type: 'button', 'aria-expanded': S.table ? 'true' : 'false', onclick: () => set({ table: !S.table }) }, (S.table ? '▾ ' : '▸ ') + 'Show the numbers'));
       if (S.table) c.appendChild(numTable()); }
   }
-  const fav = Local.get('explore_fav', null), isFav = fav && fav.m === S.m && fav.by === S.by && fav.who === S.who && (S.m !== 'act' || fav.act === S.act);
+  const fav = Local.get('explore_fav', null), isFav = fav && fav.m === S.m && (S.m === 'faster' || (fav.by === S.by && fav.who === S.who)) && (S.m !== 'act' || fav.act === S.act);
   c.appendChild(h('button', { class: 'btn-ghost ex-fav', type: 'button', onclick: () => { Local.set('explore_fav', { m: S.m, by: S.by, who: S.who, act: S.act, fx: S.fx }); toast('★ This chart opens first now'); render(); } }, isFav ? '★ My chart' : '☆ Make this my chart'));
   return c;
 }
 function segRow(opts, cur, pick) { return h('div', { class: 'seg' }, opts.map(([v, label]) => h('button', { class: 'seg-b' + (cur === v ? ' on' : ''), type: 'button', 'aria-pressed': cur === v ? 'true' : 'false', onclick: () => pick(v) }, label))); }
 function niceMax(v) { if (v <= 4) return 4; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
-function barChart(per, data, unit, S) {
-  const W = 360, H = 190, L = 34, B = 26, T = 10, pw = W - L - 6, ph = H - B - T, max = niceMax(Math.max(1, ...data.flatMap(d => d.vals))), slot = pw / per.length, gap = 2;
-  const bw = Math.max(4, Math.min(28, (slot - 10) / data.length - gap)), svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'ex-chart', role: 'img', 'aria-label': 'Bar chart' });
+// One chart for every report. Just me: one bar per period, stacked by activity or category when the report has pieces,
+// each piece carrying its number when it's tall enough and the total on top. Everyone: a bar per person in their Color.
+function exChart(per, data, S, stk, colOf, by) {
+  const W = 360, H = 204, L = 34, B = 26, T = 14, pw = W - L - 6, ph = H - B - T, multi = data.length > 1, gap = 2, today = AZ.today();
+  const max = niceMax(Math.max(by === 'day' && stk ? 30 : 1, ...data.flatMap(d => d.vals))), slot = pw / per.length;
+  const bw = multi ? Math.max(4, Math.min(28, (slot - 10) / data.length - gap)) : Math.min(30, slot - 14);
+  const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'ex-chart', role: 'img', 'aria-label': 'Bar chart by ' + by });
   [0, .5, 1].forEach(f => { const y = T + ph - f * ph; svg.appendChild(s('line', { x1: L, x2: W - 4, y1: y, y2: y, class: 'ex-grid' })); svg.appendChild(s('text', { x: L - 6, y: y + 4, class: 'ex-ax', 'text-anchor': 'end' }, String(Math.round(max * f)))); });
-  per.forEach((pd, i) => { const x0 = L + i * slot + (slot - data.length * (bw + gap)) / 2;
-    data.forEach((d, j) => { const v = d.vals[i], hgt = v ? Math.max(3, v / max * ph) : 0, x = x0 + j * (bw + gap), y = T + ph - hgt, r = Math.min(4, bw / 2, hgt);
-      const path = hgt ? 'M' + x + ',' + (T + ph) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + r) + 'V' + (T + ph) + 'Z' : null;
-      const sel = S.sel && S.sel.i === i && S.sel.id === d.id;
-      if (path) svg.appendChild(s('path', { d: path, fill: houseColor(d.id), class: 'ex-bar' + (sel ? ' sel' : '') + (pd.now ? ' ex-now' : '') }));
-      svg.appendChild(s('rect', { x: x - 2, y: T, width: bw + 4, height: ph, fill: 'transparent', class: 'ex-hit', 'data-i': i, 'data-id': d.id })); });
-    if (per.length <= 8) svg.appendChild(s('text', { x: L + i * slot + slot / 2, y: H - 8, class: 'ex-ax', 'text-anchor': 'middle' }, pd.axis || pd.label)); });
+  per.forEach((pd, i) => {
+    const x0 = L + i * slot + (slot - data.length * (bw + gap) + gap) / 2;
+    data.forEach((d, j) => {
+      const v = d.vals[i], x = x0 + j * (bw + gap), sel = S.sel && S.sel.i === i && S.sel.id === d.id;
+      const segs = stk ? stk[i].filter(p => p[1] > 0) : v > 0 ? [[null, v]] : [];
+      let y = T + ph, lastH = 0;
+      segs.forEach(([k, sv], si) => {
+        const hh = stk ? sv / max * ph : Math.max(3, sv / max * ph), top = si === segs.length - 1, r = top ? Math.min(4, bw / 2, hh) : 0, y1 = y - hh, fill = stk ? colOf(k) : houseColor(d.id);
+        const path = 'M' + x + ',' + y + 'V' + (y1 + r) + (r ? 'Q' + x + ',' + y1 + ' ' + (x + r) + ',' + y1 + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y1 + ' ' + (x + bw) + ',' + (y1 + r) : 'H' + (x + bw)) + 'V' + y + 'Z';
+        // A 2px paper gap between stacked pieces (the stroke), rounded only at the data end.
+        svg.appendChild(s('path', Object.assign({ d: path, fill, class: 'ex-bar' + (sel ? ' sel' : '') + (pd.now ? ' ex-now' : '') }, stk ? { stroke: 'var(--panel, #fbf4e2)', 'stroke-width': 2 } : {})));
+        if (stk && segs.length > 1 && hh >= 15 && bw >= 18) svg.appendChild(s('text', { x: x + bw / 2, y: y1 + hh / 2 + 4, 'text-anchor': 'middle', class: 'ex-seg-n', style: 'fill:' + inkOn(fill) + (pd.now ? ';opacity:.7' : '') }, String(sv)));
+        y = y1; lastH = hh; });
+      if (!multi && v > 0) svg.appendChild(s('text', { x: x + bw / 2, y: y - 4, class: 'ex-ax ex-val', 'text-anchor': 'middle' }, String(v)));
+      svg.appendChild(s('rect', multi ? { x: x - 1, y: T, width: bw + 2, height: ph, fill: 'transparent', class: 'ex-hit', 'data-i': i, 'data-id': d.id } : { x: L + i * slot, y: T, width: slot, height: ph + B, fill: 'transparent', class: 'ex-hit', 'data-i': i, 'data-id': d.id }));
+    });
+    svg.appendChild(s('text', { x: L + i * slot + slot / 2, y: H - 8, class: 'ex-ax', 'text-anchor': 'middle', style: pd.now ? 'font-weight:800;fill:var(--ink)' : pd.fut ? 'opacity:.5' : '' }, pd.axis || pd.label));
+  });
   svg.addEventListener('click', e => { const t = e.target.closest('.ex-hit'); if (!t) return; exState.sel = { i: +t.getAttribute('data-i'), id: t.getAttribute('data-id') }; render(); });
   const box = h('div', { class: 'ex-wrap' }, svg);
-  if (data.length > 1) box.appendChild(h('div', { class: 'ex-legend' }, data.map(d => h('span', null, h('i', { style: 'background:' + houseColor(d.id) }), M(d.id).name))));
-  if (S.sel && per[S.sel.i]) { const d = data.find(x => x.id === S.sel.id); if (d) box.appendChild(h('p', { class: 'ex-tip' }, (S.by === 'week' && !per[S.sel.i].now ? 'Week of ' : '') + per[S.sel.i].label + ' · ' + M(d.id).name + ': ' + unitN(d.vals[S.sel.i], unit))); }
-  else box.appendChild(h('p', { class: 'ex-tip hint' }, 'Tap a bar to see its number.' + (per.some(pd => pd.now) ? ' The faded bar is still going.' : '')));
+  if (multi) box.appendChild(h('div', { class: 'ex-legend' }, data.map(d => h('span', null, h('i', { style: 'background:' + houseColor(d.id) }), M(d.id).name))));
   return box;
 }
-// Days of the week, one stacked bar per day, a color per activity (Chris, Dec 3, 2026).
+// What's behind one bar: workouts for a day, activities for a week or month, categories for Laurels, or the report's own items.
+function exDetail(pid, pd, v, M_, S, by, slots) {
+  const pup = isPup(me()), head = (pid !== me() ? M(pid).name + ' · ' : '') + (by === 'week' ? (pd.now ? 'This week' : 'Week of ' + fmtShort(pd.a)) : pd.label);
+  const card = h('div', { class: 'ex-day' }, h('div', { class: 'ex-day-h' }, h('b', null, head), h('span', null, unitN(v, M_.unit))));
+  let rows = [];
+  if (M_.stack === 'cat') rows = Object.entries(exCats(pid, pd.a, pd.b)).sort((x, y) => y[1] - x[1]).map(([k, n]) => ({ col: CAT_COLORS[k], name: catName(k, pup), v: n, txt: '+' + n }));
+  else if (M_.stack === 'act' && by !== 'day') { const g = {}; workoutsOf(pid, pd.a, pd.b).forEach(w => { const m = moveMin(w); if (m > 0) { const x = g[w.act] = g[w.act] || { n: 0, m: 0 }; x.n++; x.m += m; } });
+    rows = Object.entries(g).sort((x, y) => y[1].m - x[1].m).map(([k, x]) => ({ act: k, name: (ACT[k] ? ACT[k].icon + ' ' + ACT[k].name : k), sub: x.n + (x.n === 1 ? ' time' : ' times'), v: x.m, txt: x.m + ' min' })); }
+  else if (M_.items) rows = M_.items(pid, pd.a, pd.b, S.act);
+  const most = Math.max(1, ...rows.map(r => r.v || 0)), cap = 8;
+  rows.slice(0, cap).forEach(r => { const col = r.col || (r.act ? slots[r.act] || DAY_OTHER : 'var(--line)');
+    card.appendChild(h('div', { class: 'ex-day-row', style: 'border-left-color:' + col },
+      h('div', { class: 'ex-day-t' }, h('span', { class: 'ex-day-n' }, r.name), r.sub ? h('span', { class: 'ex-day-s' }, r.sub) : null,
+        r.v ? h('span', { class: 'ex-day-bar' }, h('i', { style: 'width:' + Math.round(r.v / most * 100) + '%;background:' + col })) : null),
+      r.txt ? h('b', { class: 'ex-day-m' }, r.txt) : null)); });
+  if (rows.length > cap) card.appendChild(h('p', { class: 'hint ex-day-more' }, '+ ' + (rows.length - cap) + ' more'));
+  if (!rows.length) card.appendChild(h('p', { class: 'hint' }, pd.fut ? 'Not here yet.' : 'Nothing here yet.'));
+  return card;
+}
+// Activity colors for stacked minutes (Chris, Dec 3, 2026; first built for the Days of the week chart).
 // Palette: the dataviz categorical order, validated on the paper surface #fbf4e2 (CVD ΔE 11.8, normal 20.5; four slots
 // sit under 3:1, so the legend names every color and "Show the numbers" gives the table). Colors follow the activity, not
 // this week's ranking: your 7 most-logged activities ever hold slots 1–7, everything else is "Other" in gray.
@@ -3004,68 +3096,6 @@ function actSlots(id) {
   const n = {}; all('workout').filter(w => w.member === id && moveMin(w) > 0).forEach(w => n[w.act] = (n[w.act] || 0) + 1);
   const order = ACTIVITIES.map(a => a.id), top = Object.keys(n).sort((x, y) => n[y] - n[x] || order.indexOf(x) - order.indexOf(y)).slice(0, DAY_COLORS.length), m = {};
   top.forEach((k, i) => m[k] = DAY_COLORS[i]); return m;
-}
-function dayChart(id) {
-  const S = exState, today = AZ.today(), first = weekKey(PRACTICE.start), back = S.dw || 0, wk = addDays(weekKey(today), -7 * back), box = h('div');
-  const slots = actSlots(id), colorOf = k => slots[k] || DAY_OTHER, keyOf = k => slots[k] ? k : 'other';
-  const nameOf = k => k === 'other' ? 'Other' : (ACT[k] ? ACT[k].icon + ' ' + ACT[k].name : k);
-  const daysK = DOWS.map((_, i) => addDays(wk, i)), per = daysK.map(d => { const by = {}; workoutsOf(id, d, d).forEach(w => { const m = moveMin(w); if (m > 0) by[keyOf(w.act)] = (by[keyOf(w.act)] || 0) + m; }); return by; });
-  const tot = per.map(by => Object.values(by).reduce((a, b) => a + b, 0)), week = {}; per.forEach(by => { for (const k in by) week[k] = (week[k] || 0) + by[k]; });
-  const keys = Object.keys(week).sort((x, y) => (x === 'other') - (y === 'other') || DAY_COLORS.indexOf(colorOf(x)) - DAY_COLORS.indexOf(colorOf(y)));
-  const stepWeek = d => { S.dw = Math.max(0, back + d); S.dsel = null; exportState(); render(); };
-  const older = addDays(wk, -7) >= first;
-  box.appendChild(h('div', { class: 'ex-weeknav' },
-    h('button', { class: 'btn-ghost', type: 'button', 'aria-label': 'Earlier week', disabled: older ? null : true, onclick: () => stepWeek(1) }, '‹'),
-    h('b', null, back === 0 ? 'This week' : back === 1 ? 'Last week' : fmtShort(wk) + '–' + fmtShort(addDays(wk, 6))),
-    h('button', { class: 'btn-ghost', type: 'button', 'aria-label': 'Later week', disabled: back > 0 ? null : true, onclick: () => stepWeek(-1) }, '›')));
-  box.appendChild(h('div', { class: 'ex-title' }, (isPup(id) ? 'Minutes moved' : 'Active minutes') + ' · by day'));
-  const W = 360, H = 200, L = 34, B = 26, T = 10, pw = W - L - 6, ph = H - B - T, max = niceMax(Math.max(30, ...tot)), slot = pw / 7, bw = Math.min(30, slot - 14);
-  const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'ex-chart', role: 'img', 'aria-label': 'Active minutes by day of the week, by activity' });
-  [0, .5, 1].forEach(f => { const y = T + ph - f * ph; svg.appendChild(s('line', { x1: L, x2: W - 4, y1: y, y2: y, class: 'ex-grid' })); svg.appendChild(s('text', { x: L - 6, y: y + 4, class: 'ex-ax', 'text-anchor': 'end' }, String(Math.round(max * f)))); });
-  const lastDay = (() => { for (let k = 6; k >= 0; k--) if (daysK[k] <= today && tot[k]) return k; return -1; })();
-  const pick = S.dsel != null ? S.dsel : (daysK.indexOf(today) >= 0 && tot[daysK.indexOf(today)] ? daysK.indexOf(today) : lastDay);
-  daysK.forEach((d, i) => {
-    const x = L + i * slot + (slot - bw) / 2, fut = d > today; let y = T + ph;
-    const segs = keys.filter(k => per[i][k]), sel = pick === i;
-    segs.forEach((k, j) => {
-      const hh = per[i][k] / max * ph, top = j === segs.length - 1, r = top ? Math.min(4, bw / 2, hh) : 0, y1 = y - hh;
-      // 2px paper gap between stacked segments (the stroke), rounded only at the data end.
-      const path = 'M' + x + ',' + y + 'V' + (y1 + r) + (r ? 'Q' + x + ',' + y1 + ' ' + (x + r) + ',' + y1 + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y1 + ' ' + (x + bw) + ',' + (y1 + r) : 'H' + (x + bw)) + 'V' + y + 'Z';
-      svg.appendChild(s('path', { d: path, fill: colorOf(k === 'other' ? '' : k), stroke: 'var(--panel, #fbf4e2)', 'stroke-width': 2, class: 'ex-bar' + (sel ? ' sel' : '') + (d === today ? ' ex-now' : '') }));
-      // Each piece carries its own minutes when it's tall enough to hold them (Chris, Dec 3, 2026), in ink or white,
-      // whichever reads better on that fill.
-      if (hh >= 15) { const f = colorOf(k === 'other' ? '' : k); svg.appendChild(s('text', { x: x + bw / 2, y: y1 + hh / 2 + 4, 'text-anchor': 'middle', class: 'ex-seg-n', style: 'fill:' + inkOn(f) + (d === today ? ';opacity:.7' : '') }, String(per[i][k]))); }
-      y = y1;
-    });
-    if (tot[i] && (segs.length > 1 || tot[i] / max * ph < 15)) svg.appendChild(s('text', { x: x + bw / 2, y: y - 4, class: 'ex-ax', 'text-anchor': 'middle', style: 'font-weight:700;fill:var(--ink)' }, String(tot[i])));
-    svg.appendChild(s('text', { x: L + i * slot + slot / 2, y: H - 8, class: 'ex-ax', 'text-anchor': 'middle', style: d === today ? 'font-weight:800;fill:var(--ink)' : fut ? 'opacity:.5' : '' }, DOWS[i]));
-    svg.appendChild(s('rect', { x: L + i * slot, y: T, width: slot, height: ph + B, fill: 'transparent', class: 'ex-hit', 'data-i': i }));
-  });
-  svg.addEventListener('click', e => { const t = e.target.closest('.ex-hit'); if (!t) return; const i = +t.getAttribute('data-i'); S.dsel = i; render(); });
-  box.appendChild(h('div', { class: 'ex-wrap' }, svg));
-  if (keys.length) box.appendChild(h('div', { class: 'ex-legend' }, keys.map(k => h('span', null, h('i', { style: 'background:' + colorOf(k === 'other' ? '' : k) }), nameOf(k) + ' ' + week[k]))));
-  const dayLine = i => DOWS[i] + ' ' + fmtShort(daysK[i]) + ': ' + (tot[i] ? tot[i] + ' min · ' + keys.filter(k => per[i][k]).map(k => nameOf(k) + ' ' + per[i][k]).join(' · ') : 'nothing logged');
-  // The picked day as a card of its own: one row per workout, in big type (Chris, Dec 3, 2026: the one-line tip was
-  // hard to read). With nothing picked it shows today, or the week's last day with a workout.
-  if (pick >= 0) {
-    const d = daysK[pick], ws = workoutsOf(id, d, d).filter(w => moveMin(w) > 0).sort((a, b) => (a.createdAt || '') < (b.createdAt || '') ? -1 : 1), most = Math.max(...ws.map(w => moveMin(w)));
-    const card = h('div', { class: 'ex-day' }, h('div', { class: 'ex-day-h' }, h('b', null, DOWS_FULL[pick] + ', ' + fmtShort(d)), h('span', null, tot[pick] + ' min')));
-    ws.forEach(w => { const col = colorOf(slots[w.act] ? w.act : ''), mates = w.group ? all('workout').filter(x => x.group === w.group && x.member !== id).map(x => M(x.member) ? M(x.member).name : '').filter(Boolean) : [];
-      const sub = [w.title, mates.length ? 'with ' + (mates.length > 1 ? mates.slice(0, -1).join(', ') + ' & ' + mates[mates.length - 1] : mates[0]) : ''].filter(Boolean).join(' · ');
-      card.appendChild(h('div', { class: 'ex-day-row', style: 'border-left-color:' + col },
-        h('div', { class: 'ex-day-t' }, h('span', { class: 'ex-day-n' }, (ACT[w.act] ? ACT[w.act].icon + ' ' : '') + actLabel(w)), sub ? h('span', { class: 'ex-day-s' }, sub) : null,
-          h('span', { class: 'ex-day-bar' }, h('i', { style: 'width:' + Math.round(moveMin(w) / most * 100) + '%;background:' + col }))),
-        h('b', { class: 'ex-day-m' }, moveMin(w) + ' min'))); });
-    box.appendChild(card);
-  }
-  box.appendChild(h('p', { class: 'ex-tip hint' }, 'Tap a day to see what you did.' + (back === 0 ? ' Today is faded while it\'s still going.' : '')));
-  const sum = tot.reduce((a, b) => a + b, 0), best = tot.indexOf(Math.max(...tot)), moved = tot.filter(v => v > 0).length;
-  box.appendChild(h('p', { class: 'ex-say' }, sum ? sum + ' min on ' + moved + (moved === 1 ? ' day' : ' days') + (moved > 1 ? '. Biggest day: ' + DOWS[best] + ' (' + tot[best] + ')' : '') + '.' : (back === 0 ? 'Nothing logged yet this week.' : 'Nothing logged that week.')));
-  box.appendChild(h('button', { class: 'ex-more', type: 'button', 'aria-expanded': S.table ? 'true' : 'false', onclick: () => { S.table = !S.table; exportState(); render(); } }, (S.table ? '▾ ' : '▸ ') + 'Show the numbers'));
-  if (S.table) { const tb = h('table', { class: 'ex-table' }, h('tr', null, h('th', null, ''), h('th', null, 'Min'), h('th', null, 'What')));
-    daysK.forEach((d, i) => tb.appendChild(h('tr', null, h('td', null, DOWS[i]), h('td', null, String(tot[i])), h('td', null, keys.filter(k => per[i][k]).map(k => nameOf(k) + ' ' + per[i][k]).join(', ') || '—'))));
-    tb.appendChild(h('tr', { class: 'ex-total' }, h('td', null, 'Total'), h('td', null, String(sum)), h('td', null, ''))); box.appendChild(tb); }
-  return box;
 }
 function fasterChart(id) {
   const opts = fastOptions(id), box = h('div', null);
@@ -3086,14 +3116,6 @@ function fasterChart(id) {
   box.appendChild(h('div', { class: 'ex-wrap' }, svg));
   const k = Math.min(3, Math.floor(n / 2)), a = vs.slice(0, k).reduce((x, y) => x + y, 0) / k, b2 = vs.slice(-k).reduce((x, y) => x + y, 0) / k, diff = b2 - a, U = o.unit === 'W' ? ' watts' : ' mph';
   box.appendChild(h('p', { class: 'ex-say' }, Math.abs(diff) < (o.unit === 'W' ? 3 : .1) ? 'About the same as when you started (' + fmtShort(pts[0].date) + '). Steady is good!' : diff > 0 ? '⚡ ' + (o.unit === 'W' ? Math.round(diff) : diff.toFixed(1)) + U + ' faster than your first ' + (k > 1 ? k + ' ' : '') + 'time' + (k > 1 ? 's' : '') + ' (since ' + fmtShort(pts[0].date) + ')!' : 'A little slower than at the start lately (' + (o.unit === 'W' ? Math.round(-diff) : (-diff).toFixed(1)) + U + '). Easy days count too.'));
-  return box;
-}
-function pointsChart(id, by) {
-  const today = AZ.today(), a = by === 'month' ? today.slice(0, 8) + '01' : weekKey(today), cats = {};
-  EX_SEASONS().forEach(se => score(id, se).ledger.forEach(e => { if (e.date >= a && e.date <= today && e.date >= se.start && e.date <= se.end) cats[e.cat] = (cats[e.cat] || 0) + e.pts; }));
-  const rows = Object.keys(CAT_LABEL).map(k => [k, Math.round(cats[k] || 0)]).filter(r => r[1] > 0), max = Math.max(1, ...rows.map(r => r[1])), box = h('div', { class: 'ex-points' });
-  if (!rows.length) { box.appendChild(h('p', { class: 'hint' }, 'No Laurels yet ' + (by === 'month' ? 'this month' : 'this week') + '. Your first workout will show up here.')); return box; }
-  rows.sort((x, y) => y[1] - x[1]).forEach(([k, v]) => box.appendChild(h('div', { class: 'pt-row' }, h('span', { class: 'pt-l' }, CAT_LABEL[k]), h('span', { class: 'pt-bar' }, h('i', { style: 'width:' + Math.round(v / max * 100) + '%;background:' + CAT_COLORS[k] })), h('b', null, '+' + v))));
   return box;
 }
 // ───────────────────────── Month in review: pick any month (Dec 2026 on) and compare everyone, as a table (Chris, Nov 30, 2026)
@@ -3742,7 +3764,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v1.5 · Dec 4, 2026';
+const APP_VERSION = 'v1.6 · Dec 5, 2026';
 boot();
 
 </script>
