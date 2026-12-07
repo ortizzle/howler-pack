@@ -571,6 +571,7 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .cx-badges { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
 .cx-bdg { display: flex; gap: 10px; align-items: center; } .cx-bdg b { display: block; font-size: 14px; } .cx-bdg small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 .steps-need p { margin: 0 0 8px; font-size: 14.5px; } .steps-need .steps-skip { margin-top: 8px; min-height: 44px; }
+.wp-list { margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -2499,6 +2500,19 @@ function weekPrimusNotice() {
     h('span', { class: 'wp-t' }, h('b', null, '♛ ' + head), h('small', null, sub), LL.length ? h('small', { class: 'wp-last' }, 'Last week: ' + nameList(LL) + ' · ' + weekMerit(LL[0], lw).toLocaleString()) : null),
     h('span', { class: 'wp-go', 'aria-hidden': 'true' }, '›'));
 }
+// This week's standings under the notice (Chris, Dec 7, 2026: "show only the primus for that week … who she's followed by in this week's count,
+// not in the total"). The year's order (Arch Primus) lives on the Pack cards and the banner, so it isn't repeated here.
+function weekPrimusList() {
+  if (preseason()) return primusCard();
+  const wk = weekKey(AZ.today()), ps = weekScores(wk), top = weekLeaders(wk), best = ps.length ? ps[0].score : 0, box = h('div', { class: 'wp-list' });
+  ps.forEach(x => { const pl = 1 + ps.filter(y => y.score > x.score).length, same = ps.filter(y => y.score === x.score).length > 1, lead = top.includes(x.id);
+    box.appendChild(h('button', { type: 'button', class: 'prow' + (lead ? ' gold-shimmer' : ''), 'aria-label': M(x.id).name + ': ' + x.score + ' Laurels this week. Tap to see where they came from', onclick: () => openMeritBreakdown(x.id, 'week') },
+      h('span', { class: 'pp' }, lead ? '♛' : (same ? '=' : '') + pl), h('span', { class: 'pn', style: 'color:' + houseColor(x.id) }, M(x.id).name),
+      h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(x.score / Math.max(1, best) * 100) + '%;background:' + houseColor(x.id) })),
+      h('span', { class: 'pv' }, lead || !best ? x.score.toLocaleString() : '−' + (best - x.score).toLocaleString()))); });
+  box.appendChild(h('p', { class: 'hint' }, 'Laurels this week, Monday to Sunday. Every kind counts, and it starts fresh every Monday. Tap a name to see where their Laurels came from.'));
+  return box;
+}
 function primusCard() {
   const ps = primusScores(), top = primusLeaders(), tied = top.length > 1;
   const c = card('THE ARCH PRIMUS', 'most Laurels this year · live');
@@ -2779,7 +2793,7 @@ function weekTabs() {
   const tabs = (preseason() ? [] : [['primus', '♛ Primus']]).concat([['race', '🏁 Race'], ['ch', '⚔️ Challenges']]);
   const live = challengesFor(weekKey(AZ.today()), me()).some(x => x.status === 'on');
   const cur = tabs.some(x => x[0] === weekTab) ? weekTab : tabs[0][0];
-  const panels = { primus: () => h('div', null, weekPrimusNotice(), primusCard()), race: () => raceCard(false), ch: () => challengeCard(true) };
+  const panels = { primus: () => h('div', null, weekPrimusNotice(), weekPrimusList()), race: () => raceCard(false), ch: () => challengeCard(true) };
   const c = h('div', { class: 'zone week-tabs' }, h('div', { class: 'card-t' }, h('span', null, 'THIS WEEK')),
     h('div', { class: 'seg', role: 'tablist' }, tabs.map(([k, label]) => h('button', { class: 'seg-b' + (cur === k ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': cur === k ? 'true' : 'false', onclick: () => { weekTab = k; render(); } }, label + (k === 'ch' && live ? ' •' : '')))));
   tabs.forEach(([k]) => { const pnl = h('div', { class: 'tab-panel', role: 'tabpanel' }, panels[k]()); if (k !== cur) pnl.hidden = true; c.appendChild(pnl); });
@@ -4115,7 +4129,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.0 · Dec 7, 2026';
+const APP_VERSION = 'v2.1 · Dec 7, 2026';
 boot();
 
 </script>
