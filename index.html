@@ -73,7 +73,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .card-arch { font-family: var(--fh); font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 1px 8px; border-radius: 3px; background: linear-gradient(to right, #c9a227, #e8b830); color: #fff; box-shadow: 0 1px 4px rgba(200,144,10,.4); }
 .card-quiet { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: rgba(110,95,70,.12); color: var(--muted); }
 .card-summary { display: flex; align-items: center; gap: 10px; padding: 6px 14px 12px; min-height: 56px; width: 100%; text-align: left; }
-.ghost.pg-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; } .pg-main { font-family: var(--fh); font-size: 19px; font-weight: 700; margin: 2px 0 4px; } .plan-add { width: auto; padding: 0 14px; min-height: 44px; } .plan-row { display: grid; grid-template-columns: 30px 1fr auto 44px; align-items: center; cursor: default; } .plan-total { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; text-align: center; } .plan-total b { display: block; font-family: var(--fh); font-size: 30px; color: var(--accent); } .plan-total small { color: var(--muted); } .plan-notes { margin: 6px 0 0 18px; font-size: 14px; line-height: 1.5; }
+.ghost.pg-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; } .pg-main { font-family: var(--fh); font-size: 19px; font-weight: 700; margin: 2px 0 4px; } .plan-add { width: auto; padding: 0 14px; min-height: 44px; } .plan-row { display: grid; grid-template-columns: 30px 1fr auto 44px; align-items: center; cursor: default; } .plan-total { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 10px 0 6px; text-align: center; } .plan-total b { display: block; font-family: var(--fh); font-size: 30px; color: var(--accent); } .plan-total small { color: var(--muted); } .plan-notes { margin: 6px 0 0 18px; font-size: 14px; line-height: 1.5; }
 .rt-rule.rt-spot { width: 100%; text-align: left; font: inherit; color: inherit; background: rgba(201,162,39,.14); border: 1px solid rgba(201,162,39,.45); border-radius: 12px; padding: 10px 10px; margin: 8px 0 4px; min-height: 44px; cursor: pointer; }
 .rt-rule { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,.06); } .rt-rule b { display: block; font-size: 16px; } .rt-rule small { color: var(--muted); font-size: 13px; } .rt-ic { font-size: 24px; text-align: center; }
 .rt-dots { display: flex; gap: 8px; margin: 6px 0; } .rt-dots span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2px solid rgba(160,120,40,.4); color: var(--muted); font-weight: 700; } .rt-dots span.on { background: var(--accent); border-color: var(--accent); color: #fff; } .rt-cal { display: grid !important; grid-template-columns: repeat(7, 1fr); gap: 4px; } .rt-day { display: flex; flex-direction: column; align-items: center; gap: 3px; } .rt-day small { font-size: 12px; color: var(--muted); font-weight: 600; } .rt-cal .rt-day span { width: 40px; height: 40px; } .rt-day.today span { box-shadow: 0 0 0 3px var(--gold, #c9a227); } .rt-day.today small { color: var(--accent); } .rt-day.later span { opacity: .45; } .rt-cal span.part { border-style: dashed; color: var(--accent); } .rt-count { display: block; color: var(--muted); margin-top: 6px; font-size: 13px; }
@@ -231,7 +231,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .calc-list { display: flex; flex-direction: column; gap: 6px; }
 .calc-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2); text-align: left; width: 100%; font: inherit; color: inherit; }
 .calc-row .ic { font-size: 24px; } .calc-row .nm { flex: 1; display: flex; flex-direction: column; } .calc-row .nm small { font-size: 12px; opacity: .75; }
-.calc-row b { font-size: 20px; } .calc-row.top { border: 2px solid #c9a227; }
+.calc-row b { font-size: 20px; } .calc-r { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; } .calc-r small { font-size: 13px; font-weight: 700; color: var(--muted); } .calc-r.by-k b { font-size: 15px; } .calc-r.by-k small { font-size: 18px; color: var(--ink); } .calc-row.top { border: 2px solid #c9a227; }
 .locked-card { margin-top: 0; }
 .where-row { display: grid; grid-template-columns: 1fr 104px; gap: 8px; } .where-row.one { grid-template-columns: 1fr; } .where-row .edited-in { border-color: var(--accent); }
 .place-chips { margin-top: 8px; } .place-chips .chip-btn { font-size: 14px; }
@@ -1714,8 +1714,24 @@ function planGain(id, items) {
   } finally { items.forEach((it, i) => delete DB.records['__plan' + i]); _ver++; }
   return out;
 }
+// Calories for the calculator (Chris, Dec 7, 2026: "I'd like to do a walk, but not sure the estimated calories"). Parents only.
+// Weight is your latest private weigh-in on this phone, else Fuel's profile weight (same origin); it never leaves the phone.
+// Gross burn, MET × kg × hours: the same formula Fuel uses for an estimated workout. Fuel adds back EAT_BACK (half) of it.
+const FUEL_EAT_BACK = 0.5;
+function calcWeightLb() {
+  const w = weighins().filter(x => x.lbs > 0).sort((a, b) => a.date < b.date ? 1 : -1)[0]; if (w) return { lb: w.lbs, from: 'your last weigh-in' };
+  try { const f = JSON.parse(localStorage.getItem('fuel_settings') || 'null'), lb = f && f.profile && Number(f.profile.weightLb); if (lb > 0) return { lb, from: 'Fuel' }; } catch (e) {}
+  return null;
+}
+function calcKcal(met, min, lb) { return lb ? Math.round(met * lb * 0.4536 * min / 60) : null; }
+// The record the calculator scores: your own pace from your latest entry with speed/incline/watts, if any.
+function calcRec(id, act, cls, mins) {
+  const a = ACT[act], pace = myPace(id, act, cls), detail = Object.assign({}, cls ? { cls } : {}, pace || {});
+  if (pace && pace.mph && a.detail === 'dist') { detail.miles = Math.round(pace.mph * mins / 60 * 100) / 100; delete detail.mph; }
+  return { rec: { act, min: mins, detail: Object.keys(detail).length ? detail : null }, pace };
+}
 function openCalc() {
-  const id = me(), pup = isPup(id), body = h('div', { class: 'log-body' }); let mins = Local.get('calc_min', 20), mode = 'one', plan = [], pick = { act: pup ? 'play' : 'walk', min: 20 };
+  const id = me(), pup = isPup(id), body = h('div', { class: 'log-body' }); let mins = Local.get('calc_min', 20), sortBy = Local.get('calc_sort', 'laurels'), showAll = false, mode = 'one', WT = pup ? null : calcWeightLb(), plan = [], pick = { act: pup ? 'play' : 'walk', min: 20 };
   function drawPlan() {
     const r = R(id), now = planGain(id, []), res = planGain(id, plan);
     body.appendChild(h('div', { class: 'fld', style: 'margin-top:4px' }, 'Add workouts for today'));
@@ -1725,11 +1741,12 @@ function openCalc() {
     const list = h('div', { class: 'calc-list plan-list' });
     if (!plan.length) list.appendChild(h('p', { class: 'hint' }, 'Pick an activity and minutes, then tap Add. Stack as many as you like.'));
     plan.forEach((it, i) => list.appendChild(h('div', { class: 'calc-row plan-row' }, h('span', { class: 'ic' }, ACT[it.act].icon), h('span', { class: 'nm' }, ACT[it.act].name + (it.cls && ACT[it.act].types ? ' · ' + (ACT[it.act].types.find(x => x.id === it.cls) || { name: '' }).name : '') + ' · ' + it.min + ' min'),
-      h('b', null, '+' + res.steps[i]), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Remove', onclick: () => { plan.splice(i, 1); draw(); } }, '✕'))));
+      h('span', { class: 'calc-r' }, h('b', null, '+' + res.steps[i]), WT ? h('small', null, '≈ ' + calcKcal(metFor(calcRec(id, it.act, it.cls, it.min).rec).met, it.min, WT.lb) + ' kcal') : null), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Remove', onclick: () => { plan.splice(i, 1); draw(); } }, '✕'))));
     body.appendChild(list);
     if (plan.length) {
       const was = now.active, mins_ = res.min;
-      body.appendChild(h('div', { class: 'plan-total' }, h('div', null, h('b', null, '+' + res.total), h('small', null, 'Laurels today')), (() => { const g = primusGap(id), t = g.kind === 'lead' ? ['♛', 'stays Primus'] : g.kind === 'tied' || g.kind === 'open' ? ['♛', 'takes the Primus'] : res.total >= g.gap ? ['♛', 'takes the Primus'] : [(g.gap - res.total).toLocaleString(), 'Laurels to ♛ after']; return h('div', null, h('b', null, t[0]), h('small', null, t[1])); })()));
+      body.appendChild(h('div', { class: 'plan-total' }, h('div', null, h('b', null, '+' + res.total), h('small', null, 'Laurels today')), (() => { const g = primusGap(id), t = g.kind === 'lead' ? ['♛', 'stays Primus'] : g.kind === 'tied' || g.kind === 'open' ? ['♛', 'takes the Primus'] : res.total >= g.gap ? ['♛', 'takes the Primus'] : [(g.gap - res.total).toLocaleString(), 'Laurels to ♛ after']; return h('div', null, h('b', null, t[0]), h('small', null, t[1])); })(),
+        WT ? (() => { const k = plan.reduce((a, it) => a + calcKcal(metFor(calcRec(id, it.act, it.cls, it.min).rec).met, it.min, WT.lb), 0); return h('div', null, h('b', null, '≈ ' + k.toLocaleString()), h('small', null, 'kcal burned · +' + Math.round(k * FUEL_EAT_BACK) + ' in Fuel')); })() : null));
       body.appendChild(h('ul', { class: 'plan-notes' },
         h('li', null, was ? 'Today was already an Active Day ✓' : res.active ? '✓ Makes today an Active Day (+' + r.activeDay + ')' : 'Today: ' + mins_ + ' of ' + r.activeMin + ' min, ' + (r.activeMin - mins_) + ' more for an Active Day'),
         h('li', null, res.std && !now.std ? '✦ Completes your Standard (+' + r.standard + ')!' : res.std ? '✦ Standard already met this week' : 'This week: ' + res.weekActive + ' of ' + res.need + ' Active Days'),
@@ -1752,22 +1769,25 @@ function openCalc() {
     }
     const rows = [], P = RULES.proctor, today0 = (days(id, currentSeason())[AZ.today()] || {}).eff || 0, left = Math.max(0, P.effortCap - today0);
     ACTIVITIES.filter(a => !a.hidden && !a.mind).forEach(a => (a.types || [null]).forEach(ty => {
-      const cls = ty ? ty.id : undefined, pace = myPace(id, a.id, cls), detail = Object.assign({}, cls ? { cls } : {}, pace || {});
-      if (pace && pace.mph && a.detail === 'dist') { detail.miles = Math.round(pace.mph * mins / 60 * 100) / 100; delete detail.mph; }
-      const rec = { act: a.id, min: mins, detail: Object.keys(detail).length ? detail : null }, mm = metFor(rec);
+      const cls = ty ? ty.id : undefined, cr = calcRec(id, a.id, cls, mins), pace = cr.pace, rec = cr.rec, mm = metFor(rec);
       const raw = Math.round(mm.met * mins / P.effortDiv), full = raw > left && left > 0 ? Math.ceil(left * P.effortDiv / mm.met) : 0;
-      rows.push({ a, ty, cls, pace, met: mm.met, raw, full, gain: previewGain(id, rec) });
+      rows.push({ a, ty, cls, pace, met: mm.met, raw, full, gain: previewGain(id, rec), kcal: WT ? calcKcal(mm.met, mins, WT.lb) : null });
     }));
-    rows.sort((x, y) => y.gain - x.gain || (x.full || 999) - (y.full || 999) || y.met - x.met);
+    const byK = sortBy === 'kcal' && WT;
+    rows.sort((x, y) => byK ? y.kcal - x.kcal || y.gain - x.gain : y.gain - x.gain || (x.full || 999) - (y.full || 999) || y.met - x.met);
+    body.appendChild(h('div', { style: 'margin-top:8px' }, segRow([['laurels', '🌿 Most Laurels'], ['kcal', '🔥 Most calories']], byK ? 'kcal' : 'laurels', v => { sortBy = v; Local.set('calc_sort', v); draw(); })));
+    body.appendChild(h('p', { class: 'hint', style: 'margin:8px 0 0' }, WT ? '🔥 Calories are a rough estimate at ' + Math.round(WT.lb) + ' lb (' + WT.from + ', stays on this phone). Fuel adds back about half to your day.'
+      : '🔥 Add a weigh-in on the Goals tab (it stays on this phone) to see calories for each workout.'));
     const capped = rows.filter(r => r.full).length;
-    body.appendChild(h('p', { class: 'hint', style: 'margin:8px 0' }, !left ? 'You\'ve hit today\'s effort cap (' + P.effortCap + '), so everything earns the same now. Any movement still keeps your streak going.'
+    if (!byK) body.appendChild(h('p', { class: 'hint', style: 'margin:8px 0' }, !left ? 'You\'ve hit today\'s effort cap (' + P.effortCap + '), so everything earns the same now. Any movement still keeps your streak going.'
       : capped > 1 ? 'Effort tops out at ' + P.effortCap + ' a day (' + left + ' left today), so at ' + mins + ' minutes ' + capped + ' of these max it out and earn the same. The harder ones get there sooner: see "maxes out in".'
       : 'Laurels you\'d earn today, Active Day, Standard and the daily cap included. "Your pace" uses your last workout with speed or watts.'));
     const list = h('div', { class: 'calc-list' });
-    rows.slice(0, 10).forEach((r, i) => list.appendChild(h('button', { class: 'calc-row' + (i === 0 ? ' top' : ''), type: 'button', onclick: () => { close(); openLog({ act: r.a.id, min: mins, cls: r.cls }); } },
+    rows.slice(0, showAll ? rows.length : 10).forEach((r, i) => list.appendChild(h('button', { class: 'calc-row' + (i === 0 ? ' top' : ''), type: 'button', onclick: () => { close(); openLog({ act: r.a.id, min: mins, cls: r.cls }); } },
       h('span', { class: 'ic' }, r.a.icon), h('span', { class: 'nm' }, (r.ty ? r.a.long + ' · ' + r.ty.name : r.a.name), h('small', null, '≈ ' + r.met.toFixed(1) + ' MET' + (r.pace ? ' · your pace' : '') + (r.full ? ' · maxes out in ' + r.full + ' min' : '') + (isSolo(r.a.id) ? '' : ' · +' + RULES.together + ' if someone joins'))),
-      h('b', null, '+' + r.gain))));
+      h('span', { class: 'calc-r' + (byK ? ' by-k' : '') }, h('b', null, '+' + r.gain + ' 🌿'), r.kcal != null ? h('small', null, '≈ ' + r.kcal + ' kcal') : null))));
     body.appendChild(list);
+    if (!showAll && rows.length > 10) body.appendChild(h('button', { class: 'ex-more', type: 'button', onclick: () => { showAll = true; draw(); } }, '▸ Show all ' + rows.length));
   }
   const close = openModal('⏱ Got ' + 'a few minutes?', body); draw();
 }
@@ -3764,7 +3784,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v1.6 · Dec 5, 2026';
+const APP_VERSION = 'v1.7 · Dec 7, 2026';
 boot();
 
 </script>
