@@ -70,7 +70,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .card-house-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--house-color); opacity: .75; }
 .card-house-label { font-family: var(--fh); font-size: 11px; font-weight: 700; letter-spacing: .16em; color: var(--house-color); }
 .card-rank-pill { font-family: var(--fh); font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 1px 8px; border-radius: 3px; color: #fff; }
-.card-arch.week { background: linear-gradient(to right, #7a1010, #b31c1e); box-shadow: 0 1px 4px rgba(122,16,16,.35); } .card-arch { font-family: var(--fh); font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 1px 8px; border-radius: 3px; background: linear-gradient(to right, #c9a227, #e8b830); color: #fff; box-shadow: 0 1px 4px rgba(200,144,10,.4); }
+.card-arch { font-family: var(--fh); font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 1px 8px; border-radius: 3px; background: linear-gradient(to right, #c9a227, #e8b830); color: #fff; box-shadow: 0 1px 4px rgba(200,144,10,.4); }
 .card-quiet { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: rgba(110,95,70,.12); color: var(--muted); }
 .card-summary { display: flex; align-items: center; gap: 10px; padding: 6px 14px 12px; min-height: 56px; width: 100%; text-align: left; }
 .ghost.pg-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; } .pg-main { font-family: var(--fh); font-size: 19px; font-weight: 700; margin: 2px 0 4px; } .plan-add { width: auto; padding: 0 14px; min-height: 44px; } .plan-row { display: grid; grid-template-columns: 30px 1fr auto 44px; align-items: center; cursor: default; } .plan-total { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 10px 0 6px; text-align: center; } .plan-total b { display: block; font-family: var(--fh); font-size: 30px; color: var(--accent); } .plan-total small { color: var(--muted); } .plan-notes { margin: 6px 0 0 18px; font-size: 14px; line-height: 1.5; }
@@ -528,6 +528,45 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .cel-back.pup .cel-title, .cel-back.pup .cel-big b, .cel-back.pup .cel-total, .cel-back.pup .cel-row b { font-family: var(--fp); } .cel-back.pup .cel-title { color: #9a5016; }
 .cel-back.pup .cel-go { font-family: var(--fp); letter-spacing: 0; background: linear-gradient(180deg, #cc7a34, #9a5016); border-color: #7a3d0e; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 3px 0 #6f3a10; }
 @media (prefers-reduced-motion: reduce) { .cel-conf i { animation: none; top: auto; transform: translateY(calc(var(--r) / 4)) rotate(var(--r)); } .cel-card, .cel-row { animation: none; } }
+/* Badges and the weekly Primus notice (Dec 7, 2026) */
+.medal { display: block; flex: none; overflow: visible; }
+.medal.t3 { filter: drop-shadow(0 1px 3px rgba(160,110,10,.45)); }
+.medal.locked { opacity: .5; filter: grayscale(.4); }
+.wp-notice { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin: 2px 0 12px; padding: 10px 12px; border-radius: 12px; text-align: left; cursor: pointer;
+  background: linear-gradient(100deg, #fbf1d6, #f3dfa8); border: 1px solid #d8b55a; color: var(--ink); font: inherit; box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+.wp-notice.mine { background: linear-gradient(100deg, #fff4cf, #f0cf6c); border-color: #c9971c; }
+.wp-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wp-t b { font-family: var(--fh); font-size: 15px; letter-spacing: .02em; color: #6e1212; }
+.wp-t small { font-size: 12.5px; color: var(--ink2, #5a4a35); } .wp-t .wp-last { color: var(--muted); }
+.wp-go { font-size: 22px; color: #9a7a2a; }
+.card-wbadge { display: inline-flex; margin-left: 6px; flex: none; } .card-name:has(.card-wbadge) { display: flex; align-items: center; white-space: nowrap; }
+.bdg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 4px; }
+.bdg { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 8px; min-height: 44px; border: 0; border-radius: 12px; background: none; font: inherit; color: var(--ink); text-align: center; cursor: pointer; }
+.bdg:active { background: rgba(0,0,0,.04); }
+.bdg b { font-family: var(--fh); font-size: 12.5px; line-height: 1.15; margin-top: 2px; }
+.bdg small { font-size: 11.5px; color: var(--muted); } .bdg.off b { color: var(--muted); }
+.bdg-stars { font-size: 11px; letter-spacing: 1px; color: #c9971c; }
+.bdg-strip { padding: 10px 0; border-top: 1px solid var(--line); }
+.bdg-strip .lbl { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
+.bdg-strip .linklike { min-height: 44px; }
+.bdg-row { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
+.bdg-mini { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: none; padding: 0; border-radius: 50%; cursor: pointer; }
+.bdg-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 4px 0 10px; }
+.bdg-hero b { font-family: var(--fh); font-size: 16px; letter-spacing: .06em; text-transform: uppercase; color: #7a5505; }
+.bdg-hero p { margin: 2px 8px 0; font-size: 14.5px; }
+.bdg-now { font-size: 13px; background: #fbf1d6; border: 1px solid #e3c983; border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; }
+.bdg-tier { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.bdg-tier > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; } .bdg-tier small { color: var(--muted); font-size: 12.5px; }
+.bdg-st { font-size: 13px; color: var(--muted); } .bdg-tier.done .bdg-st { color: #2e7d32; font-weight: 700; font-size: 16px; }
+.steps-day { margin-bottom: 10px; }
+.steps-row { display: flex; gap: 8px; align-items: stretch; }
+.steps-row .steps-in { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; letter-spacing: .02em; min-height: 48px; }
+.steps-row .steps-save { width: auto; flex: none; margin: 0; padding: 0 20px; min-height: 48px; }
+.steps-pv { display: block; margin: 6px 2px 10px; font-size: 13px; color: var(--muted); } .steps-pv.go { color: #2e7d32; font-weight: 700; }
+.steps-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.sw-d { padding: 6px 0 4px; border-radius: 10px; background: rgba(0,0,0,.035); display: flex; flex-direction: column; gap: 1px; }
+.sw-d small { font-size: 11px; color: var(--muted); } .sw-d b { font-size: 13.5px; } .sw-d i { font-style: normal; font-size: 11px; color: #2e7d32; font-weight: 700; min-height: 13px; }
+.sw-d.hit { background: #e3f0de; box-shadow: inset 0 0 0 1px #9cc79a; } .sw-d.today { box-shadow: inset 0 0 0 2px #c9971c; } .sw-d.later { opacity: .45; }
 </style>
 </head>
 <body>
@@ -789,6 +828,9 @@ const RULES = {
   primus: 25, raceFinish: 50, raceCheckpoint: 25, hold: 100,
   // Comeback week (Chris, Dec 1, 2026): meet the Standard the week after missing it. Getting back on track matters more than a perfect record.
   comeback: 25,
+  // 👟 Steps (Chris, Dec 7, 2026): 10,000 steps = +10 Laurels, +1 for each 1,000 more, up to +20 a day (20,000 steps). Bonus only:
+  // steps never add minutes, effort or Active Days, so a logged walk isn't counted twice.
+  steps: { goal: 10000, pts: 10, per1k: 1, cap: 20 },
   // A goal earns Laurels only if its target is at least 80% of your usual pace (Chris, Dec 1, 2026), so goals stretch you
   goalFloor: 0.8,
 };
@@ -1040,6 +1082,8 @@ function score(id, se) {
         if (pts > 0) { cheerDays[c.date] = used + pts; add(c.date, 'together', (c.type === 'like' ? 'Liked ' : c.type === 'comment' ? 'Commented on ' : 'Cheered ') + (c.tos && c.tos.length > 1 ? 'the family' : M(c.to).name) + (c.type === 'cheer' ? ' ' + c.emoji : '\'s ' + (c.about ? c.about.split(' · ')[0] : 'post')), pts); } });
     // synced awards: progress (from private weigh-ins), goals, Primus
     all('award').filter(a => a.member === id && a.date >= se.start && a.date <= se.end).forEach(a => add(a.date, a.cat, a.label, a.pts));
+    // 👟 steps (Chris, Dec 7, 2026)
+    all('steps').filter(x => x.member === id && x.date >= se.start && x.date <= end).forEach(x => { const p = stepPts(x.steps); if (p) add(x.date, 'bonus', '👟 ' + x.steps.toLocaleString() + ' steps', p); });
     // race rewards are shared by everyone
     raceRewards(se).forEach(x => add(x.date, 'bonus', x.label, x.pts));
     // Pups' growth: beating their own best (counted from The Passage on, never in Practice Week)
@@ -1112,7 +1156,7 @@ function primusPoints(id) { return Math.round(score(id).year); }
 // Every point anyone has earned, line by line (Chris, Nov 30, 2026: "click on someone's name … see the exact breakdown").
 // Same ledger the totals come from, so it always adds up. Weight-progress lines are masked for Pups and for parents who don't share.
 const MB_CATS = [['consistency', '📅', 'Showing up', 'Active Days, the Standard and the chain bonus'], ['effort', '💪', 'Effort', 'what each workout earned'], ['together', '🤝', 'Together & cheers', 'workouts together and cheers sent'],
-  ['progress', '📈', 'Progress', ''], ['bonus', '🏆', 'Bonuses', 'goals, quests, the race and old weekly crowns']];
+  ['progress', '📈', 'Progress', ''], ['bonus', '🏆', 'Bonuses', 'steps, goals, quests, the race and old weekly crowns']];
 function meritLedger(id, a, b) { const out = []; SEASONS.filter(se => se.start <= AZ.today() && se.start <= b && se.end >= a).forEach(se => score(id, se).ledger.forEach(e => { if (e.date >= a && e.date <= b && e.date >= se.start && e.date <= se.end && e.pts) out.push(e); })); return out; }
 function openMeritBreakdown(id, by) {
   const body = h('div', { class: 'pb-sheet mb-sheet' }), m = M(id), pupView = isPup(me()), hideWt = !isPup(id) && (pupView || (id !== me() && !m.share));
@@ -1169,6 +1213,7 @@ const GOAL_TYPES = {
   tkd:        { label: n => n + ' Taekwondo classes', icon: '🥋', who: 'all', val: (id, a, b) => workoutsOf(id, a, b).filter(w => w.act === 'tkd').length },
   dogs:       { label: n => 'Walk the dogs ' + n + ' times', icon: '🐕', who: 'all', val: (id, a, b) => workoutsOf(id, a, b).filter(w => w.act === 'dogwalk').length },
   outside:    { label: n => n + ' outside sessions', icon: '🌵', who: 'all', val: (id, a, b) => workoutsOf(id, a, b).filter(w => ACT[w.act] && ACT[w.act].group !== 'Peloton').length },
+  steps:      { label: n => n + ' days of 10,000 steps', icon: '👟', who: 'all', val: (id, a, b) => all('steps').filter(x => x.member === id && x.date >= a && x.date <= b && x.steps >= RULES.steps.goal).length },
   peloton:    { label: n => n + ' Peloton classes', icon: '🚴', who: 'all', val: (id, a, b) => workoutsOf(id, a, b).filter(w => ACT[w.act] && ACT[w.act].group === 'Peloton').length },
   weight:     { label: n => 'Trend down ' + n + '%', icon: '⚖️', who: 'proctor', private: true, step: 0.5, val: (id, a, b) => id === me() ? trendPctBetween(a, b) : 0 },
 };
@@ -1594,7 +1639,7 @@ function gainText(g) { return (Object.keys(g).length > 1 ? 'Logged for ' + Objec
 // taking the Primus, best/longest/comeback) get a gold kicker and extra confetti. Points that land later (chain,
 // best week, goals, quests, the race) get their own splash the next time you open the app (`laterSplash`).
 function ledgerMap(id, ses) { const m = {}; ses.forEach(se => { if (se) score(id, se).ledger.forEach(e => { const k = e.date + '|' + e.cat + '|' + e.label; m[k] = (m[k] || 0) + e.pts; }); }); return m; }
-function celebSnap(id) { const sc = score(id); return { id, se: sc.se, map: ledgerMap(id, [sc.se]), year: sc.year, rank: sc.rank.i, primus: isPrimus(id), lead: primusLeaders(), wprimus: isWeekPrimus(id), wlead: weekLeaders() }; }
+function celebSnap(id) { const sc = score(id); return { id, se: sc.se, map: ledgerMap(id, [sc.se]), year: sc.year, rank: sc.rank.i, primus: isPrimus(id), lead: primusLeaders(), wprimus: isWeekPrimus(id), wlead: weekLeaders(), badges: badgeTiers(id) }; }
 function ledgerDiff(id, before, ses) { const now = ledgerMap(id, ses), out = [];
   new Set(Object.keys(now).concat(Object.keys(before))).forEach(k => { const d = (now[k] || 0) - (before[k] || 0); if (Math.abs(d) > 1e-6) { const [date, cat, ...rest] = k.split('|'); out.push({ key: k, date, cat, label: rest.join('|'), raw: d }); } });
   return out; }
@@ -1659,8 +1704,10 @@ function celebrateLog(s, g, w, ids, undo) {
   const diff = ledgerDiff(id, s.map, [s.se]), R_ = celebRows(id, diff, w), pup = isPup(id), sc = score(id), wk = sc.cur;
   markCelebrated(diff.map(x => x.key));
   const newRank = sc.rank.i > s.rank, nowPrimus = isPrimus(id) && !s.primus, nowWeek = isWeekPrimus(id) && !s.wprimus, MIL = R_.MIL.concat(newRank ? ['rank'] : [], nowPrimus ? ['primus'] : [], nowWeek ? ['wprimus'] : []);
-  const kicker = nowPrimus ? '♛ YOU\'RE THE ARCH PRIMUS ♛' : nowWeek ? '♛ PRIMUS OF THE WEEK ♛' : newRank ? '🎉 NEW RANK: ' + sc.rank.rank.name.toUpperCase() : MIL.includes('std') ? '✦ THE STANDARD IS YOURS ✦' : MIL.includes('comeback') ? '💪 COMEBACK WEEK' : MIL.includes('best') ? '🔥 YOUR BEST WEEK YET' : MIL.includes('long') ? '🏅 LONGEST OUTING YET' : (pup ? CEL_PUP : CEL_CHEERS)[Math.floor(Date.now() / 1000) % (pup ? CEL_PUP : CEL_CHEERS).length];
+  const nb = newBadges(id, s.badges); if (nb.length) MIL.push('badge');
+  const kicker = nowPrimus ? '♛ YOU\'RE THE ARCH PRIMUS ♛' : nowWeek ? '♛ PRIMUS OF THE WEEK ♛' : newRank ? '🎉 NEW RANK: ' + sc.rank.rank.name.toUpperCase() : MIL.includes('std') ? '✦ THE STANDARD IS YOURS ✦' : MIL.includes('comeback') ? '💪 COMEBACK WEEK' : MIL.includes('best') ? '🔥 YOUR BEST WEEK YET' : MIL.includes('long') ? '🏅 LONGEST OUTING YET' : nb.length ? '🏅 NEW BADGE: ' + nb[0].name.toUpperCase() : (pup ? CEL_PUP : CEL_CHEERS)[Math.floor(Date.now() / 1000) % (pup ? CEL_PUP : CEL_CHEERS).length];
   const name = M(id).name.split(' ')[0], after = [];
+  nb.forEach(b => after.push({ gold: true, text: '🏅 New badge: ' + b.name + ' · ' + BADGE_TIERS[b.tier].n + ' (' + b.v + ' ' + unitOf(b, b.v) + ')' }));
   if (nowPrimus) { const passed = s.lead.filter(x => x !== id); after.push({ gold: true, text: '♛ ' + Math.round(s.year).toLocaleString() + ' → ' + Math.round(sc.year).toLocaleString() + ' Laurels.' + (passed.length ? ' You just passed ' + passed.map(x => M(x).name).join(' & ') + ':' : '') + ' you\'re the Arch Primus!' }); }
   if (newRank) after.push({ gold: true, text: '🎉 You\'re now ' + sc.rank.rank.icon + ' ' + sc.rank.rank.name + (pup ? '!' : '. ' + (sc.rank.rank.motto || '')) });
   const left = wk.need - wk.active, part = diff.find(x => /^Showing up/.test(x.label) && x.date === AZ.today()), partMin = part && +((/(\d+) of/.exec(part.label) || [])[1]);
@@ -1671,12 +1718,12 @@ function celebrateLog(s, g, w, ids, undo) {
   if (!nowPrimus && !preseason()) { const gp = primusGap(id); if (gp.kind === 'behind') after.push({ text: gp.gap.toLocaleString() + ' Laurels to ♛ Arch Primus' }); else if (gp.kind === 'lead') after.push({ text: '♛ Still the Arch Primus, ' + gp.lead.toLocaleString() + ' ahead' }); }
   const others = Object.keys(g).filter(x => x !== id); if (others.length) after.push({ text: 'Also logged for ' + others.map(x => M(x).name + ' +' + Math.round(g[x])).join(' · ') });
   if (preseason() || practice()) after.push({ text: preseason() ? 'Scoring starts ' + fmtShort(SEASONS[0].start) + '.' : 'Practice points: everything resets ' + fmtShort(SEASONS[0].start) + '.' });
-  openCelebration({ id, big: MIL.length > 0, kicker, title: pup ? 'Way to go, ' + name + '!' : 'Great ' + actNoun(w) + ', ' + name + '!', badge: MIL.length ? null : h('span', null, ACT[w.act] ? ACT[w.act].icon : '🐺'),
+  openCelebration({ id, big: MIL.length > 0, kicker, title: pup ? 'Way to go, ' + name + '!' : 'Great ' + actNoun(w) + ', ' + name + '!', badge: nb.length ? badgeMedal(nb[0], nb[0].tier, 76) : MIL.length ? null : h('span', null, ACT[w.act] ? ACT[w.act].icon : '🐺'),
     what: actLabel(w) + ' · ' + w.min + (pup ? ' minutes' : ' min') + (others.length ? ' · with ' + others.map(x => M(x).name).join(' & ') : ''), rows: R_.rows, total: R_.total, totalLabel: 'This ' + actNoun(w),
     empty: 'Today\'s points are maxed out. Every minute still counts toward your week.', after, undo });
 }
 // Points that land after the fact (chain, best week, goals, quests, the race): one splash on the next open.
-const LATER_SKIP = /^(Active Day|Weekly Standard met|Showing up|Together with|Liked |Commented on |Cheered |♛ Primus)|weigh|trend/i;   // weigh-in points are earned (and shown) at the weigh-in
+const LATER_SKIP = /^(👟|Active Day|Weekly Standard met|Showing up|Together with|Liked |Commented on |Cheered |♛ Primus)|weigh|trend/i;   // weigh-in points are earned (and shown) at the weigh-in
 function laterSplash() {
   const id = me(); const tst = Store.get('celebrate_test', false); if (!id || ((PREVIEW || navigator.webdriver) && !tst) || document.querySelector('.modal-back')) return;
   const t = AZ.today(), ses = [currentSeason(), seasonFor(addDays(t, -7))].filter((x, i, a) => x && a.indexOf(x) === i), map = ledgerMap(id, ses);
@@ -2338,10 +2385,9 @@ function playerCard(sc, isPrimus, place, stand) {
       all('cheer').some(c => c.to === id && c.date === AZ.today()) ? h('span', { title: 'Cheered today' }, '🐺') : null,
       quiet >= 3 && quiet < 99 ? h('span', { class: 'card-quiet' }, '🌙 ' + quiet + 'd quiet') : null,
       isPrimus ? h('div', { class: 'card-arch', title: 'Most Laurels this year' }, '♛ ARCH PRIMUS') : null,
-      isWeekPrimus(id) ? h('div', { class: 'card-arch week', title: 'Most Laurels this week' }, '♛ PRIMUS') : null,
       h('div', { class: 'card-rank-pill', style: 'background:' + sc.rank.rank.color, title: sc.rank.rank.motto }, sc.rank.rank.icon + ' ' + sc.rank.rank.name))));
   cardEl.appendChild(h('button', { class: 'card-summary', type: 'button', 'aria-expanded': openCards[id] ? 'true' : 'false', onclick: () => { openCards[id] = !openCards[id]; cardEl.classList.toggle('card-open', !!openCards[id]); } },
-    h('div', { class: 'card-name-block' }, h('div', { class: 'card-name' }, (isPrimus ? '♛ ' : '') + m.name + (mine ? ' (you)' : '')),
+    h('div', { class: 'card-name-block' }, h('div', { class: 'card-name' }, (isPrimus ? '♛ ' : '') + m.name + (mine ? ' (you)' : ''), isWeekPrimus(id) ? h('span', { class: 'card-wbadge', title: 'Primus of the week: most Laurels this week', role: 'img', 'aria-label': ', Primus of the week' }, badgeMedal(BADGE.primus, 3, 28)) : null),
       h('div', { class: 'card-sub' }, (sc.cur.standard ? '✦ Standard met' : sc.cur.active + ' of ' + sc.cur.need + ' days this week' + (sc.cur.hol ? ' ' + sc.cur.hol.icon : '')))),
     h('div', { class: 'card-quick-stats' },
       h('div', { class: 'card-qstat' }, h('div', { class: 'card-qstat-val standing' + (stand.place === 1 && stand.pct > 0 ? ' first' : '') }, sc.year.toLocaleString()), h('div', { class: 'card-qstat-label' }, 'Laurels · ' + (stand.tied ? '=' : '') + ordinal(stand.place))),
@@ -2363,10 +2409,8 @@ function playerCard(sc, isPrimus, place, stand) {
       inner.appendChild(series && series.length > 1 ? h('div', { class: 'shared-prog' }, h('div', { class: 'lbl' }, h('span', null, '📉 PROGRESS SINCE ' + fmtShort(se.start).toUpperCase()), h('span', { style: 'color:#2e7d32' }, '▼ ' + series[series.length - 1].p.toFixed(1) + '% · goal ' + (m.goalPct || 10) + '%')),
         sparkPct(series), h('small', { class: 'hint' }, mine && !m.share ? '🔒 Only you see this. Sharing is off.' : 'Percent of starting weight on the trend line. Pounds stay private.'))
         : h('div', { class: 'shared-prog' }, h('div', { class: 'lbl' }, h('span', null, mine ? '⚖️ Weigh in to start your trend line' : '🔒 Keeps progress private'))));
-    } else {
-      const bs = pupBadges(id).filter(b => b.tier);
-      inner.appendChild(h('div', { class: 'mini-badges' }, bs.length ? bs.map(b => h('span', null, b.icon + ' ' + b.name + ' ' + '★'.repeat(b.tier))) : h('span', null, 'First badge coming soon')));
     }
+    inner.appendChild(badgeStrip(id));
     const ps = primusScores(sc.cur.key).find(x => x.id === id);
     // Expanded card: how far from the Primus, tap for what it would take (Chris, Nov 30, 2026)
     const pg = ps ? primusGap(id, sc.cur.key) : null, pgText = !pg ? '' : pg.kind === 'lead' ? '♛ The Arch Primus, ' + pg.lead.toLocaleString() + ' Laurels ahead' : pg.kind === 'tied' ? '♛ Sharing the Arch Primus: 1 Laurel takes it alone' : pg.kind === 'open' ? '♛ Arch Primus is open: any workout leads' : pg.gap.toLocaleString() + ' Laurels to ♛ Arch Primus';
@@ -2437,18 +2481,17 @@ function openLore(se, st) {
 }
 
 // The Primus: the live leader in Laurels for the year (Chris, Dec 4, 2026). Ties share it.
-function weekPrimusCard() {
-  const wk = weekKey(AZ.today()), ps = weekScores(wk), top = weekLeaders(wk), left = daysBetween(AZ.today(), addDays(wk, 6));
-  const c = card('THE PRIMUS', 'most Laurels this week · ' + (left ? left + (left === 1 ? ' day' : ' days') + ' left' : 'last day'));
-  if (top.length > 1) c.appendChild(h('p', { class: 'crew-note' }, '♛ Shared at the top: ' + nameList(top) + '. One more Laurel takes it alone.'));
-  ps.forEach((x, i) => { const pl = 1 + ps.filter(y => y.score > x.score).length, same = ps.filter(y => y.score === x.score).length > 1, lead = top.includes(x.id), gap = ps[0].score - x.score;
-    c.appendChild(h('button', { type: 'button', class: 'prow' + (lead ? ' gold-shimmer' : ''), 'aria-label': M(x.id).name + ': ' + x.score + ' Laurels this week. Tap to see where they came from', onclick: () => openMeritBreakdown(x.id, 'week') },
-      h('span', { class: 'pp' }, lead ? '♛' : (same ? '=' : '') + pl), h('span', { class: 'pn', style: 'color:' + houseColor(x.id) }, M(x.id).name),
-      h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(x.score / Math.max(1, ps[0].score) * 100) + '%;background:' + houseColor(x.id) })), h('span', { class: 'pv' }, lead || !ps[0].score ? x.score.toLocaleString() : '−' + gap.toLocaleString()))); });
-  const lw = addDays(wk, -7), LL = weekLeaders(lw);
-  if (LL.length) c.appendChild(h('p', { class: 'hint' }, '♛ Last week (' + fmtWeek(lw) + '): ' + nameList(LL) + ', ' + weekMerit(LL[0], lw).toLocaleString() + ' Laurels.'));
-  c.appendChild(h('p', { class: 'hint' }, 'The Primus is whoever earns the most Laurels this week, Monday to Sunday. Every kind of Laurel counts, and it starts fresh every Monday.'));
-  return c;
+// The weekly Primus is a notice at the top of This week, with its badge (Chris, Dec 7, 2026: "only weekly Primus will get a notice").
+function weekPrimusNotice() {
+  if (preseason()) return null;
+  const wk = weekKey(AZ.today()), top = weekLeaders(wk), left = daysBetween(AZ.today(), addDays(wk, 6)), id = me(), g = weekGap(id), lw = addDays(wk, -7), LL = weekLeaders(lw);
+  const head = !top.length ? 'This week\'s Primus is up for grabs' : top.length > 1 ? nameList(top) + ' share the Primus' : (top[0] === id ? 'You\'re' : M(top[0]).name + ' is') + ' this week\'s Primus';
+  const mine = g.kind === 'lead' ? 'You lead by ' + g.lead.toLocaleString() : g.kind === 'tied' ? 'One more Laurel takes it alone' : g.kind === 'behind' ? g.gap.toLocaleString() + ' Laurels to take it' : 'Your first Laurels take it';
+  const sub = (top.length ? weekScores(wk)[0].score.toLocaleString() + ' Laurels · ' : '') + mine + ' · ' + (left ? left + (left === 1 ? ' day' : ' days') + ' left' : 'last day');
+  return h('button', { class: 'wp-notice' + (top.includes(id) ? ' mine' : ''), type: 'button', 'aria-label': head + '. ' + sub + '. Tap for the Primus of the Week badge.', onclick: () => openBadge(top[0] || id, 'primus') },
+    badgeMedal(BADGE.primus, top.length ? 3 : 0, 46),
+    h('span', { class: 'wp-t' }, h('b', null, '♛ ' + head), h('small', null, sub), LL.length ? h('small', { class: 'wp-last' }, 'Last week: ' + nameList(LL) + ' · ' + weekMerit(LL[0], lw).toLocaleString()) : null),
+    h('span', { class: 'wp-go', 'aria-hidden': 'true' }, '›'));
 }
 function primusCard() {
   const ps = primusScores(), top = primusLeaders(), tied = top.length > 1;
@@ -2645,7 +2688,7 @@ async function refreshCoachWord(id, force) {
 // The banner, split (Chris, Nov 26, 2026): a slim season line, the coach's note on its own paper card (💬 opens every insight),
 // and three tiles that never move: days this week, Primus place, Merit to the next rank
 function coachBanner(se) {
-  const id = me(), c = coachOf(id), t = AZ.today(), sc = score(id), wk = sc.cur, ws = weekScores(), mineW = (ws.find(x => x.id === id) || { score: 0 }).score, pl = 1 + ws.filter(x => x.score > mineW).length, lead = weekLeaders();
+  const id = me(), c = coachOf(id), t = AZ.today(), sc = score(id), wk = sc.cur, pl = primusPlace(weekKey(t), id), lead = primusLeaders(weekKey(t));
   refreshCoachWord(id, false);
   const tile = (big, small, cls, go_, label) => h('button', { class: 'cb-tile' + (cls ? ' ' + cls : ''), type: 'button', 'aria-label': label, onclick: go_ }, h('b', null, big), h('small', null, small));
   // Same look as the Practice Week banner Chris liked: a title, one sentence, the days counter. Tap it for the coach's notes.
@@ -2655,7 +2698,7 @@ function coachBanner(se) {
       h('div', { class: 'left' }, daysBetween(t, se.end), h('small', null, 'days left'))),
     h('div', { class: 'cb-tiles' },
       tile(wk.standard ? '✦' : wk.active + '/' + wk.need, wk.standard ? 'Standard met' + (wk.hol ? ' 🎄' : '') : 'days this week' + (wk.hol ? ' 🎄' : ''), wk.standard ? 'go' : '', () => jumpTo('progress', '.my-week'), 'My week: open it on Progress'),
-      tile(lead.includes(id) ? '♛' : ordinal(pl), lead.includes(id) ? 'Primus this week' : 'for Primus this week', '', () => { weekTab = 'primus'; jumpTo('today', '.week-tabs'); }, 'Primus of the week: open the Primus tab'),
+      tile(lead.includes(id) ? '♛' : ordinal(pl), lead.includes(id) ? 'Arch Primus' : 'for Arch Primus', '', () => { weekTab = 'primus'; jumpTo('today', '.week-tabs'); }, 'Arch Primus: open the Primus tab'),
       goalTile(id, tile)));
 }
 function goalTile(id, tile) {
@@ -2730,7 +2773,7 @@ function weekTabs() {
   const tabs = (preseason() ? [] : [['primus', '♛ Primus']]).concat([['race', '🏁 Race'], ['ch', '⚔️ Challenges']]);
   const live = challengesFor(weekKey(AZ.today()), me()).some(x => x.status === 'on');
   const cur = tabs.some(x => x[0] === weekTab) ? weekTab : tabs[0][0];
-  const panels = { primus: () => h('div', null, weekPrimusCard(), primusCard()), race: () => raceCard(false), ch: () => challengeCard(true) };
+  const panels = { primus: () => h('div', null, weekPrimusNotice(), primusCard()), race: () => raceCard(false), ch: () => challengeCard(true) };
   const c = h('div', { class: 'zone week-tabs' }, h('div', { class: 'card-t' }, h('span', null, 'THIS WEEK')),
     h('div', { class: 'seg', role: 'tablist' }, tabs.map(([k, label]) => h('button', { class: 'seg-b' + (cur === k ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': cur === k ? 'true' : 'false', onclick: () => { weekTab = k; render(); } }, label + (k === 'ch' && live ? ' •' : '')))));
   tabs.forEach(([k]) => { const pnl = h('div', { class: 'tab-panel', role: 'tabpanel' }, panels[k]()); if (k !== cur) pnl.hidden = true; c.appendChild(pnl); });
@@ -3292,19 +3335,177 @@ function renderProgress(main) {
   mc.appendChild(h('div', { class: 'card-t', style: 'margin-top:12px' }, h('span', null, 'WHAT YOU DID'), h('span', { class: 'r' }, 'minutes by activity'))); mc.appendChild(activityMix(id, se)); main.appendChild(mc);
   const cc = card('ACTIVE DAYS', Object.keys(sc.days).filter(d => sc.days[d].active).length + ' this season'); cc.appendChild(activeCalendar(id, se)); main.appendChild(cc);
   main.appendChild(scorecards(id, se));
-  if (isPup(id)) { const bg = h('div', { class: 'badges4' });
-    pupBadges(id).forEach(b => bg.appendChild(h('div', { class: 'b4 t' + b.tier }, h('div', { class: 'ic' }, b.icon), h('b', null, b.name), h('div', { class: 'stars' }, '★'.repeat(b.tier) + '☆'.repeat(3 - b.tier)), h('small', null, b.v + (b.tiers[b.tier] ? '/' + b.tiers[b.tier] : '')))));
-    const bc = card('MY BADGES'); bc.appendChild(bg); main.appendChild(bc); }
+  main.appendChild(badgeCase(id));
   const led = card('RECENT MERIT');
   if (!sc.ledger.length) led.appendChild(h('p', { class: 'hint' }, preseason() ? 'Laurels start counting ' + fmtDow(SEASONS[0].start) + '.' : 'Log something to start earning Laurels.'));
   sc.ledger.slice(0, 12).forEach(e => led.appendChild(h('div', { class: 'ledger-row' }, h('span', { class: 'ld' }, fmtShort(e.date)), h('span', { class: 'll' }, e.label), h('span', { class: 'lp' }, '+' + e.pts))));
   main.appendChild(led);
 }
-function pupBadges(id) {
-  const ws = all('workout').filter(w => w.member === id), dd = new Set(SEASONS.flatMap(se => Object.keys(days(id, se)).filter(d => days(id, se)[d].active))).size;
-  return [{ icon: '🥋', name: 'Black Belt Bound', v: ws.filter(w => w.act === 'tkd').length, tiers: [4, 16, 32] }, { icon: '🐕', name: 'Best Friend', v: ws.filter(w => w.act === 'dogwalk').length, tiers: [5, 20, 50] },
-    { icon: '⚽', name: 'Out to Play', v: ws.filter(w => w.act === 'play' || w.act === 'park').length, tiers: [3, 10, 25] }, { icon: '🐾', name: 'Paw Prints', v: dd, tiers: [5, 25, 60] }]
-    .map(b => Object.assign(b, { tier: b.tiers.filter(t => b.v >= t).length }));
+// ───────────────────────── Badges (Chris, Dec 7, 2026: "a badge for the weekly [Primus] … other achievement badges … custom and nicely designed")
+// Each badge is a medal drawn in SVG: a laurel wreath, a metal rim (Bronze, Silver, Gold), a deep field and a cream emblem.
+// They're derived from the records every time, never stored, so they can't drift from the Laurels. They earn no Laurels.
+// Nothing here is about weight, food or bodies, so the Pups see every one.
+const BADGE_TIERS = [{ n: 'Locked', a: '#e9e2d4', b: '#b5ab96', e: '#867c68' }, { n: 'Bronze', a: '#f6cf9f', b: '#b06a2c', e: '#6b3a12' },
+  { n: 'Silver', a: '#ffffff', b: '#a7b1bc', e: '#5b6570' }, { n: 'Gold', a: '#fff3b4', b: '#d6a41f', e: '#7a5505' }];
+const BADGES = [
+  { key: 'primus', name: 'Primus of the Week', glyph: 'crown', field: '#7a1414', tiers: [1, 3, 10], unit: 'weeks won', one: 'week won', what: 'Earn the most Laurels in a week, Monday to Sunday. Every kind of Laurel counts, and it starts fresh every Monday.' },
+  { key: 'standard', name: 'Standard Bearer', glyph: 'flag', field: '#1d2c4a', tiers: [1, 5, 15], unit: 'Standards', one: 'Standard', what: 'Meet the weekly Standard.' },
+  { key: 'chain', name: 'Iron Chain', glyph: 'chain', field: '#3b404c', tiers: [2, 4, 8], unit: 'weeks in a row', one: 'week in a row', what: 'Meet the Standard week after week. Your best run counts.' },
+  { key: 'days', name: 'Paw Prints', glyph: 'paw', field: '#1f4d2e', tiers: [5, 25, 60], unit: 'Active Days', one: 'Active Day', what: 'Every Active Day leaves a print.' },
+  { key: 'steps', name: 'Ten Thousand', glyph: 'steps', field: '#5b3a1c', tiers: [5, 20, 50], unit: 'days of 10K steps', one: 'day of 10K steps', what: 'Walk 10,000 steps in a day. Enter them on the Goals tab.' },
+  { key: 'together', name: 'Pack Together', glyph: 'pack', field: '#46206e', tiers: [5, 20, 50], unit: 'workouts together', one: 'workout together', what: 'Work out with someone in the family.' },
+  { key: 'voice', name: 'Voice of the Pack', glyph: 'horn', field: '#14535a', tiers: [10, 50, 150], unit: 'cheers sent', one: 'cheer sent', what: 'Cheer, like and comment on the family\'s workouts.' },
+  { key: 'comeback', name: 'Rise Again', glyph: 'rise', field: '#6b2f12', tiers: [1, 3, 6], unit: 'comebacks', one: 'comeback', what: 'Miss the Standard, then meet it the very next week.' },
+  { key: 'long', name: 'Long Haul', glyph: 'glass', field: '#2a2f55', tiers: [1, 5, 15], unit: 'hour-long workouts', one: 'hour-long workout', what: 'Keep moving for 60 minutes or more in one go.' },
+  { key: 'dogs', name: 'Best Friend', glyph: 'bone', field: '#4a3524', tiers: [5, 20, 50], unit: 'dog walks', one: 'dog walk', what: 'Take the dogs out.' },
+  { key: 'tkd', name: 'Black Belt Bound', glyph: 'belt', field: '#26211d', tiers: [4, 16, 32], unit: 'classes', one: 'class', what: 'Show up for Taekwondo.', only: 'pup' },
+  { key: 'play', name: 'Out to Play', glyph: 'ball', field: '#24502f', tiers: [3, 10, 25], unit: 'play sessions', one: 'play session', what: 'Get out and play.', only: 'pup' },
+  { key: 'peloton', name: 'Saddle Up', glyph: 'wheel', field: '#5a1020', tiers: [10, 50, 150], unit: 'Peloton classes', one: 'Peloton class', what: 'Take a Peloton class.', only: 'proctor' },
+];
+const BADGE = Object.fromEntries(BADGES.map(b => [b.key, b]));
+// Weeks someone finished as Primus, from The Passage on. Weeks that paid an old +25 crown count by that award.
+function weeksWon(id) {
+  const crowned = all('award').filter(a => a.kind === 'primus'), out = new Set(crowned.filter(a => a.member === id).map(a => a.week || weekKey(a.date)));
+  for (let wk = weekKey(SEASONS[0].start); addDays(wk, 6) < AZ.today(); wk = addDays(wk, 7)) {
+    if (wk < SEASONS[0].start || crowned.some(a => a.week === wk)) continue;
+    if (weekLeaders(wk).includes(id)) out.add(wk); }
+  return out.size;
+}
+function badgeValues(id) {
+  return memo('badges:' + id, () => {
+    const t = AZ.today(), ses = SEASONS.filter(se => se.start <= t), wks = ses.flatMap(se => score(id, se).weeks), ws = all('workout').filter(w => w.member === id && w.date <= t);
+    let run = 0, best = 0; wks.forEach(w => { if (w.standard) { run++; best = Math.max(best, run); } else if (w.complete && !w.hol) run = 0; });   // a missed holiday week doesn't break the run
+    const gc = {}; all('workout').forEach(w => { if (w.group) (gc[w.group] = gc[w.group] || new Set()).add(w.member); });
+    const v = {
+      primus: weeksWon(id), standard: wks.filter(w => w.standard).length, chain: best,
+      days: ses.reduce((a, se) => a + Object.values(score(id, se).days).filter(d => d.active).length, 0),
+      steps: all('steps').filter(x => x.member === id && x.date <= t && x.steps >= RULES.steps.goal).length,
+      together: new Set(ws.filter(w => w.group && gc[w.group] && gc[w.group].size > 1).map(w => w.group)).size,
+      voice: all('cheer').concat(all('like'), all('comment')).filter(c => c.from === id && !c.reply && !(c.tos || [c.to]).includes(id)).length,
+      comeback: wks.filter(w => w.comeback && w.standard).length,
+      long: ws.filter(w => !(ACT[w.act] && ACT[w.act].mind) && w.min >= 60).length,
+      dogs: ws.filter(w => w.act === 'dogwalk').length, tkd: ws.filter(w => w.act === 'tkd').length, play: ws.filter(w => w.act === 'play' || w.act === 'park').length,
+      peloton: ws.filter(w => ACT[w.act] && ACT[w.act].group === 'Peloton').length };
+    return BADGES.map(b => { const val = v[b.key] || 0, tier = b.tiers.filter(x => val >= x).length; return Object.assign({}, b, { v: val, tier, next: b.tiers[tier] || null }); })
+      .filter(b => !b.only || b.v > 0 || (b.only === 'pup') === isPup(id));
+  });
+}
+function unitOf(b, n) { return n === 1 ? b.one || b.unit : b.unit; }
+function badgeTiers(id) { return Object.fromEntries(badgeValues(id).map(b => [b.key, b.tier])); }
+function newBadges(id, before) { return before ? badgeValues(id).filter(b => b.tier > (before[b.key] || 0)) : []; }
+const GLYPHS = {
+  crown: C => [s('path', { d: 'M21 38 L22.5 26.5 L27.5 31 L32 23.5 L36.5 31 L41.5 26.5 L43 38 Z', fill: C }), s('rect', { x: 21, y: 39.6, width: 22, height: 3, rx: 1, fill: C }),
+    [[22.5, 25.4], [32, 22.4], [41.5, 25.4]].map(([x, y]) => s('circle', { cx: x, cy: y, r: 1.8, fill: C }))],
+  flag: C => [s('line', { x1: 24, y1: 21.5, x2: 24, y2: 44, stroke: C, 'stroke-width': 2.2, 'stroke-linecap': 'round' }), s('circle', { cx: 24, cy: 20.6, r: 1.8, fill: C }),
+    s('path', { d: 'M25.5 22.5 L41.5 25 L36.5 29.5 L41.5 34 L25.5 32.5 Z', fill: C })],
+  chain: C => [s('rect', { x: 19.5, y: 27.5, width: 15, height: 9, rx: 4.5, fill: 'none', stroke: C, 'stroke-width': 2.6, transform: 'rotate(-24 27 32)' }),
+    s('rect', { x: 29.5, y: 27.5, width: 15, height: 9, rx: 4.5, fill: 'none', stroke: C, 'stroke-width': 2.6, transform: 'rotate(-24 37 32)' })],
+  paw: C => [s('ellipse', { cx: 32, cy: 36.5, rx: 6.2, ry: 5.2, fill: C }), [[24.6, 29.6], [28.8, 25], [35.2, 25], [39.4, 29.6]].map(([x, y]) => s('ellipse', { cx: x, cy: y, rx: 2.4, ry: 2.9, fill: C }))],
+  steps: C => [s('ellipse', { cx: 27, cy: 34.6, rx: 3.3, ry: 5.6, fill: C, transform: 'rotate(-10 27 34.6)' }), s('ellipse', { cx: 25.9, cy: 42.8, rx: 2.7, ry: 2.3, fill: C }),
+    s('ellipse', { cx: 37.5, cy: 24.6, rx: 3.3, ry: 5.6, fill: C, transform: 'rotate(10 37.5 24.6)' }), s('ellipse', { cx: 38.6, cy: 32.8, rx: 2.7, ry: 2.3, fill: C })],
+  pack: (C, F) => [s('circle', { cx: 23.5, cy: 28.5, r: 2.9, fill: C }), s('circle', { cx: 40.5, cy: 28.5, r: 2.9, fill: C }), s('path', { d: 'M18 41 a5.5 6.5 0 0 1 11 0 Z', fill: C }), s('path', { d: 'M35 41 a5.5 6.5 0 0 1 11 0 Z', fill: C }),
+    s('circle', { cx: 32, cy: 25.5, r: 3.4, fill: C, stroke: F, 'stroke-width': 1.4 }), s('path', { d: 'M25 42 a7 8 0 0 1 14 0 Z', fill: C, stroke: F, 'stroke-width': 1.4 })],
+  horn: C => [s('path', { d: 'M21.5 29 L33 23.5 L33 40.5 L21.5 35 Z', fill: C }), s('rect', { x: 18.5, y: 28.8, width: 3.5, height: 6.4, rx: 1, fill: C }),
+    s('path', { d: 'M24.5 35.5 L26.5 41.5 L29 40.6', fill: 'none', stroke: C, 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+    s('path', { d: 'M36.5 27.5 q3 4.5 0 9 M40 24.5 q5 7.5 0 15', fill: 'none', stroke: C, 'stroke-width': 2, 'stroke-linecap': 'round' })],
+  rise: C => [s('path', { d: 'M20 41.5 L27 34.5 L31 38 L39.5 28.5', fill: 'none', stroke: C, 'stroke-width': 2.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }), s('path', { d: 'M34.5 25 L43.5 23.5 L42 32.5 Z', fill: C })],
+  glass: C => [s('path', { d: 'M23.5 22 H40.5 M23.5 43 H40.5', stroke: C, 'stroke-width': 2.4, 'stroke-linecap': 'round' }),
+    s('path', { d: 'M25.8 22.5 C25.8 29 31 30.5 31 32.5 C31 34.5 25.8 36 25.8 42.5 H38.2 C38.2 36 33 34.5 33 32.5 C33 30.5 38.2 29 38.2 22.5 Z', fill: 'none', stroke: C, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }),
+    s('path', { d: 'M27.8 42.5 Q32 37.5 36.2 42.5 Z M28.5 25.5 H35.5 Q32 29.5 28.5 25.5 Z', fill: C })],
+  bone: C => [s('g', { transform: 'rotate(-35 32 32)', fill: C }, s('rect', { x: 22, y: 29.5, width: 20, height: 5, rx: 1.2 }), [[22, 28.8], [22, 35.2], [42, 28.8], [42, 35.2]].map(([x, y]) => s('circle', { cx: x, cy: y, r: 3 })))],
+  belt: (C, F) => [s('rect', { x: 17.5, y: 28.5, width: 29, height: 5.5, rx: 1, fill: C }), s('path', { d: 'M30 35 L25.5 45 L29.2 45.6 L32 37.2 Z M34 35 L38.5 45 L34.8 45.6 L32 37.2 Z', fill: C }),
+    s('rect', { x: 28.8, y: 26.4, width: 6.4, height: 9.6, rx: 1.6, fill: C, stroke: F, 'stroke-width': 1.3 })],
+  ball: C => { const p = [0, 1, 2, 3, 4].map(i => { const a = (-90 + i * 72) * Math.PI / 180; return [32 + 4.3 * Math.cos(a), 32.5 + 4.3 * Math.sin(a), 32 + 10 * Math.cos(a), 32.5 + 10 * Math.sin(a)]; });
+    return [s('circle', { cx: 32, cy: 32.5, r: 10, fill: 'none', stroke: C, 'stroke-width': 2 }), s('polygon', { points: p.map(x => x[0].toFixed(1) + ',' + x[1].toFixed(1)).join(' '), fill: C }),
+      p.map(x => s('line', { x1: x[0].toFixed(1), y1: x[1].toFixed(1), x2: x[2].toFixed(1), y2: x[3].toFixed(1), stroke: C, 'stroke-width': 1.6 }))]; },
+  wheel: C => [s('circle', { cx: 32, cy: 32.5, r: 10, fill: 'none', stroke: C, 'stroke-width': 2.4 }), s('circle', { cx: 32, cy: 32.5, r: 2.4, fill: C }),
+    [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return s('line', { x1: (32 + 2.4 * Math.cos(a)).toFixed(1), y1: (32.5 + 2.4 * Math.sin(a)).toFixed(1), x2: (32 + 9 * Math.cos(a)).toFixed(1), y2: (32.5 + 9 * Math.sin(a)).toFixed(1), stroke: C, 'stroke-width': 1.3 }); })],
+};
+let medalN = 0;
+function badgeMedal(b, tier, size) {
+  const T = BADGE_TIERS[tier || 0], lock = !tier, n = 'md' + (++medalN), F = lock ? '#8b8372' : b.field, C = '#f6ecd2';
+  const svg = s('svg', { viewBox: '0 0 64 64', width: size, height: size, class: 'medal ' + (lock ? 'locked' : 't' + tier), 'aria-hidden': 'true', focusable: 'false' },
+    s('defs', null, s('linearGradient', { id: n, x1: '0', y1: '0', x2: '.35', y2: '1' }, s('stop', { offset: '0', 'stop-color': T.a }), s('stop', { offset: '.5', 'stop-color': T.b }), s('stop', { offset: '1', 'stop-color': T.e }))));
+  // the wreath: two laurel sprigs curling up from a knot at the bottom
+  const wr = s('g', { fill: 'url(#' + n + ')', stroke: T.e, 'stroke-width': '.5' });
+  [1, -1].forEach(side => {
+    wr.appendChild(s('path', { d: (() => { const p = []; for (let k = 0; k <= 12; k++) { const th = (90 + side * (10 + k * 11)) * Math.PI / 180; p.push((k ? 'L' : 'M') + (32 + 27.9 * Math.cos(th)).toFixed(1) + ' ' + (33 + 27.9 * Math.sin(th)).toFixed(1)); } return p.join(' '); })(), fill: 'none', 'stroke-width': '1' }));
+    for (let i = 0; i < 7; i++) { const deg = 90 + side * (16 + i * 19), th = deg * Math.PI / 180, r = i % 2 ? 26.6 : 29.2, x = 32 + r * Math.cos(th), y = 33 + r * Math.sin(th);
+      wr.appendChild(s('ellipse', { cx: x.toFixed(1), cy: y.toFixed(1), rx: '4.6', ry: '1.9', transform: 'rotate(' + (deg + side * 90 + side * (i % 2 ? -24 : 24)).toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')' })); } });
+  svg.appendChild(wr);
+  svg.appendChild(s('circle', { cx: 32, cy: 60, r: 2.6, fill: T.b, stroke: T.e, 'stroke-width': '.7' }));
+  svg.appendChild(s('circle', { cx: 32, cy: 33, r: 21, fill: 'url(#' + n + ')', stroke: T.e, 'stroke-width': '1.2' }));
+  svg.appendChild(s('circle', { cx: 32, cy: 33, r: 17, fill: F, stroke: T.e, 'stroke-width': '.8' }));
+  svg.appendChild(s('circle', { cx: 32, cy: 33, r: 15.6, fill: 'none', stroke: T.a, 'stroke-width': '.6', opacity: '.55' }));
+  svg.appendChild(s('ellipse', { cx: 32, cy: 25, rx: 11, ry: 5.5, fill: '#fff', opacity: '.09' }));
+  svg.appendChild(s('g', { transform: 'translate(0 1)', opacity: lock ? '.7' : '1' }, GLYPHS[b.glyph](C, F)));
+  if (tier === 3) svg.appendChild(s('path', { d: 'M32 6.5 L33.7 10.3 L37.5 12 L33.7 13.7 L32 17.5 L30.3 13.7 L26.5 12 L30.3 10.3 Z', fill: T.a, stroke: T.e, 'stroke-width': '.7' }));
+  return svg;
+}
+function badgeProgress(b) { return b.next ? b.v.toLocaleString() + ' / ' + b.next.toLocaleString() : '✓ ' + b.v.toLocaleString(); }
+// Progress tab: the whole case, earned and still to earn
+function badgeCase(id) {
+  const list = badgeValues(id), got = list.filter(b => b.tier).length, c = card('🏅 BADGES', got + ' of ' + list.length + ' earned', 'badge-case'), g = h('div', { class: 'bdg-grid' });
+  list.slice().sort((a, b) => (b.tier > 0) - (a.tier > 0)).forEach(b => g.appendChild(h('button', { class: 'bdg' + (b.tier ? '' : ' off'), type: 'button', 'aria-label': b.name + ': ' + BADGE_TIERS[b.tier].n + ', ' + b.v + ' ' + unitOf(b, b.v), onclick: () => openBadge(id, b.key) },
+    badgeMedal(b, b.tier, 64), h('b', null, b.name), h('span', { class: 'bdg-stars', 'aria-hidden': 'true' }, '★'.repeat(b.tier) + '☆'.repeat(3 - b.tier)), h('small', null, badgeProgress(b)))));
+  c.appendChild(g);
+  c.appendChild(h('p', { class: 'hint' }, 'Bronze, Silver, then Gold. Badges are kept for good; tap one to see what it takes.'));
+  return c;
+}
+// Pack card: the badges that person has earned, best first
+function badgeStrip(id) {
+  const got = badgeValues(id).filter(b => b.tier).sort((a, b) => b.tier - a.tier), mine = id === me();
+  return h('div', { class: 'bdg-strip' }, h('div', { class: 'lbl' }, h('span', null, '🏅 BADGES · ' + got.length), mine ? h('button', { class: 'linklike', type: 'button', onclick: () => jumpTo('progress', '.badge-case') }, 'All badges ›') : null),
+    got.length ? h('div', { class: 'bdg-row' }, got.map(b => h('button', { class: 'bdg-mini', type: 'button', title: b.name + ' · ' + BADGE_TIERS[b.tier].n, 'aria-label': b.name + ', ' + BADGE_TIERS[b.tier].n, onclick: () => openBadge(id, b.key) }, badgeMedal(b, b.tier, 40))))
+      : h('small', { class: 'hint' }, mine ? 'Your first badge is close: meet the Standard or log 5 Active Days.' : 'No badges yet.'));
+}
+function openBadge(id, key) {
+  const b = badgeValues(id).find(x => x.key === key) || Object.assign({}, BADGE[key], { v: 0, tier: 0, next: BADGE[key].tiers[0] }), you = id === me(), body = h('div', { class: 'log-body bdg-sheet' });
+  body.appendChild(h('div', { class: 'bdg-hero' }, badgeMedal(b, b.tier, 132), h('b', null, b.tier ? BADGE_TIERS[b.tier].n : 'Not earned yet'), h('p', null, b.what)));
+  if (key === 'primus' && !preseason()) {
+    const wk = weekKey(AZ.today()), L = weekLeaders(wk), ws = weekScores(wk);
+    body.appendChild(h('p', { class: 'bdg-now' }, '♛ This week so far: ' + ws.map(x => (L.includes(x.id) ? '♛ ' : '') + M(x.id).name + ' ' + x.score.toLocaleString()).join(' · ')));
+  }
+  b.tiers.forEach((n, i) => body.appendChild(h('div', { class: 'bdg-tier' + (b.v >= n ? ' done' : '') }, badgeMedal(b, b.v >= n ? i + 1 : 0, 44),
+    h('span', null, h('b', null, BADGE_TIERS[i + 1].n), h('small', null, n.toLocaleString() + ' ' + unitOf(b, n))), h('span', { class: 'bdg-st' }, b.v >= n ? '✓' : (n - b.v).toLocaleString() + ' to go'))));
+  body.appendChild(h('p', { class: 'hint' }, (you ? 'You have ' : M(id).name + ' has ') + b.v.toLocaleString() + ' ' + unitOf(b, b.v) + ' so far.'));
+  openModal(b.name, body);
+}
+
+// ───────────────────────── 👟 Steps (Chris, Dec 7, 2026: "a walking input for making 10,000 steps … 10L with an extra point for each 1,000 over")
+// Typed in from the phone's own step count: a web app can't read Health Connect or Apple Health. One `steps` record per person per day, synced.
+function stepPts(n) { const S = RULES.steps; return n >= S.goal ? Math.min(S.cap, S.pts + Math.floor((n - S.goal) / 1000) * S.per1k) : 0; }
+function stepsOf(id, d) { const r = rec('steps_' + id + '_' + d); return r ? r.steps : null; }
+function stepsCard(id) {
+  const S = RULES.steps, t = AZ.today(), c = card('👟 STEPS', '10K = +' + S.pts + ' · +' + S.per1k + ' per 1,000 more', 'steps-card'), body = h('div');
+  let day = t;
+  function draw() {
+    clear(body);
+    const cur = stepsOf(id, day), days3 = [[t, 'Today'], [addDays(t, -1), 'Yesterday'], [addDays(t, -2), DOWS[dow(addDays(t, -2))]]];
+    body.appendChild(h('div', { class: 'seg steps-day', role: 'group', 'aria-label': 'Which day' }, days3.map(([d, l]) => h('button', { class: 'seg-b' + (d === day ? ' on' : ''), type: 'button', 'aria-pressed': d === day ? 'true' : 'false', onclick: () => { day = d; draw(); } }, l + (stepsOf(id, d) != null ? ' ✓' : '')))));
+    const inp = h('input', { class: 'txt steps-in', type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'e.g. 10,400', 'aria-label': 'Steps for ' + (day === t ? 'today' : fmtDow(day)) });
+    if (cur != null) inp.value = cur.toLocaleString();
+    const pv = h('small', { class: 'steps-pv' }), num = () => +String(inp.value).replace(/[^0-9]/g, '') || 0;
+    const upd = () => { const n = num(), p = stepPts(n); pv.textContent = !n ? 'Type the number from your phone\'s step counter.' : p ? '= +' + p + ' Laurels' + (p >= S.cap ? ' (the most for a day)' : '') : (S.goal - n).toLocaleString() + ' more steps for +' + S.pts; pv.classList.toggle('go', p > 0); };
+    inp.addEventListener('input', upd); upd();
+    const save = h('button', { class: 'btn-primary steps-save', type: 'button', onclick: () => {
+      const n = num(), key = 'steps_' + id + '_' + day, old = rec(key);
+      if (n > 99999) { toast('That looks too high. Check the number?'); return; }
+      if (!n && !old) { toast('Type your steps first'); return; }
+      const before = score(id).year;
+      if (n) put({ id: key, type: 'steps', member: id, date: day, steps: n }); else del(key);
+      const gain = Math.round(score(id).year - before); render();
+      toast(n ? '👟 ' + n.toLocaleString() + ' steps' + (gain ? ' · ' + (gain > 0 ? '+' : '−') + Math.abs(gain) + ' Laurels' : '') : 'Steps cleared', 'Undo', () => { if (old) put(Object.assign({}, old, { deleted: false })); else del(key); render(); });
+    } }, cur != null ? 'Update' : 'Save');
+    body.appendChild(h('div', { class: 'steps-row' }, inp, save)); body.appendChild(pv);
+    const wk = weekKey(t), strip = h('div', { class: 'steps-week' }); let wp = 0, wd = 0;
+    range(wk, addDays(wk, 6)).forEach(d => { const n = stepsOf(id, d), p = n ? stepPts(n) : 0; wp += p; if (p) wd++;
+      strip.appendChild(h('div', { class: 'sw-d' + (p ? ' hit' : '') + (d === t ? ' today' : '') + (d > t ? ' later' : '') }, h('small', null, DOWS[dow(d)].slice(0, 2)),
+        h('b', null, n == null ? '·' : n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'K' : String(n)), h('i', null, p ? '+' + p : ''))); });
+    body.appendChild(strip);
+    body.appendChild(h('p', { class: 'hint' }, (wd ? wd + ' day' + (wd === 1 ? '' : 's') + ' of 10K this week · +' + wp + ' Laurels. ' : '') + 'Steps are a bonus: they don\'t add minutes or Active Days, because a walk you log already earns those.'));
+  }
+  draw(); c.appendChild(body); return c;
 }
 
 // ───────────────────────── Goals
@@ -3319,7 +3520,7 @@ function goalRow(id, g, scope) {
     h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(st.pct * 100) + '%' })));
 }
 // The goal on the banner's third tile: the one you pinned, else your first unfinished monthly goal, else a season goal
-const GOAL_SHORT = { activeDays: 'Active Days', standards: 'Standards', minutes: 'minutes', tkd: 'Taekwondo', dogs: 'dog walks', outside: 'outside', peloton: 'Peloton', weight: '% trend' };
+const GOAL_SHORT = { activeDays: 'Active Days', standards: 'Standards', minutes: 'minutes', tkd: 'Taekwondo', dogs: 'dog walks', outside: 'outside', peloton: 'Peloton', weight: '% trend', steps: '10K days' };
 function bannerGoal(id) {
   const all_ = []; ['month', 'season'].forEach(scope => (goalsOf(id, scope) || []).forEach(g => { if (GOAL_TYPES[g.type] && !(isPup(id) && GOAL_TYPES[g.type].who === 'proctor')) all_.push({ scope, g, st: goalStatus(id, g, scope) }); }));
   if (!all_.length) return null; const pin = Local.get('banner_goal', null);
@@ -3355,6 +3556,7 @@ function renderGoals(main) {
   // Parents weigh in here, next to their goals, not on Today (Chris, Nov 30, 2026). Pounds stay on this phone.
   if (!isPup(id)) { const wc = card('⚖️ WEIGH-IN', 'private · this phone only'); wc.appendChild(weighRow());
     wc.appendChild(h('button', { class: 'linklike', type: 'button', onclick: () => jumpTo('progress', '.ascent') }, 'See your trend line ›')); main.appendChild(wc); }
+  main.appendChild(stepsCard(id));
   mergePassageGoals();
   const pm = passageMonth(day);
   (pm ? [['season', windowOf('season', day)]] : [['month', windowOf('month', day)], ['season', windowOf('season', day)]]).forEach(([scope, win]) => {
@@ -3563,6 +3765,8 @@ function openCodex() {
   sec('Seasons keep it fresh', 'Each quarter brings a new race toward a holiday, new season goals and lore to unlock; goals also reset every month. Seasons run whole weeks (Monday to Sunday), so no week is ever split. Your color at the end of each season goes in the Hall of Honors.');
   table(SEASONS.map(x => [x.name + (x.sub ? ' · ' + x.sub : ''), fmtShort(x.start) + ' – ' + fmtShort(x.end)]));
   sec('The Primus and the Arch Primus', 'The Primus is whoever earns the most Laurels this week (Monday to Sunday); it\'s a title, with no bonus Laurels. The Arch Primus is whoever has the most Laurels this year, live, every day. A tie at the top means they share it. Until ' + fmtShort('2026-12-04') + ' the weekly crown also paid +' + RULES.primus + '; those crowns stay in everyone\'s Laurels.');
+  sec('👟 Steps', (() => { const S = RULES.steps; return (S.goal).toLocaleString() + ' steps in a day earns +' + S.pts + ' Laurels, plus +' + S.per1k + ' for every 1,000 more, up to +' + S.cap + ' a day. Enter them on the Goals tab from your phone\'s step count. Steps are a bonus: they don\'t add minutes or Active Days, because a walk you log already earns those.'; })());
+  sec('🏅 Badges', 'Badges are earned and kept: Bronze, then Silver, then Gold. ' + BADGES.map(b => b.name + ' (' + b.tiers.join(' / ') + ' ' + b.unit + ')').join(', ') + '. See yours on Progress.');
   sec('The race', 'Every Active Day moves the pack one step; every activity done together adds one more. Hit a holiday checkpoint on time and everyone earns a bonus.');
   sec('Practice Week (' + fmtShort(PRACTICE.start) + '–' + fmtShort(PRACTICE.end).replace(/^\w+ /, '') + ')', 'Points counted for practice, then everything reset on ' + fmtShort(SEASONS[0].start) + ' when The Passage began.');
   const closeCx = openModal('📜 The Codex: how the Pack works', body);
@@ -3751,6 +3955,7 @@ function seedSample() {
     .forEach(([f, t, d, e, x], i) => { if (rec('member_' + f) && rec('member_' + t)) list.push({ id: 'c_s' + i, type: 'cheer', from: f, to: t, date: d, emoji: e, text: x, createdAt: Date.now() - i * 1000 }); });
   memberIds().forEach(id => ['season'].forEach(scope => list.push({ id: 'goals_' + id + '_' + scope + '_' + (scope === 'month' ? '2026-12' : 's0'), type: 'goals', member: id, scope, period: scope === 'month' ? '2026-12' : 's0',
     list: isPup(id) ? [{ type: 'activeDays', target: 16 }, { type: 'tkd', target: 9 }, { type: 'standards', target: 4 }] : [{ type: 'activeDays', target: 20 }, { type: 'peloton', target: 14 }, { type: 'weight', target: 2 }] })));   // December = The Passage: one set
+  memberIds().forEach(id => range('2026-12-01', addDays(PREVIEW_TODAY, -1)).forEach(d => { if (r() < .7) list.push({ id: 'steps_' + id + '_' + d, type: 'steps', member: id, date: d, steps: 5000 + Math.round(r() * 11000 / 10) * 10 }); }));   // 👟 sample steps
   const c0 = cfg(); list.push(Object.assign({}, c0, { prizes: { s0: 'Pancake breakfast + movie night 🥞🎬' } }));
   DB.records = {}; ensureFamily(); list.forEach(x => { x.updatedAt = Date.now(); DB.records[x.id] = x; });
   if (!isPup(me())) { const st = me() === 'kat' ? 158 : 214, rate = me() === 'kat' ? .07 : .21; const ws = [];
@@ -3880,7 +4085,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v1.9 · Dec 7, 2026';
+const APP_VERSION = 'v2.0 · Dec 7, 2026';
 boot();
 
 </script>
