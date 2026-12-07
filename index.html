@@ -572,6 +572,7 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .cx-bdg { display: flex; gap: 10px; align-items: center; } .cx-bdg b { display: block; font-size: 14px; } .cx-bdg small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 .steps-need p { margin: 0 0 8px; font-size: 14.5px; } .steps-need .steps-skip { margin-top: 8px; min-height: 44px; }
 .wp-list { margin-top: 4px; }
+.steps-card .steps-skip { width: 100%; margin-top: 8px; min-height: 44px; } .steps-card .steps-skip.on { opacity: .75; }
 </style>
 </head>
 <body>
@@ -3524,7 +3525,15 @@ function stepsPrompt() {
   const num = () => +String(inp.value).replace(/[^0-9]/g, '') || 0;
   return h('div', { class: 'steps-need' }, h('p', null, h('b', null, '👟 Steps ' + when + '?'), ' 10,000 earns +' + S.pts + ' Laurels, +' + S.per1k + ' per 1,000 more.'),
     h('div', { class: 'steps-row' }, inp, h('button', { class: 'btn-primary steps-save', type: 'button', onclick: () => saveSteps(id, day, num()) }, 'Save')),
-    h('button', { class: 'btn-ghost steps-skip', type: 'button', onclick: () => { const k = Local.get('steps_skip', {}) || {}; k[day] = 1; Object.keys(k).forEach(d => { if (d < addDays(t, -14)) delete k[d]; }); Local.set('steps_skip', k); render(); toast('👟 Skipped ' + when + '. You can still add steps on the Goals tab.'); } }, 'Under 10K ' + when + ' · skip'));
+    h('button', { class: 'btn-ghost steps-skip', type: 'button', onclick: () => skipSteps(day, true) }, 'Under 10K ' + when + ' · skip'));
+}
+// "Under 10K, skip" (this phone only, kept 14 days): the Needs-you reminder stops asking for that day. Also on the Goals card, any time of day.
+function stepsSkipped(day) { return !!(Local.get('steps_skip', {}) || {})[day]; }
+function skipSteps(day, on) {
+  const t = AZ.today(), k = Local.get('steps_skip', {}) || {}, when = day === t ? 'today' : day === addDays(t, -1) ? 'yesterday' : fmtDow(day);
+  if (on) k[day] = 1; else delete k[day];
+  Object.keys(k).forEach(d => { if (d < addDays(t, -14)) delete k[d]; }); Local.set('steps_skip', k); render();
+  toast(on ? '👟 Skipped ' + when + ': no reminder for it. You can still add steps here.' : '👟 Reminder back on for ' + when + '.');
 }
 function stepsCard(id) {
   const S = RULES.steps, t = AZ.today(), c = card('👟 STEPS', '10K = +' + S.pts + ' · +' + S.per1k + ' per 1,000 more', 'steps-card'), body = h('div');
@@ -3540,10 +3549,12 @@ function stepsCard(id) {
     inp.addEventListener('input', upd); upd();
     const save = h('button', { class: 'btn-primary steps-save', type: 'button', onclick: () => saveSteps(id, day, num()) }, cur != null ? 'Update' : 'Save');
     body.appendChild(h('div', { class: 'steps-row' }, inp, save)); body.appendChild(pv);
+    if (cur == null) { const sk = stepsSkipped(day), wd_ = day === t ? 'today' : day === addDays(t, -1) ? 'yesterday' : fmtDow(day);
+      body.appendChild(h('button', { class: 'btn-ghost steps-skip' + (sk ? ' on' : ''), type: 'button', 'aria-pressed': sk ? 'true' : 'false', onclick: () => skipSteps(day, !sk) }, sk ? '✓ Skipped ' + wd_ + ' (under 10K) · undo' : 'Under 10K ' + wd_ + ' · skip')); }
     const wk = weekKey(t), strip = h('div', { class: 'steps-week' }); let wp = 0, wd = 0;
     range(wk, addDays(wk, 6)).forEach(d => { const n = stepsOf(id, d), p = n ? stepPts(n) : 0; wp += p; if (p) wd++;
       strip.appendChild(h('div', { class: 'sw-d' + (p ? ' hit' : '') + (d === t ? ' today' : '') + (d > t ? ' later' : '') }, h('small', null, DOWS[dow(d)].slice(0, 2)),
-        h('b', null, n == null ? '·' : n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'K' : String(n)), h('i', null, p ? '+' + p : ''))); });
+        h('b', null, n == null ? (stepsSkipped(d) ? '–' : '·') : n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'K' : String(n)), h('i', null, p ? '+' + p : ''))); });
     body.appendChild(strip);
     body.appendChild(h('p', { class: 'hint' }, (wd ? wd + ' day' + (wd === 1 ? '' : 's') + ' of 10K this week · +' + wp + ' Laurels. ' : '') + 'Steps are a bonus: they don\'t add minutes or Active Days, because a walk you log already earns those.'));
   }
@@ -4129,7 +4140,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.1 · Dec 7, 2026';
+const APP_VERSION = 'v2.2 · Dec 7, 2026';
 boot();
 
 </script>
