@@ -570,6 +570,7 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .post-medal { border: 0; background: none; padding: 0; width: 52px; height: 52px; min-height: 44px; flex: none; cursor: pointer; }
 .cx-badges { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
 .cx-bdg { display: flex; gap: 10px; align-items: center; } .cx-bdg b { display: block; font-size: 14px; } .cx-bdg small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.steps-need p { margin: 0 0 8px; font-size: 14.5px; } .steps-need .steps-skip { margin-top: 8px; min-height: 44px; }
 </style>
 </head>
 <body>
@@ -2756,7 +2757,7 @@ function renderToday(main) {
   main.appendChild(lc);
   syncQuestAwards();
   // Zone 3: everything that wants an answer, in one card. Time-sensitive first; one-time setup (Color, coach) last.
-  const needs = [newCheersCard(), newForYou(), tkdPrompt(), ...stripePrompt(), ...classPrompts(), ...challengeInvites(), ideaPrompt(), questCard(), recapCard(), colorPrompt(), coachPrompt(), goalNudge()].filter(Boolean);
+  const needs = [newCheersCard(), newForYou(), tkdPrompt(), ...stripePrompt(), ...classPrompts(), stepsPrompt(), ...challengeInvites(), ideaPrompt(), questCard(), recapCard(), colorPrompt(), coachPrompt(), goalNudge()].filter(Boolean);
   if (needs.length) main.appendChild(needsCard(needs));
   // Zone 4: this week in one tabbed card
   main.appendChild(weekTabs());
@@ -3488,6 +3489,29 @@ function openBadge(id, key) {
 // Typed in from the phone's own step count: a web app can't read Health Connect or Apple Health. One `steps` record per person per day, synced.
 function stepPts(n) { const S = RULES.steps; return n >= S.goal ? Math.min(S.cap, S.pts + Math.floor((n - S.goal) / 1000) * S.per1k) : 0; }
 function stepsOf(id, d) { const r = rec('steps_' + id + '_' + d); return r ? r.steps : null; }
+function saveSteps(id, day, n) {
+  const key = 'steps_' + id + '_' + day, old = rec(key);
+  if (n > 99999) { toast('That looks too high. Check the number?'); return false; }
+  if (!n && !old) { toast('Type your steps first'); return false; }
+  const before = score(id).year;
+  if (n) put({ id: key, type: 'steps', member: id, date: day, steps: n }); else del(key);
+  const gain = Math.round(score(id).year - before); render();
+  toast(n ? '👟 ' + n.toLocaleString() + ' steps' + (gain ? ' · ' + (gain > 0 ? '+' : '−') + Math.abs(gain) + ' Laurels' : '') : 'Steps cleared', 'Undo', () => { if (old) put(Object.assign({}, old, { deleted: false })); else del(key); render(); });
+  return true;
+}
+// 🔔 Needs you asks for steps (Chris, Dec 7, 2026: "need you for entering steps, but also an option to ignore if … there aren't going to be
+// more than 10,000"): parents, from 5pm for today and until noon for yesterday, unless entered or waved off ("Under 10K", this phone only).
+function stepsPrompt() {
+  const id = me(); if (!id || isPup(id) || preseason()) return null;
+  const t = AZ.today(), hr = AZ.hour(), day = hr >= 17 ? t : hr < 12 ? addDays(t, -1) : null; if (!day) return null;
+  const skip = Local.get('steps_skip', {}) || {}; if (stepsOf(id, day) != null || skip[day]) return null;
+  const S = RULES.steps, when = day === t ? 'today' : 'yesterday';
+  const inp = h('input', { class: 'txt steps-in', type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'e.g. 10,400', 'aria-label': 'Steps ' + when });
+  const num = () => +String(inp.value).replace(/[^0-9]/g, '') || 0;
+  return h('div', { class: 'steps-need' }, h('p', null, h('b', null, '👟 Steps ' + when + '?'), ' 10,000 earns +' + S.pts + ' Laurels, +' + S.per1k + ' per 1,000 more.'),
+    h('div', { class: 'steps-row' }, inp, h('button', { class: 'btn-primary steps-save', type: 'button', onclick: () => saveSteps(id, day, num()) }, 'Save')),
+    h('button', { class: 'btn-ghost steps-skip', type: 'button', onclick: () => { const k = Local.get('steps_skip', {}) || {}; k[day] = 1; Object.keys(k).forEach(d => { if (d < addDays(t, -14)) delete k[d]; }); Local.set('steps_skip', k); render(); toast('👟 Skipped ' + when + '. You can still add steps on the Goals tab.'); } }, 'Under 10K ' + when + ' · skip'));
+}
 function stepsCard(id) {
   const S = RULES.steps, t = AZ.today(), c = card('👟 STEPS', '10K = +' + S.pts + ' · +' + S.per1k + ' per 1,000 more', 'steps-card'), body = h('div');
   let day = t;
@@ -3500,15 +3524,7 @@ function stepsCard(id) {
     const pv = h('small', { class: 'steps-pv' }), num = () => +String(inp.value).replace(/[^0-9]/g, '') || 0;
     const upd = () => { const n = num(), p = stepPts(n); pv.textContent = !n ? 'Type the number from your phone\'s step counter.' : p ? '= +' + p + ' Laurels' + (p >= S.cap ? ' (the most for a day)' : '') : (S.goal - n).toLocaleString() + ' more steps for +' + S.pts; pv.classList.toggle('go', p > 0); };
     inp.addEventListener('input', upd); upd();
-    const save = h('button', { class: 'btn-primary steps-save', type: 'button', onclick: () => {
-      const n = num(), key = 'steps_' + id + '_' + day, old = rec(key);
-      if (n > 99999) { toast('That looks too high. Check the number?'); return; }
-      if (!n && !old) { toast('Type your steps first'); return; }
-      const before = score(id).year;
-      if (n) put({ id: key, type: 'steps', member: id, date: day, steps: n }); else del(key);
-      const gain = Math.round(score(id).year - before); render();
-      toast(n ? '👟 ' + n.toLocaleString() + ' steps' + (gain ? ' · ' + (gain > 0 ? '+' : '−') + Math.abs(gain) + ' Laurels' : '') : 'Steps cleared', 'Undo', () => { if (old) put(Object.assign({}, old, { deleted: false })); else del(key); render(); });
-    } }, cur != null ? 'Update' : 'Save');
+    const save = h('button', { class: 'btn-primary steps-save', type: 'button', onclick: () => saveSteps(id, day, num()) }, cur != null ? 'Update' : 'Save');
     body.appendChild(h('div', { class: 'steps-row' }, inp, save)); body.appendChild(pv);
     const wk = weekKey(t), strip = h('div', { class: 'steps-week' }); let wp = 0, wd = 0;
     range(wk, addDays(wk, 6)).forEach(d => { const n = stepsOf(id, d), p = n ? stepPts(n) : 0; wp += p; if (p) wd++;
