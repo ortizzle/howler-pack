@@ -70,7 +70,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .card-house-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--house-color); opacity: .75; }
 .card-house-label { font-family: var(--fh); font-size: 11px; font-weight: 700; letter-spacing: .16em; color: var(--house-color); }
 .card-rank-pill { font-family: var(--fh); font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 1px 8px; border-radius: 3px; color: #fff; }
-.card-arch { font-family: var(--fh); font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 1px 8px; border-radius: 3px; background: linear-gradient(to right, #c9a227, #e8b830); color: #fff; box-shadow: 0 1px 4px rgba(200,144,10,.4); }
+.card-arch.week { background: linear-gradient(to right, #7a1010, #b31c1e); box-shadow: 0 1px 4px rgba(122,16,16,.35); } .card-arch { font-family: var(--fh); font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 1px 8px; border-radius: 3px; background: linear-gradient(to right, #c9a227, #e8b830); color: #fff; box-shadow: 0 1px 4px rgba(200,144,10,.4); }
 .card-quiet { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: rgba(110,95,70,.12); color: var(--muted); }
 .card-summary { display: flex; align-items: center; gap: 10px; padding: 6px 14px 12px; min-height: 56px; width: 100%; text-align: left; }
 .ghost.pg-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; } .pg-main { font-family: var(--fh); font-size: 19px; font-weight: 700; margin: 2px 0 4px; } .plan-add { width: auto; padding: 0 14px; min-height: 44px; } .plan-row { display: grid; grid-template-columns: 30px 1fr auto 44px; align-items: center; cursor: default; } .plan-total { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 10px 0 6px; text-align: center; } .plan-total b { display: block; font-family: var(--fh); font-size: 30px; color: var(--accent); } .plan-total small { color: var(--muted); } .plan-notes { margin: 6px 0 0 18px; font-size: 14px; line-height: 1.5; }
@@ -1148,6 +1148,17 @@ function primusLeaders() { if (preseason()) return []; const sc = primusScores()
 function primusOf() { const L = primusLeaders(); return L.length === 1 ? L[0] : null; }
 function isPrimus(id) { return primusLeaders().includes(id); }
 function primusPlace(wk, id) { const sc = primusScores(), mine = sc.find(x => x.id === id); return mine ? 1 + sc.filter(x => x.score > mine.score).length : 0; }
+// Two titles (Chris, Dec 7, 2026): the ARCH PRIMUS is the year's Laurels leader (everything above), and the PRIMUS is
+// this week's: the most Laurels Mon–Sun, any kind of Laurel, ties share it. Just the title, no bonus Laurels, so the
+// week stays winnable for the kids and Kat. Past weeks are derived from the ledger, never stored.
+function weekScores(wk) { wk = wk || weekKey(AZ.today()); return memo('wprimus' + wk, () => memberIds().map(id => ({ id, score: weekMerit(id, wk) })).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))); }
+function weekLeaders(wk) { if (preseason()) return []; wk = wk || weekKey(AZ.today()); if (wk < SEASONS[0].start) return []; const sc = weekScores(wk); if (!sc.length || sc[0].score <= 0) return []; return sc.filter(x => x.score === sc[0].score).map(x => x.id); }
+function isWeekPrimus(id, wk) { return weekLeaders(wk).includes(id); }
+function weekGap(id, wk) { const ps = weekScores(wk), top = ps.length ? ps[0].score : 0, mine = (ps.find(x => x.id === id) || { score: 0 }).score, leaders = ps.filter(x => x.score === top);
+  if (top <= 0) return { kind: 'open', gap: 1, top, mine };
+  if (mine === top) return leaders.length > 1 ? { kind: 'tied', gap: 1, top, mine, with: leaders.filter(x => x.id !== id).map(x => x.id) } : { kind: 'lead', lead: top - (ps[1] ? ps[1].score : 0), top, mine };
+  return { kind: 'behind', gap: top - mine + 1, top, mine, leader: leaders.map(x => x.id) }; }
+function nameList(ids) { const n = ids.map(x => M(x).name); return n.length > 1 ? n.slice(0, -1).join(', ') + ' & ' + n[n.length - 1] : n[0] || ''; }
 function primusCount(id) { return all('award').filter(a => a.member === id && a.kind === 'primus' && a.date >= SEASONS[0].start).length; }   // practice crowns don't count
 
 // ───────────────────────── Goals: monthly + season. December goals are practice for 2027.
@@ -1431,6 +1442,8 @@ function chronoPosts(days) {
       else if (/^Longest outing yet/.test(e.label)) { k = 'long'; ic = '🏅'; txt = 'did their longest outing yet: ' + e.label.split('· ')[1]; }
       if (k) posts.push({ id: 'ms_' + k + '_' + id + '_' + e.date, kind: 'ms', member: id, date: e.date, icon: ic, text: txt, at: 0 }); }));
     all('milestone').filter(x => x.member === id && x.date >= from && MILESTONE_KINDS[x.kind]).forEach(x => posts.push({ id: 'ms_mile_' + id + '_' + x.id, kind: 'ms', member: id, date: x.date, icon: MILESTONE_KINDS[x.kind].icon, text: 'earned a ' + MILESTONE_KINDS[x.kind].label.toLowerCase() + (x.label ? ': ' + x.label : ''), at: x.createdAt || 0 }));
+    for (let wk = weekKey(from) < SEASONS[0].start ? SEASONS[0].start : weekKey(from); addDays(wk, 6) < AZ.today(); wk = addDays(wk, 7)) { if (all('award').some(a => a.kind === 'primus' && a.week === wk)) continue;
+      const L = weekLeaders(wk); if (L.includes(id)) posts.push({ id: 'ms_wprimus_' + id + '_' + wk, kind: 'ms', member: id, date: addDays(wk, 6), icon: '♛', text: 'was the Primus for the week of ' + fmtShort(wk) + ' with ' + weekMerit(id, wk).toLocaleString() + ' Laurels' + (L.length > 1 ? ' (shared with ' + nameList(L.filter(x => x !== id)) + ')' : ''), at: 0 }); }
     all('award').filter(a => a.kind === 'primus' && a.member === id && a.date >= from).forEach(a => posts.push({ id: 'ms_primus_' + id + '_' + a.week, kind: 'ms', member: id, date: a.date, icon: '♛', text: 'won the weekly Primus crown for the week of ' + fmtShort(a.week) + (/shared/.test(a.label) ? ' (shared)' : ''), at: 0 }));
     // rank-ups, from the running total
     let run = 0; const led = meritLedger(id, SEASONS[0].start, today).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -1581,7 +1594,7 @@ function gainText(g) { return (Object.keys(g).length > 1 ? 'Logged for ' + Objec
 // taking the Primus, best/longest/comeback) get a gold kicker and extra confetti. Points that land later (chain,
 // best week, goals, quests, the race) get their own splash the next time you open the app (`laterSplash`).
 function ledgerMap(id, ses) { const m = {}; ses.forEach(se => { if (se) score(id, se).ledger.forEach(e => { const k = e.date + '|' + e.cat + '|' + e.label; m[k] = (m[k] || 0) + e.pts; }); }); return m; }
-function celebSnap(id) { const sc = score(id); return { id, se: sc.se, map: ledgerMap(id, [sc.se]), year: sc.year, rank: sc.rank.i, primus: isPrimus(id), lead: primusLeaders() }; }
+function celebSnap(id) { const sc = score(id); return { id, se: sc.se, map: ledgerMap(id, [sc.se]), year: sc.year, rank: sc.rank.i, primus: isPrimus(id), lead: primusLeaders(), wprimus: isWeekPrimus(id), wlead: weekLeaders() }; }
 function ledgerDiff(id, before, ses) { const now = ledgerMap(id, ses), out = [];
   new Set(Object.keys(now).concat(Object.keys(before))).forEach(k => { const d = (now[k] || 0) - (before[k] || 0); if (Math.abs(d) > 1e-6) { const [date, cat, ...rest] = k.split('|'); out.push({ key: k, date, cat, label: rest.join('|'), raw: d }); } });
   return out; }
@@ -1645,15 +1658,17 @@ function celebrateLog(s, g, w, ids, undo) {
   if (!s || !(id in g)) { toast((ACT[w.act] ? ACT[w.act].icon + ' ' : '') + gainText(g), 'Undo', undo); return; }
   const diff = ledgerDiff(id, s.map, [s.se]), R_ = celebRows(id, diff, w), pup = isPup(id), sc = score(id), wk = sc.cur;
   markCelebrated(diff.map(x => x.key));
-  const newRank = sc.rank.i > s.rank, nowPrimus = isPrimus(id) && !s.primus, MIL = R_.MIL.concat(newRank ? ['rank'] : [], nowPrimus ? ['primus'] : []);
-  const kicker = nowPrimus ? '♛ YOU\'RE THE PRIMUS ♛' : newRank ? '🎉 NEW RANK: ' + sc.rank.rank.name.toUpperCase() : MIL.includes('std') ? '✦ THE STANDARD IS YOURS ✦' : MIL.includes('comeback') ? '💪 COMEBACK WEEK' : MIL.includes('best') ? '🔥 YOUR BEST WEEK YET' : MIL.includes('long') ? '🏅 LONGEST OUTING YET' : (pup ? CEL_PUP : CEL_CHEERS)[Math.floor(Date.now() / 1000) % (pup ? CEL_PUP : CEL_CHEERS).length];
+  const newRank = sc.rank.i > s.rank, nowPrimus = isPrimus(id) && !s.primus, nowWeek = isWeekPrimus(id) && !s.wprimus, MIL = R_.MIL.concat(newRank ? ['rank'] : [], nowPrimus ? ['primus'] : [], nowWeek ? ['wprimus'] : []);
+  const kicker = nowPrimus ? '♛ YOU\'RE THE ARCH PRIMUS ♛' : nowWeek ? '♛ PRIMUS OF THE WEEK ♛' : newRank ? '🎉 NEW RANK: ' + sc.rank.rank.name.toUpperCase() : MIL.includes('std') ? '✦ THE STANDARD IS YOURS ✦' : MIL.includes('comeback') ? '💪 COMEBACK WEEK' : MIL.includes('best') ? '🔥 YOUR BEST WEEK YET' : MIL.includes('long') ? '🏅 LONGEST OUTING YET' : (pup ? CEL_PUP : CEL_CHEERS)[Math.floor(Date.now() / 1000) % (pup ? CEL_PUP : CEL_CHEERS).length];
   const name = M(id).name.split(' ')[0], after = [];
-  if (nowPrimus) { const passed = s.lead.filter(x => x !== id); after.push({ gold: true, text: '♛ ' + Math.round(s.year).toLocaleString() + ' → ' + Math.round(sc.year).toLocaleString() + ' Laurels.' + (passed.length ? ' You just passed ' + passed.map(x => M(x).name).join(' & ') + ':' : '') + ' you\'re the Primus!' }); }
+  if (nowPrimus) { const passed = s.lead.filter(x => x !== id); after.push({ gold: true, text: '♛ ' + Math.round(s.year).toLocaleString() + ' → ' + Math.round(sc.year).toLocaleString() + ' Laurels.' + (passed.length ? ' You just passed ' + passed.map(x => M(x).name).join(' & ') + ':' : '') + ' you\'re the Arch Primus!' }); }
   if (newRank) after.push({ gold: true, text: '🎉 You\'re now ' + sc.rank.rank.icon + ' ' + sc.rank.rank.name + (pup ? '!' : '. ' + (sc.rank.rank.motto || '')) });
   const left = wk.need - wk.active, part = diff.find(x => /^Showing up/.test(x.label) && x.date === AZ.today()), partMin = part && +((/(\d+) of/.exec(part.label) || [])[1]);
   if (!wk.standard) after.push({ text: wk.active + ' of ' + wk.need + ' Active Days this week · ' + left + ' to go' + (left === 1 ? '. One more for +' + R(id).standard + ' ✦' : '') + (partMin && partMin < R(id).activeMin && w.date === AZ.today() ? '. ' + (R(id).activeMin - partMin) + ' more minutes today makes it an Active Day' : '') });
   else if (!MIL.includes('std')) after.push({ text: '✦ Standard met this week. Everything else is bonus!' });
-  if (!nowPrimus && !preseason()) { const gp = primusGap(id); if (gp.kind === 'behind') after.push({ text: gp.gap.toLocaleString() + ' Laurels to ♛ Primus' }); else if (gp.kind === 'lead') after.push({ text: '♛ Still the Primus, ' + gp.lead.toLocaleString() + ' ahead' }); }
+  if (nowWeek) { const passed = s.wlead.filter(x => x !== id); after.push({ gold: true, text: '♛ ' + weekMerit(id, weekKey(AZ.today())).toLocaleString() + ' Laurels this week.' + (passed.length ? ' You just passed ' + nameList(passed) + ':' : '') + ' you\'re the Primus of the week!' }); }
+  else if (!preseason()) { const wg = weekGap(id); if (wg.kind === 'behind') after.push({ text: wg.gap.toLocaleString() + ' Laurels to ♛ Primus of the week' }); else if (wg.kind === 'lead') after.push({ text: '♛ Still Primus of the week, ' + wg.lead.toLocaleString() + ' ahead' }); }
+  if (!nowPrimus && !preseason()) { const gp = primusGap(id); if (gp.kind === 'behind') after.push({ text: gp.gap.toLocaleString() + ' Laurels to ♛ Arch Primus' }); else if (gp.kind === 'lead') after.push({ text: '♛ Still the Arch Primus, ' + gp.lead.toLocaleString() + ' ahead' }); }
   const others = Object.keys(g).filter(x => x !== id); if (others.length) after.push({ text: 'Also logged for ' + others.map(x => M(x).name + ' +' + Math.round(g[x])).join(' · ') });
   if (preseason() || practice()) after.push({ text: preseason() ? 'Scoring starts ' + fmtShort(SEASONS[0].start) + '.' : 'Practice points: everything resets ' + fmtShort(SEASONS[0].start) + '.' });
   openCelebration({ id, big: MIL.length > 0, kicker, title: pup ? 'Way to go, ' + name + '!' : 'Great ' + actNoun(w) + ', ' + name + '!', badge: MIL.length ? null : h('span', null, ACT[w.act] ? ACT[w.act].icon : '🐺'),
@@ -1745,7 +1760,7 @@ function previewBreakdown(id, rec) {
   const s = celebSnap(id), full = Object.assign({ id: '__calc', type: 'workout', member: id, date: AZ.today(), felt: 'normal', by: id, createdAt: Date.now() }, rec); let out;
   try { DB.records.__calc = full; _ver++;
     const R_ = celebRows(id, ledgerDiff(id, s.map, [s.se]), full), sc = score(id), d = days(id, sc.se)[AZ.today()] || { min: 0, active: false };
-    out = Object.assign(R_, { rank: sc.rank.i > s.rank ? sc.rank.rank : null, primus: isPrimus(id) && !s.primus, gap: primusGap(id), active: d.active, min: d.min, wk: sc.cur });
+    out = Object.assign(R_, { rank: sc.rank.i > s.rank ? sc.rank.rank : null, primus: isPrimus(id) && !s.primus, gap: primusGap(id), wprimus: isWeekPrimus(id) && !s.wprimus, wgap: weekGap(id), active: d.active, min: d.min, wk: sc.cur });
   } finally { delete DB.records.__calc; _ver++; }
   return out;
 }
@@ -1764,7 +1779,7 @@ function openCalc() {
     body.appendChild(list);
     if (plan.length) {
       const was = now.active, mins_ = res.min;
-      body.appendChild(h('div', { class: 'plan-total' }, h('div', null, h('b', null, '+' + res.total), h('small', null, 'Laurels today')), (() => { const g = primusGap(id), t = g.kind === 'lead' ? ['♛', 'stays Primus'] : g.kind === 'tied' || g.kind === 'open' ? ['♛', 'takes the Primus'] : res.total >= g.gap ? ['♛', 'takes the Primus'] : [(g.gap - res.total).toLocaleString(), 'Laurels to ♛ after']; return h('div', null, h('b', null, t[0]), h('small', null, t[1])); })(),
+      body.appendChild(h('div', { class: 'plan-total' }, h('div', null, h('b', null, '+' + res.total), h('small', null, 'Laurels today')), (() => { const g = weekGap(id), t = g.kind === 'lead' ? ['♛', 'stays Primus of the week'] : g.kind === 'tied' || g.kind === 'open' ? ['♛', 'takes Primus of the week'] : res.total >= g.gap ? ['♛', 'takes Primus of the week'] : [(g.gap - res.total).toLocaleString(), 'Laurels to ♛ week after']; return h('div', null, h('b', null, t[0]), h('small', null, t[1])); })(),
         WT ? (() => { const k = plan.reduce((a, it) => a + calcKcal(metFor(calcRec(id, it.act, it.cls, it.min).rec).met, it.min, WT.lb), 0); return h('div', null, h('b', null, '≈ ' + k.toLocaleString()), h('small', null, 'kcal burned · +' + Math.round(k * FUEL_EAT_BACK) + ' in Fuel')); })() : null));
       body.appendChild(h('ul', { class: 'plan-notes' },
         h('li', null, was ? 'Today was already an Active Day ✓' : res.active ? '✓ Makes today an Active Day (+' + r.activeDay + ')' : 'Today: ' + mins_ + ' of ' + r.activeMin + ' min, ' + (r.activeMin - mins_) + ' more for an Active Day'),
@@ -1796,7 +1811,8 @@ function openCalc() {
     const notes = [];
     notes.push(P.active ? (P.rows.some(x => x.t === 'Active Day') ? '📅 Makes today an Active Day' : '📅 Today is an Active Day ✓') : '📅 Today would be ' + P.min + ' of ' + r.activeMin + ' min: ' + (r.activeMin - P.min) + ' more for an Active Day');
     notes.push(P.MIL.includes('std') ? '✦ Completes your Standard!' : P.wk.standard ? '✦ Standard already met this week' : '✦ ' + P.wk.active + ' of ' + P.wk.need + ' Active Days this week');
-    notes.push(P.primus ? '♛ You\'d take the Primus!' : P.gap.kind === 'lead' ? '♛ You stay the Primus' : P.gap.gap ? '♛ ' + P.gap.gap.toLocaleString() + ' Laurels to the Primus after this' : '');
+    notes.push(P.wprimus ? '♛ You\'d take Primus of the week!' : P.wgap.kind === 'lead' ? '♛ You stay Primus of the week' : P.wgap.kind === 'behind' ? '♛ ' + P.wgap.gap.toLocaleString() + ' Laurels to Primus of the week after this' : '');
+    notes.push(P.primus ? '♛ You\'d take the Arch Primus!' : P.gap.kind === 'lead' ? '♛ You stay the Arch Primus' : P.gap.kind === 'behind' ? '♛ ' + P.gap.gap.toLocaleString() + ' Laurels to the Arch Primus after this' : '');
     if (P.rank) notes.push('🎉 New rank: ' + P.rank.name);
     if (!isSolo(A.id)) notes.push('🤝 +' + RULES.together + ' if someone joins you');
     if (A.gentle) notes.push('Stretching tops up other movement but never makes an Active Day alone.');
@@ -2282,8 +2298,8 @@ function primusHint(id, g) {
 }
 function openPrimusPath(id) {
   const g = primusGap(id), you = id === me(), name = you ? 'You' : M(id).name, body = h('div', { class: 'log-body pp-sheet' });
-  const head = g.kind === 'lead' ? (you ? 'You\'re the Primus' : M(id).name + ' is the Primus') + (g.lead > 0 ? ', ' + g.lead.toLocaleString() + ' Laurels ahead.' : '.') :
-    g.kind === 'tied' ? name + (you ? '\'re' : ' is') + ' sharing the Primus with ' + g.with.map(x => M(x).name).join(' & ') + ': 1 more Laurel takes it alone.' :
+  const head = g.kind === 'lead' ? (you ? 'You\'re the Arch Primus' : M(id).name + ' is the Arch Primus') + (g.lead > 0 ? ', ' + g.lead.toLocaleString() + ' Laurels ahead.' : '.') :
+    g.kind === 'tied' ? name + (you ? '\'re' : ' is') + ' sharing the Arch Primus with ' + g.with.map(x => M(x).name).join(' & ') + ': 1 more Laurel takes it alone.' :
     g.kind === 'open' ? 'Nobody has Laurels yet. Anything counts.' : name + ' need' + (you ? '' : 's') + ' ' + g.gap.toLocaleString() + ' Laurels to pass ' + g.leader.map(x => M(x).name).join(' & ') + ' (' + Math.round(g.top).toLocaleString() + ').';
   body.appendChild(h('div', { class: 'pb-total' }, h('b', { style: 'color:' + houseColor(id) }, Math.round(g.mine).toLocaleString()), h('span', null, ' Laurels this year')));
   body.appendChild(h('p', { class: 'pp-head' }, head));
@@ -2292,12 +2308,12 @@ function openPrimusPath(id) {
   body.appendChild(h('div', { class: 'pb-head' }, 'One workout today would add'));
   ideas.slice(0, 5).forEach(x => { const enough = g.kind !== 'lead' && x.gain >= g.gap; const T = x.cls && ACT[x.act].types ? ACT[x.act].types.find(t2 => t2.id === x.cls) : null;
     body.appendChild(h(you ? 'button' : 'div', Object.assign({ class: 'pb-row pp-row' + (enough ? ' enough' : '') }, you ? { type: 'button', onclick: () => { close(); openLog({ act: x.act, min: x.min, cls: x.cls }); } } : {}),
-      h('span', { class: 'pb-d' }, ACT[x.act].icon), h('span', { class: 'pb-l' }, (T ? ACT[x.act].name + ' · ' + T.name : ACT[x.act].name) + ' · ' + x.min + ' min' + (enough ? ' · takes the Primus' : '')), h('b', null, '+' + x.gain))); });
+      h('span', { class: 'pb-d' }, ACT[x.act].icon), h('span', { class: 'pb-l' }, (T ? ACT[x.act].name + ' · ' + T.name : ACT[x.act].name) + ' · ' + x.min + ' min' + (enough ? ' · takes the Arch Primus' : '')), h('b', null, '+' + x.gain))); });
   if (g.kind === 'behind' && ideas.length && ideas[0].gain > 0 && ideas[0].gain < g.gap) { const n = Math.ceil(g.gap / ideas[0].gain);
     body.appendChild(h('p', { class: 'pp-plan' }, '📅 No single workout closes it today. About ' + n + ' days like the ' + ACT[ideas[0].act].name + ' · ' + ideas[0].min + ' min would, if ' + g.leader.map(x => M(x).name).join(' & ') + (g.leader.length > 1 ? ' stood' : ' stood') + ' still. Goals, the race and family quests add Laurels too.')); }
-  body.appendChild(h('p', { class: 'hint' }, 'The Primus is whoever has the most Laurels this year, right now. It never resets: pass the leader and it\'s yours, any day of the week.' + (you ? ' Tap an idea to log it.' : '')));
+  body.appendChild(h('p', { class: 'hint' }, 'The Arch Primus is whoever has the most Laurels this year, right now. It never resets: pass the leader and it\'s yours, any day of the week. The Primus is the same thing for this week only.' + (you ? ' Tap an idea to log it.' : '')));
   body.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openMeritBreakdown(id, 'year'); } }, '🧾 See ' + (you ? 'your' : M(id).name + '\'s') + ' Laurels ›'));
-  const close = openModal('♛ ' + (you ? 'Your road to Primus' : M(id).name + '\'s road to Primus'), body);
+  const close = openModal('♛ ' + (you ? 'Your road to Arch Primus' : M(id).name + '\'s road to Arch Primus'), body);
 }
 function nextRankStat(sc) {
   const r = sc.rank;
@@ -2321,8 +2337,9 @@ function playerCard(sc, isPrimus, place, stand) {
     h('div', { class: 'card-rank-right' },
       all('cheer').some(c => c.to === id && c.date === AZ.today()) ? h('span', { title: 'Cheered today' }, '🐺') : null,
       quiet >= 3 && quiet < 99 ? h('span', { class: 'card-quiet' }, '🌙 ' + quiet + 'd quiet') : null,
-      h('div', { class: 'card-rank-pill', style: 'background:' + sc.rank.rank.color, title: sc.rank.rank.motto }, sc.rank.rank.icon + ' ' + sc.rank.rank.name),
-      isPrimus ? h('div', { class: 'card-arch' }, '♛ PRIMUS') : null)));
+      isPrimus ? h('div', { class: 'card-arch', title: 'Most Laurels this year' }, '♛ ARCH PRIMUS') : null,
+      isWeekPrimus(id) ? h('div', { class: 'card-arch week', title: 'Most Laurels this week' }, '♛ PRIMUS') : null,
+      h('div', { class: 'card-rank-pill', style: 'background:' + sc.rank.rank.color, title: sc.rank.rank.motto }, sc.rank.rank.icon + ' ' + sc.rank.rank.name))));
   cardEl.appendChild(h('button', { class: 'card-summary', type: 'button', 'aria-expanded': openCards[id] ? 'true' : 'false', onclick: () => { openCards[id] = !openCards[id]; cardEl.classList.toggle('card-open', !!openCards[id]); } },
     h('div', { class: 'card-name-block' }, h('div', { class: 'card-name' }, (isPrimus ? '♛ ' : '') + m.name + (mine ? ' (you)' : '')),
       h('div', { class: 'card-sub' }, (sc.cur.standard ? '✦ Standard met' : sc.cur.active + ' of ' + sc.cur.need + ' days this week' + (sc.cur.hol ? ' ' + sc.cur.hol.icon : '')))),
@@ -2352,8 +2369,8 @@ function playerCard(sc, isPrimus, place, stand) {
     }
     const ps = primusScores(sc.cur.key).find(x => x.id === id);
     // Expanded card: how far from the Primus, tap for what it would take (Chris, Nov 30, 2026)
-    const pg = ps ? primusGap(id, sc.cur.key) : null, pgText = !pg ? '' : pg.kind === 'lead' ? '♛ The Primus, ' + pg.lead.toLocaleString() + ' Laurels ahead' : pg.kind === 'tied' ? '♛ Sharing the Primus: 1 Laurel takes it alone' : pg.kind === 'open' ? '♛ Primus is open: any workout leads' : pg.gap.toLocaleString() + ' Laurels to ♛ Primus';
-    if (ps) inner.appendChild(h('button', { class: 'ghost pg-btn', type: 'button', 'aria-label': pgText + '. Tap to see what it takes.', onclick: () => openPrimusPath(id) }, h('div', { class: 'lbl' }, h('span', null, '♛ PRIMUS · ' + (primusScores().filter(x => primusPlace(null, x.id) === place).length > 1 ? '=' : '#') + place), h('span', { style: 'color:var(--muted)' }, 'most Laurels this year')),
+    const pg = ps ? primusGap(id, sc.cur.key) : null, pgText = !pg ? '' : pg.kind === 'lead' ? '♛ The Arch Primus, ' + pg.lead.toLocaleString() + ' Laurels ahead' : pg.kind === 'tied' ? '♛ Sharing the Arch Primus: 1 Laurel takes it alone' : pg.kind === 'open' ? '♛ Arch Primus is open: any workout leads' : pg.gap.toLocaleString() + ' Laurels to ♛ Arch Primus';
+    if (ps) inner.appendChild(h('button', { class: 'ghost pg-btn', type: 'button', 'aria-label': pgText + '. Tap to see what it takes.', onclick: () => openPrimusPath(id) }, h('div', { class: 'lbl' }, h('span', null, '♛ ARCH PRIMUS · ' + (primusScores().filter(x => primusPlace(null, x.id) === place).length > 1 ? '=' : '#') + place), h('span', { style: 'color:var(--muted)' }, 'most Laurels this year')),
       h('div', { class: 'pg-main' + (pg.kind === 'lead' ? ' lead' : '') }, pgText + ' ›'),
       h('div', { class: 'track' }, h('i', { style: 'width:' + Math.round(ps.score / Math.max(1, primusScores()[0].score) * 100) + '%' })), h('small', null, ps.score.toLocaleString() + ' of ' + primusScores()[0].score.toLocaleString() + ' Laurels'), (() => { const hint = primusHint(id, pg); return hint ? h('div', { class: 'pg-hint' }, '💡 ' + hint) : null; })()));
     inner.appendChild(h('div', { class: 'card-actions' }, mine
@@ -2420,14 +2437,27 @@ function openLore(se, st) {
 }
 
 // The Primus: the live leader in Laurels for the year (Chris, Dec 4, 2026). Ties share it.
+function weekPrimusCard() {
+  const wk = weekKey(AZ.today()), ps = weekScores(wk), top = weekLeaders(wk), left = daysBetween(AZ.today(), addDays(wk, 6));
+  const c = card('THE PRIMUS', 'most Laurels this week · ' + (left ? left + (left === 1 ? ' day' : ' days') + ' left' : 'last day'));
+  if (top.length > 1) c.appendChild(h('p', { class: 'crew-note' }, '♛ Shared at the top: ' + nameList(top) + '. One more Laurel takes it alone.'));
+  ps.forEach((x, i) => { const pl = 1 + ps.filter(y => y.score > x.score).length, same = ps.filter(y => y.score === x.score).length > 1, lead = top.includes(x.id), gap = ps[0].score - x.score;
+    c.appendChild(h('button', { type: 'button', class: 'prow' + (lead ? ' gold-shimmer' : ''), 'aria-label': M(x.id).name + ': ' + x.score + ' Laurels this week. Tap to see where they came from', onclick: () => openMeritBreakdown(x.id, 'week') },
+      h('span', { class: 'pp' }, lead ? '♛' : (same ? '=' : '') + pl), h('span', { class: 'pn', style: 'color:' + houseColor(x.id) }, M(x.id).name),
+      h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(x.score / Math.max(1, ps[0].score) * 100) + '%;background:' + houseColor(x.id) })), h('span', { class: 'pv' }, lead || !ps[0].score ? x.score.toLocaleString() : '−' + gap.toLocaleString()))); });
+  const lw = addDays(wk, -7), LL = weekLeaders(lw);
+  if (LL.length) c.appendChild(h('p', { class: 'hint' }, '♛ Last week (' + fmtWeek(lw) + '): ' + nameList(LL) + ', ' + weekMerit(LL[0], lw).toLocaleString() + ' Laurels.'));
+  c.appendChild(h('p', { class: 'hint' }, 'The Primus is whoever earns the most Laurels this week, Monday to Sunday. Every kind of Laurel counts, and it starts fresh every Monday.'));
+  return c;
+}
 function primusCard() {
   const ps = primusScores(), top = primusLeaders(), tied = top.length > 1;
-  const c = card('THE PRIMUS', 'most Laurels this year · live');
+  const c = card('THE ARCH PRIMUS', 'most Laurels this year · live');
   if (tied) c.appendChild(h('p', { class: 'crew-note' }, '♛ Shared at the top: ' + top.map(i => M(i).name).join(' & ') + '. One more Laurel takes it alone.'));
   ps.forEach(x => { const pl = primusPlace(null, x.id), same = ps.filter(y => primusPlace(null, y.id) === pl).length > 1, lead = top.includes(x.id), gap = ps[0].score - x.score;
     c.appendChild(h('button', { type: 'button', class: 'prow' + (lead ? ' gold-shimmer' : ''), 'aria-label': M(x.id).name + ': ' + x.score + ' Laurels this year. Tap to see where they came from', onclick: () => openMeritBreakdown(x.id, 'year') }, h('span', { class: 'pp' }, lead ? '♛' : (same ? '=' : '') + pl), h('span', { class: 'pn', style: 'color:' + houseColor(x.id) }, M(x.id).name),
       h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(x.score / Math.max(1, ps[0].score) * 100) + '%;background:' + houseColor(x.id) })), h('span', { class: 'pv' }, lead ? x.score.toLocaleString() : '−' + gap.toLocaleString()))); });
-  c.appendChild(h('p', { class: 'hint' }, 'The Primus is whoever has the most Laurels this year, right now. Every Laurel counts: workouts, the Standard, goals, cheers, the race. Pass the leader and the title is yours that moment. Tap a name to see where their Laurels came from.'));
+  c.appendChild(h('p', { class: 'hint' }, 'The Arch Primus is whoever has the most Laurels this year, right now. Every Laurel counts: workouts, the Standard, goals, cheers, the race. Pass the leader and the title is yours that moment. Tap a name to see where their Laurels came from.'));
   return c;
 }
 function coachCard(id) {
@@ -2598,7 +2628,8 @@ function bannerInsights(id) {
   const q = quests().find(x => x.to >= today && x.from <= addDays(today, 7) && !questStatus(x).done); if (q) out.push(['🏔', 'Family quest: ' + q.title + ', ' + (q.from === q.to ? fmtDow(q.to) : 'by ' + fmtDow(q.to)) + '.']);
   if (sc.rank.next) out.push([sc.rank.next.icon, (sc.rank.next.min - sc.year).toLocaleString() + ' Laurels to ' + sc.rank.next.name + '.']);
   const ps = primusScores(weekKey(today)), pl = primusPlace(weekKey(today), id), lead = primusLeaders(weekKey(today));
-  if (ps.length > 1) out.push(['♛', lead.length === 1 && lead[0] === id ? 'You\'re the Primus: most Laurels this year. Keep moving to hold it!' : lead.includes(id) ? 'You share the Primus. One more workout takes it outright.' : 'Primus: you\'re ' + ordinal(pl) + '. ' + primusGap(id).gap.toLocaleString() + ' Laurels to pass ' + lead.map(x => M(x).name).join(' & ') + '.']);
+  if (ps.length > 1) { const wl = weekLeaders(), wg = weekGap(id); out.push(['♛', wl.length === 1 && wl[0] === id ? 'You\'re the Primus this week. Hold it to Sunday!' : wl.includes(id) ? 'You share the Primus this week. One more workout takes it outright.' : wl.length ? 'Primus this week: ' + nameList(wl) + '. ' + wg.gap.toLocaleString() + ' Laurels to pass ' + (wl.length > 1 ? 'them' : M(wl[0]).name) + '.' : 'The Primus is open this week: any workout leads.']); }
+  if (ps.length > 1) out.push(['♛', lead.length === 1 && lead[0] === id ? 'You\'re the Arch Primus: most Laurels this year. Keep moving to hold it!' : lead.includes(id) ? 'You share the Arch Primus. One more workout takes it outright.' : 'Arch Primus: you\'re ' + ordinal(pl) + '. ' + primusGap(id).gap.toLocaleString() + ' Laurels to pass ' + lead.map(x => M(x).name).join(' & ') + '.']);
   if (sc.chain) out.push(['🔗', 'Chain ×' + (1 + RULES.chainStep * sc.chain).toFixed(1) + '. Meet this week\'s Standard to grow it.']);
   const rs = raceState(); if (rs.next) out.push(['🏁', rs.next.name + ' in ' + (rs.next.at - rs.steps) + ' Pack Steps. Moving together adds a bonus step.']);
   return out;
@@ -2614,7 +2645,7 @@ async function refreshCoachWord(id, force) {
 // The banner, split (Chris, Nov 26, 2026): a slim season line, the coach's note on its own paper card (💬 opens every insight),
 // and three tiles that never move: days this week, Primus place, Merit to the next rank
 function coachBanner(se) {
-  const id = me(), c = coachOf(id), t = AZ.today(), sc = score(id), wk = sc.cur, pl = primusPlace(weekKey(t), id), lead = primusLeaders(weekKey(t));
+  const id = me(), c = coachOf(id), t = AZ.today(), sc = score(id), wk = sc.cur, ws = weekScores(), mineW = (ws.find(x => x.id === id) || { score: 0 }).score, pl = 1 + ws.filter(x => x.score > mineW).length, lead = weekLeaders();
   refreshCoachWord(id, false);
   const tile = (big, small, cls, go_, label) => h('button', { class: 'cb-tile' + (cls ? ' ' + cls : ''), type: 'button', 'aria-label': label, onclick: go_ }, h('b', null, big), h('small', null, small));
   // Same look as the Practice Week banner Chris liked: a title, one sentence, the days counter. Tap it for the coach's notes.
@@ -2624,7 +2655,7 @@ function coachBanner(se) {
       h('div', { class: 'left' }, daysBetween(t, se.end), h('small', null, 'days left'))),
     h('div', { class: 'cb-tiles' },
       tile(wk.standard ? '✦' : wk.active + '/' + wk.need, wk.standard ? 'Standard met' + (wk.hol ? ' 🎄' : '') : 'days this week' + (wk.hol ? ' 🎄' : ''), wk.standard ? 'go' : '', () => jumpTo('progress', '.my-week'), 'My week: open it on Progress'),
-      tile(lead.includes(id) ? '♛' : ordinal(pl), lead.includes(id) ? 'the Primus' : 'for Primus', '', () => { weekTab = 'primus'; jumpTo('today', '.week-tabs'); }, 'Primus: open the Primus tab'),
+      tile(lead.includes(id) ? '♛' : ordinal(pl), lead.includes(id) ? 'Primus this week' : 'for Primus this week', '', () => { weekTab = 'primus'; jumpTo('today', '.week-tabs'); }, 'Primus of the week: open the Primus tab'),
       goalTile(id, tile)));
 }
 function goalTile(id, tile) {
@@ -2699,7 +2730,7 @@ function weekTabs() {
   const tabs = (preseason() ? [] : [['primus', '♛ Primus']]).concat([['race', '🏁 Race'], ['ch', '⚔️ Challenges']]);
   const live = challengesFor(weekKey(AZ.today()), me()).some(x => x.status === 'on');
   const cur = tabs.some(x => x[0] === weekTab) ? weekTab : tabs[0][0];
-  const panels = { primus: () => primusCard(), race: () => raceCard(false), ch: () => challengeCard(true) };
+  const panels = { primus: () => h('div', null, weekPrimusCard(), primusCard()), race: () => raceCard(false), ch: () => challengeCard(true) };
   const c = h('div', { class: 'zone week-tabs' }, h('div', { class: 'card-t' }, h('span', null, 'THIS WEEK')),
     h('div', { class: 'seg', role: 'tablist' }, tabs.map(([k, label]) => h('button', { class: 'seg-b' + (cur === k ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': cur === k ? 'true' : 'false', onclick: () => { weekTab = k; render(); } }, label + (k === 'ch' && live ? ' •' : '')))));
   tabs.forEach(([k]) => { const pnl = h('div', { class: 'tab-panel', role: 'tabpanel' }, panels[k]()); if (k !== cur) pnl.hidden = true; c.appendChild(pnl); });
@@ -2723,8 +2754,9 @@ function recapRows(wk) {
   return members().map(m => { const id = m.mid; return { id, name: m.name, days: weekActiveDays(id, wk), need: stdDays(id, wk), mins: weekMinutes(id, wk), merit: weekMerit(id, wk) }; }).sort((a, b) => b.merit - a.merit);
 }
 function recapBody(wk, opts) {
-  const box = h('div', { class: 'recap' }), L = primusLeaders();
-  box.appendChild(h('div', { class: 'recap-crown' + (L.length ? ' gold-shimmer' : '') }, L.length === 1 ? '♛ ' + M(L[0]).name + ' is Primus: most Laurels this year' : L.length > 1 ? '♛ Sharing the Primus: ' + L.slice(0, -1).map(x => M(x).name).join(', ') + ' & ' + M(L[L.length - 1]).name : '♛ No Primus yet'));
+  const box = h('div', { class: 'recap' }), L = primusLeaders(), WL = weekLeaders(wk), wdone = addDays(wk, 6) < AZ.today() || (addDays(wk, 6) === AZ.today() && AZ.hour && AZ.hour() >= 20);
+  if (WL.length) box.appendChild(h('div', { class: 'recap-crown gold-shimmer' }, '♛ ' + nameList(WL) + (WL.length > 1 ? (wdone ? ' shared' : ' share') + ' the Primus' : (wdone ? ' was' : ' is') + ' Primus of the week') + ' · ' + weekMerit(WL[0], wk).toLocaleString() + ' Laurels'));
+  box.appendChild(h('div', { class: 'recap-crown' + (L.length && !WL.length ? ' gold-shimmer' : '') }, L.length === 1 ? '♛ ' + M(L[0]).name + ' is Arch Primus: most Laurels this year' : L.length > 1 ? '♛ Sharing the Arch Primus: ' + L.slice(0, -1).map(x => M(x).name).join(', ') + ' & ' + M(L[L.length - 1]).name : '♛ No Arch Primus yet'));
   recapRows(wk).forEach(r => box.appendChild(h('div', { class: 'recap-row' }, h('span', { class: 'rn', style: 'color:' + houseColor(r.id) }, r.name),
     h('span', { class: 'rd' }, r.days >= r.need ? '✦ Standard' : r.days + '/' + r.need + ' days'), h('span', { class: 'rm' }, r.mins + ' min'), h('b', null, '+' + r.merit))));
   const ch = challengesFor(wk).filter(c => c.status === 'on');
@@ -3406,8 +3438,8 @@ function renderPack(main) {
   const lw = addDays(weekKey(AZ.today()), -7);
   main.appendChild(h('div', { class: 'two', style: 'margin:0 0 12px' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => openRecap(weekKey(AZ.today())) }, '🗞 This week so far'), h('button', { class: 'btn-ghost', type: 'button', onclick: () => openRecap(lw) }, '🗞 Last week')));
   const crowns = all('award').filter(a => a.kind === 'primus').sort((a, b) => a.week < b.week ? 1 : -1);
-  const pc = card('WEEKLY CROWNS', 'the old weekly Primus');
-  pc.appendChild(h('p', { class: 'hint' }, 'Until Dec 4 the Primus was a weekly crown. Now it\'s whoever has the most Laurels, live. These crowns stay in everyone\'s Laurels.'));
+  const pc = card('WEEKLY CROWNS', 'Primus crowns that paid +25');
+  pc.appendChild(h('p', { class: 'hint' }, 'From Practice Week to Dec 3 the weekly Primus also paid +25 Laurels. These crowns stay in everyone\'s Laurels. Since then the weekly Primus is a title only, and the Arch Primus leads the year.'));
   crowns.slice(0, 8).forEach(a => pc.appendChild(h('div', { class: 'ledger-row' }, h('span', { class: 'ld' }, fmtShort(a.week)), h('span', { class: 'll', style: 'color:' + houseColor(a.member) }, '♛ ' + M(a.member).name + (a.date < SEASONS[0].start ? ' (practice)' : '')), h('span', { class: 'lp' }, '+' + a.pts))));
   if (crowns.length) main.appendChild(pc);
   const dc = card('THE DOGS', 'walks this season'), se = currentSeason();
@@ -3418,7 +3450,8 @@ function renderPack(main) {
 }
 const GLOSSARY = [
   ['🐺', 'The Howlers', 'Darrow\'s loyal crew in House Mars. They wear wolf cloaks and never leave anyone behind. Our app is named after them.'],
-  ['♛', 'Primus', 'The leader of a House at the Institute. Here, the Primus is whoever has the most Laurels this year, right now.'],
+  ['♛', 'Primus', 'The leader of a House at the Institute. Here, the Primus is whoever earns the most Laurels this week, Monday to Sunday.'],
+  ['♛', 'Arch Primus', 'Whoever has the most Laurels this year, right now. It never resets.'],
   ['🛡', 'Praetorians', 'The Sovereign\'s elite guard in Red Rising, sworn to protect. In our pack, the parents are Praetorians: they guard the pack and keep everyone moving.'],
   ['🐾', 'Pups', 'Young wolves still learning the pack\'s ways. The kids are Pups, with their own ladder.'],
   ['🌿', 'Laurels', 'Our points. Earned by showing up, effort, time together, cheering, and hitting goals.'],
@@ -3447,7 +3480,7 @@ function tourCards(id, mode) {
     tourCard('📅', 'The Standard: ' + R(id).standardDays + ' days a week', h('p', null, 'Get ' + R(id).standardDays + ' Active Days in a week (Monday to Sunday) and earn ', h('b', null, '+' + R(id).standard), '. Mom and Dad\'s Standard is harder: ' + RULES.proctor.standardDays + ' days of ' + RULES.proctor.activeMin + ' minutes.'), h('p', null, 'Do it again the next week and your chain grows: everything earns 10% more for each week in a row, up to ×1.5.'), weekBar),
     colorCard(),
     tourCard('📈', 'Climb the ranks', h('p', null, 'Your Laurels add up all year and never reset, and your rank climbs with it. You\'re ' + sc.rank.rank.icon + ' ' + sc.rank.rank.name + ' right now. Reach Gold and your Color turns Gold!'), ladder),
-    tourCard('♛', 'Yes, you can beat Mom and Dad', h('p', null, 'The Primus is whoever has the most Laurels this year. Pass the leader and the title is yours, any day.'), h('p', null, 'Everyone plays by the same rules, so it can absolutely be yours.')),
+    tourCard('♛', 'Yes, you can beat Mom and Dad', h('p', null, 'The Primus is whoever earns the most Laurels this week. It starts fresh every Monday, so every week is a new chance. The Arch Primus is the most Laurels all year.'), h('p', null, 'Everyone plays by the same rules, so it can absolutely be yours.')),
     tourCard('✨', 'More ways to earn', h('ul', { class: 'tour-list' },
       h('li', null, '🥋 Taekwondo stripe +' + RULES.growth.stripe + ', new belt +' + RULES.growth.belt), h('li', null, '⚡ Personal best +' + RULES.growth.pb), h('li', null, '📈 Your best week yet +' + RULES.growth.bestWeek),
       h('li', null, '🤝 Doing it together +' + RULES.together), h('li', null, '📣 Cheering someone on +' + RULES.cheer), h('li', null, '🏁 Our family race to the next holiday'))),
@@ -3495,10 +3528,10 @@ function openCodex() {
     h('div', { class: 'cx-one' }, h('div', { class: 'cx-ic' }, '🏛'), h('div', null, h('b', null, 'Laurels: your points for the whole year'),
       h('p', null, 'Every workout, cheer, goal and quest adds Laurels. They ', h('b', null, 'never go back to zero'), ' (it starts ' + fmtShort(SEASONS[0].start) + ' and keeps growing all year), and it climbs your rank, from 🔗 Lowborn up to ✦ Peerless Scarred.'),
       h('p', { class: 'cx-like' }, 'Like a piggy bank: it only fills up.'))),
-    h('div', { class: 'cx-one' }, h('div', { class: 'cx-ic' }, '♛'), h('div', null, h('b', null, 'Primus: whoever has the most Laurels'),
-      h('p', null, 'The Primus is the person with the most Laurels this year, ', h('b', null, 'right now'), '. There\'s no weekly reset: pass the leader and the title is yours that moment. Everything that earns Laurels counts.'),
+    h('div', { class: 'cx-one' }, h('div', { class: 'cx-ic' }, '♛'), h('div', null, h('b', null, 'Primus: the most Laurels this week'),
+      h('p', null, 'The Primus is whoever earns the most Laurels ', h('b', null, 'this week'), ', Monday to Sunday. It starts fresh every Monday, like king of the hill. The ', h('b', null, 'Arch Primus'), ' is whoever has the most Laurels all year, right now. Everything that earns Laurels counts for both.'),
       h('p', { class: 'cx-like' }, 'Like king of the hill: the top spot belongs to whoever is on top.')))),
-    h('p', { class: 'cx-sum' }, h('b', null, 'One number, two prizes.'), ' Your Laurels climb your rank, and the most Laurels makes you Primus. Crowns won in the old weekly Primus stay in everyone\'s Laurels.'));
+    h('p', { class: 'cx-sum' }, h('b', null, 'One number, two prizes.'), ' Your Laurels climb your rank, the most this week makes you Primus, and the most this year makes you Arch Primus. Crowns that paid +25 before Dec 4 stay in everyone\'s Laurels.'));
   sec('Laurels: one scale for everyone', 'Everyone earns the same for showing up and has the same weekly Standard. Only how effort is measured differs, so kids and parents compete fairly on one total.');
   table([['Active Day: Pups ' + K.activeMin + '+ minutes of movement; Praetorians ' + P.activeMin + '+ minutes, or a hard shorter workout (' + P.activeMetMin + ' MET-minutes, about 20 minutes of running). Shorter days earn part of it, about ¾ point a minute. Stretching tops up other movement (up to as many minutes as you moved) but never makes one alone; meditation does not count toward it', '+' + P.activeDay],
     ['Weekly Standard (Mon–Sun): Pups ' + K.standardDays + ' Active Days, Praetorians ' + P.standardDays + ' (' + P.standardDays * P.activeMin + ' minutes a week, the adult guideline)', '+' + P.standard],
@@ -3529,7 +3562,7 @@ function openCodex() {
   table(RANKS.map(r => [h('span', null, h('b', { style: 'color:' + r.color }, r.icon + ' ' + r.name), ' · ', h('i', null, r.motto)), r.min.toLocaleString()]));
   sec('Seasons keep it fresh', 'Each quarter brings a new race toward a holiday, new season goals and lore to unlock; goals also reset every month. Seasons run whole weeks (Monday to Sunday), so no week is ever split. Your color at the end of each season goes in the Hall of Honors.');
   table(SEASONS.map(x => [x.name + (x.sub ? ' · ' + x.sub : ''), fmtShort(x.start) + ' – ' + fmtShort(x.end)]));
-  sec('The Primus', 'Whoever has the most Laurels this year is the Primus, live, every day. A tie at the top means they share it. Until ' + fmtShort('2026-12-04') + ' the Primus was a weekly crown (+' + RULES.primus + '); those crowns stay in everyone\'s Laurels.');
+  sec('The Primus and the Arch Primus', 'The Primus is whoever earns the most Laurels this week (Monday to Sunday); it\'s a title, with no bonus Laurels. The Arch Primus is whoever has the most Laurels this year, live, every day. A tie at the top means they share it. Until ' + fmtShort('2026-12-04') + ' the weekly crown also paid +' + RULES.primus + '; those crowns stay in everyone\'s Laurels.');
   sec('The race', 'Every Active Day moves the pack one step; every activity done together adds one more. Hit a holiday checkpoint on time and everyone earns a bonus.');
   sec('Practice Week (' + fmtShort(PRACTICE.start) + '–' + fmtShort(PRACTICE.end).replace(/^\w+ /, '') + ')', 'Points counted for practice, then everything reset on ' + fmtShort(SEASONS[0].start) + ' when The Passage began.');
   const closeCx = openModal('📜 The Codex: how the Pack works', body);
@@ -3808,7 +3841,7 @@ function ruleTip() {
   const body = h('div', { class: 'log-body rt-sheet' },
     h('div', { class: 'rt-rule' }, h('span', { class: 'rt-ic' }, '📅'), h('div', null, h('b', null, r.activeMin + '+ minutes = an Active Day'), h('small', null, (pup ? 'Any activity counts.' : 'Or a hard 20-minute run.') + ' +' + r.activeDay + ' Laurels'))),
     h('div', { class: 'rt-rule' }, h('span', { class: 'rt-ic' }, '✦'), h('div', null, h('b', null, need + ' Active Days this week = the Standard'), h('small', null, '+' + r.standard + ' Laurels, and your chain grows'))),
-    h('div', { class: 'rt-rule' }, h('span', { class: 'rt-ic' }, '♛'), h('div', null, h('b', null, 'Most Laurels this year = the Primus'), h('small', null, 'Live, any day: pass the leader and it\'s yours'))),
+    h('div', { class: 'rt-rule' }, h('span', { class: 'rt-ic' }, '♛'), h('div', null, h('b', null, 'Most Laurels this week = the Primus'), h('small', null, 'Fresh every Monday. Most this year = the Arch Primus'))),
     spot ? h('button', { class: 'rt-rule rt-spot', type: 'button', onclick: () => { close(); spot.go(); } }, h('span', { class: 'rt-ic' }, spot.icon), h('div', null, h('b', null, spot.title), h('small', null, spot.sub))) : null,
     h('div', { class: 'fld' }, 'Your week'), dots, h('p', { class: 'rt-today' }, todayLine),
     h('div', { class: 'two', style: 'margin-top:12px' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openCodex(); } }, 'How points work'),
@@ -3847,7 +3880,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v1.8 · Dec 7, 2026';
+const APP_VERSION = 'v1.9 · Dec 7, 2026';
 boot();
 
 </script>
