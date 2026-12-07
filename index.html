@@ -231,6 +231,15 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .calc-list { display: flex; flex-direction: column; gap: 6px; }
 .calc-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2); text-align: left; width: 100%; font: inherit; color: inherit; }
 .calc-row .ic { font-size: 24px; } .calc-row .nm { flex: 1; display: flex; flex-direction: column; } .calc-row .nm small { font-size: 12px; opacity: .75; }
+.reading { display: flex; gap: 12px; align-items: center; margin: 10px 0; padding: 12px 14px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #a3151a, #6e0b0b); border: 2px solid #c9a227; box-shadow: 0 6px 18px rgba(110,11,11,.35); }
+.rd-thumb { position: relative; flex: none; width: 58px; height: 76px; border-radius: 9px; overflow: hidden; background: rgba(255,255,255,.15); display: grid; place-items: center; font-size: 26px; } .rd-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.rd-scan { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #f3d36b; box-shadow: 0 0 12px 2px #f3d36b; animation: rdscan 1.3s ease-in-out infinite alternate; } @keyframes rdscan { from { top: 0; } to { top: calc(100% - 3px); } }
+.rd-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .rd-k { font-size: 11px; font-weight: 800; letter-spacing: .14em; color: #f3d36b; } .rd-msg { font-size: 18px; } .rd-s { font-size: 13px; opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .rd-scan { animation: none; top: 50%; } }
+.reading-err { display: flex; flex-direction: column; gap: 2px; margin: 10px 0; padding: 12px 14px; border-radius: 14px; border: 2px solid #a3151a; background: rgba(163,21,26,.08); color: #6e0b0b; } .reading-err b { font-size: 16px; } .reading-err small { font-size: 13px; color: var(--muted); }
+.pv-card { margin-top: 10px; padding: 12px; border-radius: 16px; border: 2px solid #c9a227; background: var(--panel2); } .pv-h { display: flex; gap: 10px; align-items: center; } .pv-ic { font-size: 30px; } .pv-h b { display: block; font-size: 17px; } .pv-h small { font-size: 12px; opacity: .75; }
+.pv-nums { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 10px 0 4px; text-align: center; } .pv-nums b { display: block; font-size: 24px; color: #7a1010; } .pv-nums small { font-size: 12px; opacity: .8; }
+.pv-rows .cel-row { animation: none; }
 .calc-row b { font-size: 20px; } .calc-r { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; } .calc-r small { font-size: 13px; font-weight: 700; color: var(--muted); } .calc-r.by-k b { font-size: 15px; } .calc-r.by-k small { font-size: 18px; color: var(--ink); } .calc-row.top { border: 2px solid #c9a227; }
 .locked-card { margin-top: 0; }
 .where-row { display: grid; grid-template-columns: 1fr 104px; gap: 8px; } .where-row.one { grid-template-columns: 1fr; } .where-row .edited-in { border-color: var(--accent); }
@@ -1730,8 +1739,18 @@ function calcRec(id, act, cls, mins) {
   if (pace && pace.mph && a.detail === 'dist') { detail.miles = Math.round(pace.mph * mins / 60 * 100) / 100; delete detail.mph; }
   return { rec: { act, min: mins, detail: Object.keys(detail).length ? detail : null }, pace };
 }
+// Preview one workout before you do it (Chris, Dec 7, 2026: "a way to preview a workout I want to do"): the same
+// ledger diff the celebration splash uses, on a dry run (temporary __calc record, never saved).
+function previewBreakdown(id, rec) {
+  const s = celebSnap(id), full = Object.assign({ id: '__calc', type: 'workout', member: id, date: AZ.today(), felt: 'normal', by: id, createdAt: Date.now() }, rec); let out;
+  try { DB.records.__calc = full; _ver++;
+    const R_ = celebRows(id, ledgerDiff(id, s.map, [s.se]), full), sc = score(id), d = days(id, sc.se)[AZ.today()] || { min: 0, active: false };
+    out = Object.assign(R_, { rank: sc.rank.i > s.rank ? sc.rank.rank : null, primus: isPrimus(id) && !s.primus, gap: primusGap(id), active: d.active, min: d.min, wk: sc.cur });
+  } finally { delete DB.records.__calc; _ver++; }
+  return out;
+}
 function openCalc() {
-  const id = me(), pup = isPup(id), body = h('div', { class: 'log-body' }); let mins = Local.get('calc_min', 20), sortBy = Local.get('calc_sort', 'laurels'), showAll = false, mode = 'one', WT = pup ? null : calcWeightLb(), plan = [], pick = { act: pup ? 'play' : 'walk', min: 20 };
+  const id = me(), pup = isPup(id), body = h('div', { class: 'log-body' }); let mins = Local.get('calc_min', 20), sortBy = Local.get('calc_sort', 'laurels'), showAll = false, mode = pup ? 'one' : 'pv', pv = Object.assign({ act: (topUsuals(id)[0] || { act: 'walk' }).act, cls: undefined, min: 30 }, Local.get('calc_pv', null) || {}), WT = pup ? null : calcWeightLb(), plan = [], pick = { act: pup ? 'play' : 'walk', min: 20 };
   function drawPlan() {
     const r = R(id), now = planGain(id, []), res = planGain(id, plan);
     body.appendChild(h('div', { class: 'fld', style: 'margin-top:4px' }, 'Add workouts for today'));
@@ -1755,10 +1774,42 @@ function openCalc() {
         h('button', { class: 'btn-primary', type: 'button', onclick: () => { const first = plan[0]; close(); openLog({ act: first.act, min: first.min, cls: first.cls }); } }, 'Log the first one')));
     }
   }
+  function drawPreview() {
+    const save = () => Local.set('calc_pv', pv), A = ACT[pv.act] || ACT.walk;
+    if (A.types && !(A.types.some(t => t.id === pv.cls))) pv.cls = lastCls(A.id) || A.types[0].id;
+    if (!A.types) pv.cls = undefined;
+    body.appendChild(h('div', { class: 'fld', style: 'margin-top:4px' }, 'What do you want to do?'));
+    body.appendChild(h('div', { class: 'chips' }, ACTIVITIES.filter(a => !a.hidden && !a.mind).map(a => h('button', { class: 'chip-btn' + (pv.act === a.id ? ' on' : ''), type: 'button', 'aria-label': a.name, onclick: () => { pv.act = a.id; save(); draw(); } }, a.icon))));
+    if (A.types) body.appendChild(h('div', { class: 'chips', style: 'margin-top:6px' }, A.types.map(t => h('button', { class: 'chip-btn' + (pv.cls === t.id ? ' on' : ''), type: 'button', onclick: () => { pv.cls = t.id; save(); draw(); } }, t.name))));
+    body.appendChild(h('div', { class: 'chips', style: 'margin-top:6px' }, [10, 15, 20, 30, 45, 60, 90].map(n => h('button', { class: 'chip-btn' + (pv.min === n ? ' on' : ''), type: 'button', onclick: () => { pv.min = n; save(); draw(); } }, n + 'm'))));
+    const cr = calcRec(id, A.id, pv.cls, pv.min), mm = metFor(cr.rec), P = previewBreakdown(id, cr.rec), k = WT ? calcKcal(mm.met, pv.min, WT.lb) : null, r = R(id);
+    const T = A.types ? A.types.find(t => t.id === pv.cls) : null, name = (A.group === 'Peloton' ? A.long : A.name) + (T ? ' · ' + T.name : '');
+    const pace = cr.pace ? [cr.pace.mph ? cr.pace.mph + ' mph' : '', cr.pace.incline ? cr.pace.incline + '% incline' : '', cr.pace.watts ? cr.pace.watts + ' W' : ''].filter(Boolean).join(' · ') : '';
+    const cardEl = h('div', { class: 'pv-card' },
+      h('div', { class: 'pv-h' }, h('span', { class: 'pv-ic' }, A.icon), h('div', null, h('b', null, name + ' · ' + pv.min + ' min'), h('small', null, '≈ ' + mm.met.toFixed(1) + ' MET' + (pace ? ' · your pace, ' + pace : '')))),
+      h('div', { class: 'pv-nums' }, h('div', null, h('b', null, '+' + P.total), h('small', null, 'Laurels 🌿')),
+        k != null ? h('div', null, h('b', null, '≈ ' + k), h('small', null, 'kcal burned')) : null,
+        k != null ? h('div', null, h('b', null, '+' + Math.round(k * FUEL_EAT_BACK)), h('small', null, 'to eat in Fuel')) : null));
+    const list = h('div', { class: 'cel-rows pv-rows' }); P.rows.forEach(x => list.appendChild(celRow(x)));
+    if (!P.rows.length) list.appendChild(h('p', { class: 'hint' }, 'Today\'s effort is already maxed out, so this adds no Laurels. It still counts toward your minutes.'));
+    cardEl.appendChild(list);
+    const notes = [];
+    notes.push(P.active ? (P.rows.some(x => x.t === 'Active Day') ? '📅 Makes today an Active Day' : '📅 Today is an Active Day ✓') : '📅 Today would be ' + P.min + ' of ' + r.activeMin + ' min: ' + (r.activeMin - P.min) + ' more for an Active Day');
+    notes.push(P.MIL.includes('std') ? '✦ Completes your Standard!' : P.wk.standard ? '✦ Standard already met this week' : '✦ ' + P.wk.active + ' of ' + P.wk.need + ' Active Days this week');
+    notes.push(P.primus ? '♛ You\'d take the Primus!' : P.gap.kind === 'lead' ? '♛ You stay the Primus' : P.gap.gap ? '♛ ' + P.gap.gap.toLocaleString() + ' Laurels to the Primus after this' : '');
+    if (P.rank) notes.push('🎉 New rank: ' + P.rank.name);
+    if (!isSolo(A.id)) notes.push('🤝 +' + RULES.together + ' if someone joins you');
+    if (A.gentle) notes.push('Stretching tops up other movement but never makes an Active Day alone.');
+    cardEl.appendChild(h('ul', { class: 'plan-notes' }, notes.filter(Boolean).map(t => h('li', null, t))));
+    body.appendChild(cardEl);
+    body.appendChild(h('p', { class: 'hint' }, WT ? '🔥 Calories are a rough estimate at ' + Math.round(WT.lb) + ' lb (' + WT.from + ', stays on this phone).' : '🔥 Add a weigh-in on the Goals tab (it stays on this phone) to see calories.'));
+    body.appendChild(h('button', { class: 'btn-primary', type: 'button', style: 'margin-top:6px', onclick: () => { close(); openLog({ act: A.id, min: pv.min, cls: pv.cls }); } }, 'Log this ' + (T ? T.name.toLowerCase() : A.name.toLowerCase())));
+  }
   function draw() {
     clear(body);
-    body.appendChild(segRow([['one', 'One workout'], ['plan', '🧮 Add up a plan']], mode, v => { mode = v; draw(); }));
+    body.appendChild(segRow((pup ? [] : [['pv', '🔎 Preview']]).concat([['one', pup ? 'One workout' : '🏆 Compare'], ['plan', pup ? '🧮 Add up a plan' : '🧮 Plan']]), mode, v => { mode = v; draw(); }));
     if (mode === 'plan') { drawPlan(); return; }
+    if (mode === 'pv') { drawPreview(); return; }
     body.appendChild(h('div', { class: 'fld', style: 'margin-top:0' }, 'How much time do you have?'));
     body.appendChild(h('div', { class: 'chips' }, [10, 15, 20, 30, 45, 60].map(n => h('button', { class: 'chip-btn' + (mins === n ? ' on' : ''), type: 'button', onclick: () => { mins = n; Local.set('calc_min', n); draw(); } }, n + 'm'))));
     if (pup) {
@@ -1773,9 +1824,8 @@ function openCalc() {
       const raw = Math.round(mm.met * mins / P.effortDiv), full = raw > left && left > 0 ? Math.ceil(left * P.effortDiv / mm.met) : 0;
       rows.push({ a, ty, cls, pace, met: mm.met, raw, full, gain: previewGain(id, rec), kcal: WT ? calcKcal(mm.met, mins, WT.lb) : null });
     }));
-    const byK = sortBy === 'kcal' && WT;
+    const byK = false;   // the calorie sort was dropped (Chris, Dec 7, 2026: the order barely changes); 🔎 Preview answers "what would this one do?"
     rows.sort((x, y) => byK ? y.kcal - x.kcal || y.gain - x.gain : y.gain - x.gain || (x.full || 999) - (y.full || 999) || y.met - x.met);
-    body.appendChild(h('div', { style: 'margin-top:8px' }, segRow([['laurels', '🌿 Most Laurels'], ['kcal', '🔥 Most calories']], byK ? 'kcal' : 'laurels', v => { sortBy = v; Local.set('calc_sort', v); draw(); })));
     body.appendChild(h('p', { class: 'hint', style: 'margin:8px 0 0' }, WT ? '🔥 Calories are a rough estimate at ' + Math.round(WT.lb) + ' lb (' + WT.from + ', stays on this phone). Fuel adds back about half to your day.'
       : '🔥 Add a weigh-in on the Goals tab (it stays on this phone) to see calories for each workout.'));
     const capped = rows.filter(r => r.full).length;
@@ -1823,15 +1873,17 @@ function openLog(preset) {
   const lock = !!ed && !canChange(ed), byName = ed ? M(ed.by || ed.member).name : '';
   if (ed && !canApplyAll(ed)) f.groupAll = false;
   if (!ed && ACT[f.act] && ACT[f.act].types && !f.detail.cls) f.detail.cls = (preset && preset.cls) || lastCls(f.act);
-  const body = h('div', { class: 'log-body' }), preview = h('div', { class: 'log-preview' }), photoStatus = h('div', { class: 'hint', role: 'status' });
+  const body = h('div', { class: 'log-body' }), preview = h('div', { class: 'log-preview' }), photoStatus = h('div', { class: 'photo-status' });
   const photoIn = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => { const fl = e.target.files[0]; e.target.value = ''; if (!fl) return;
-    photoStatus.textContent = 'Reading your photo…';
-    try { const list = (await readWorkouts(null, await shrinkImage(fl))).filter(w => w.activity !== 'skip' && ACT[w.activity] && w.minutes > 0);
-      if (!list.length) { photoStatus.textContent = 'No workout found in that photo.'; return; }
+    const img = await shrinkImage(fl).catch(() => null), rc = readingCard(img ? 'data:' + img.type + ';base64,' + img.data : null), fail = t => { rc.stop(); clear(photoStatus); photoStatus.appendChild(readingErr(t)); };
+    if (!img) { fail('Could not open that photo.'); return; }
+    clear(photoStatus); photoStatus.appendChild(rc.el); if (photoStatus.scrollIntoView) photoStatus.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    try { const list = (await readWorkouts(null, img)).filter(w => w.activity !== 'skip' && ACT[w.activity] && w.minutes > 0); rc.stop();
+      if (!list.length) { fail('No workout found in that photo.'); return; }
       const pr = readToPreset(list[0]); Object.assign(f, { act: pr.act, min: pr.min, felt: pr.felt, date: pr.date, title: pr.title || f.title, detail: pr.detail, open: true, photo: 'photo' });
       if (ACT[f.act].types && !f.detail.cls) f.detail.cls = lastCls(f.act);
       if (list.length > 1) { close(); openReader({ list, src: 'photo' }); return; }   // several workouts: check each in turn
-      photoStatus.textContent = ''; draw(); } catch (er) { photoStatus.textContent = er.message === 'IMAGE' ? 'Could not open that photo.' : aiErr(er); } } });
+      clear(photoStatus); draw(); } catch (er) { fail(er.message === 'IMAGE' ? 'Could not open that photo.' : aiErr(er)); } } });
   const pickPhoto = () => { if (!getKey()) { toast('Reading photos needs a Claude key: Settings ⚙️'); return; } photoIn.click(); };
   // redraws caused by a field's change event wait a tick: change fires on blur, and rebuilding the sheet mid-blur breaks the DOM
   const redraw = () => setTimeout(draw, 0);
@@ -2062,6 +2114,17 @@ function photoFound(f) {   // "Found: …" / "Not on the photo: …" for the act
   const keys = ['miles'].concat(statKeys(f.act).filter(k => k !== 'miles')), name = k => STAT_FIELDS[k][0].replace(/^Avg /, '').replace(' (device)', '').toLowerCase();
   return { got: keys.filter(k => f.detail[k] > 0).map(k => name(k) + ' ' + f.detail[k] + (STAT_FIELDS[k][1] === '%' ? '%' : ' ' + STAT_FIELDS[k][1])), miss: keys.filter(k => !(f.detail[k] > 0)).map(name) };
 }
+// A photo being read is easy to spot (Chris, Dec 7, 2026: "bold in crimson or something clever"): a crimson card with
+// a thumbnail of the photo, a gold line sweeping over it, what's being read and the seconds so far.
+function readingCard(src) {
+  const steps = ['Finding the workout…', 'Reading each tile…', 'Checking minutes and output…', 'Almost there…'], msg = h('b', { class: 'rd-msg' }, steps[0]), secs = h('small', { class: 'rd-s' }, 'Usually 10–30 seconds');
+  const el = h('div', { class: 'reading', role: 'status', 'aria-live': 'polite' }, h('div', { class: 'rd-thumb' }, src ? h('img', { src, alt: '' }) : h('span', null, '📷'), h('i', { class: 'rd-scan' })),
+    h('div', { class: 'rd-t' }, h('span', { class: 'rd-k' }, '📷 READING YOUR PHOTO'), msg, secs));
+  const t0 = Date.now(), iv = setInterval(() => { const s_ = Math.round((Date.now() - t0) / 1000); if (s_ > 3 && !el.isConnected) { clearInterval(iv); return; }
+    msg.textContent = steps[Math.min(steps.length - 1, Math.floor(s_ / 6))]; secs.textContent = s_ + ' s' + (s_ >= 30 ? ' · a busy photo can take up to a minute' : ''); }, 1000);
+  return { el, stop: () => clearInterval(iv) };
+}
+function readingErr(text) { return h('div', { class: 'reading-err', role: 'alert' }, h('b', null, '⚠️ ' + text), h('small', null, 'Try again with a clearer screenshot, or fill it in below.')); }
 function shrinkImage(blob) {
   return new Promise((ok, bad) => { const img = new Image(), url = URL.createObjectURL(blob);
     img.onload = () => { const sc = Math.min(1, 1568 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
@@ -2074,8 +2137,8 @@ function openReader(shared) {
   if (shared && shared.list) { review(shared.list); return; }
   if (!shared || !shared.image) { openLog(); return; }   // a text-only share: nothing to read, so just open the log sheet
   if (!getKey()) { toast('Reading photos needs a Claude key: Settings ⚙️'); openLog(); return; }
-  toast('📷 Reading your photo…');
-  readWorkouts(null, shared.image).then(list => review(list.filter(w => w.activity !== 'skip' && ACT[w.activity] && w.minutes > 0)), er => toast(aiErr(er)));
+  const rc = readingCard('data:' + (shared.image.type || 'image/jpeg') + ';base64,' + shared.image.data), closeR = openModal('📷 Peloton photo', h('div', { class: 'log-body' }, rc.el));
+  readWorkouts(null, shared.image).then(list => { rc.stop(); closeR(); review(list.filter(w => w.activity !== 'skip' && ACT[w.activity] && w.minutes > 0)); }, er => { rc.stop(); closeR(); toast(aiErr(er)); });
   function review(list) {
     if (!list.length) { toast('No workout found in that photo'); openLog(); return; }
     if (list.length === 1) { openLog(readToPreset(list[0])); return; }
@@ -3784,7 +3847,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v1.7 · Dec 7, 2026';
+const APP_VERSION = 'v1.8 · Dec 7, 2026';
 boot();
 
 </script>
