@@ -577,6 +577,7 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .news-now { background: var(--panel2); border-radius: 10px; padding: 8px 10px; font-weight: 700; }
 .news-next { display: flex; gap: 10px; align-items: center; text-align: left; background: var(--panel2); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
 .news-next > div { flex: 1; } .news-next b { display: block; font-size: 15px; } .news-next small { display: block; font-size: 13px; opacity: .8; } .news-next .bar { margin-top: 6px; }
+.tab-new { position: absolute; top: 3px; left: calc(50% + 6px); height: 16px; padding: 0 5px; border-radius: 8px; background: #c9a227; color: #3a2a06; font-size: 9px; font-style: normal; font-weight: 800; letter-spacing: .04em; line-height: 16px; box-shadow: 0 0 0 2px #efe7d6; }
 </style>
 </head>
 <body>
@@ -3777,59 +3778,104 @@ function maybeTour(id) {
   const mode = !s['w_' + id] ? (dec ? 'welcome+passage' : 'welcome') : dec && !s['p_' + id] ? 'passage' : null;
   if (mode) { tourOpen = true; setTimeout(() => { tourOpen = false; if (me() === id && !document.querySelector('.modal-back')) openTour(id, mode); }, 400); }
 }
-// 🆕 What's new, for the Pups (Chris, Dec 8, 2026: "a pop-up card to explain new badges and features for the kids").
-// Shown once per kid per phone (pack_news → <id>_<NEWS_V>), replayable from the Codex. Bump NEWS_V and add cards for the next round.
-const NEWS_V = 1;
-function newsCards(id) {
-  const list = badgeValues(id), got = list.filter(b => b.tier), wk = weekKey(AZ.today()), top = weekLeaders(wk), g = weekGap(id), left = daysBetween(AZ.today(), addDays(wk, 6));
-  const next = list.filter(b => b.next).sort((a, b) => (a.next - a.v) / a.next - (b.next - b.v) / b.next)[0];
-  const medals = (arr) => h('div', { class: 'news-medals' }, arr);
-  const now = top.includes(id) ? h('p', { class: 'news-now' }, '👑 Right now that\'s YOU! Keep it until Sunday night.')
-    : h('p', { class: 'news-now' }, (top.length ? 'Right now it\'s ' + nameList(top) + '. ' : 'Nobody has it yet this week. ') + (g.kind === 'behind' ? 'You\'re ' + g.gap.toLocaleString() + ' Laurels behind' : 'Your next Laurels can take it') + (left ? ', with ' + left + (left === 1 ? ' day' : ' days') + ' to go.' : ' today!'));
+// 🆕 What's new (Chris, Dec 8, 2026: "a pop-up card to explain new badges and features for the kids", then "the same for the adults",
+// a 🆕 dot, and reuse it for each release). NEWS holds one entry per release and audience, newest last. Each person sees the newest one
+// for them once per phone (pack_news → <id>_<v>) and a 🆕 dot on its tab until they visit that tab (pack_news_dot → <id>_<v>).
+// Next release: add { v: 2, who, dot, title, go, cards } entries below; nothing else changes.
+const NEWS = [
+  { v: 1, who: 'pup', dot: 'progress', title: 'badges & the weekly Primus', go: ['progress', '.badge-case', '🏅 See my badges'], cards: newsPup1 },
+  { v: 1, who: 'proctor', dot: 'progress', title: 'badges, steps & the weekly Primus', go: ['progress', '.badge-case', '🏅 See my badges'], cards: newsAdult1 },
+];
+function newsFor(id) { const w = isPup(id) ? 'pup' : 'proctor'; return NEWS.filter(n => n.who === w || n.who === 'all').slice(-1)[0] || null; }
+const newsMedals = arr => h('div', { class: 'news-medals' }, arr);
+// Shared cards: your badges with the closest next one, and a live line on this week's Primus
+function newsMyBadges(id, kid) {
+  const list = badgeValues(id), got = list.filter(b => b.tier), next = list.filter(b => b.next).sort((a, b) => (a.next - a.v) / a.next - (b.next - b.v) / b.next)[0];
+  return tourCard(got.length ? newsMedals(got.slice(0, 4).map(b => badgeMedal(b, b.tier, 56))) : newsMedals([badgeMedal(next || list[0], 0, 64)]),
+    got.length ? (kid ? 'You already have ' : 'You have ') + got.length + (got.length === 1 ? ' badge' : ' badges') + (kid ? '!' : ' already') : 'Your first badge is close',
+    next ? h('div', { class: 'news-next' }, badgeMedal(next, next.tier + 1, 44), h('div', null, h('b', null, 'Next up: ' + next.name + ' · ' + BADGE_TIERS[next.tier + 1].n), h('small', null, next.v.toLocaleString() + ' of ' + next.next.toLocaleString() + ' ' + unitOf(next, next.next)),
+      h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(next.v / next.next * 100) + '%' })))) : null,
+    h('p', null, 'Find all of them on the ', h('b', null, 'Progress'), ' tab. Tap a medal to see what it takes' + (kid ? '.' : '; open anyone\'s Pack card to see theirs.')));
+}
+function newsPrimusNow(id) {
+  const wk = weekKey(AZ.today()), top = weekLeaders(wk), g = weekGap(id), left = daysBetween(AZ.today(), addDays(wk, 6));
+  if (top.includes(id)) return h('p', { class: 'news-now' }, '👑 Right now that\'s YOU! Keep it until Sunday night.');
+  return h('p', { class: 'news-now' }, (top.length ? 'Right now it\'s ' + nameList(top) + '. ' : 'Nobody has it yet this week. ') + (g.kind === 'behind' ? 'You\'re ' + g.gap.toLocaleString() + ' Laurels behind' : 'Your next Laurels can take it') + (left ? ', with ' + left + (left === 1 ? ' day' : ' days') + ' to go.' : ' today!'));
+}
+function newsPup1(id) {
   return [
-    tourCard(medals([0, 1, 2].map(t => badgeMedal(BADGE.days, t + 1, 64))), 'New: Badges!',
+    tourCard(newsMedals([0, 1, 2].map(t => badgeMedal(BADGE.days, t + 1, 64))), 'New: Badges!',
       h('p', null, 'Badges are medals you earn by doing things again and again: Active Days, taekwondo, dog walks, playing outside, cheering and more.'),
       h('p', null, 'Every badge has three levels: ', h('b', null, 'Bronze'), ', then ', h('b', null, 'Silver'), ', then ', h('b', null, 'Gold ✦'), '. Gold takes most of the year!')),
-    tourCard(got.length ? medals(got.slice(0, 4).map(b => badgeMedal(b, b.tier, 56))) : medals([badgeMedal(next || list[0], 0, 64)]), got.length ? 'You already have ' + got.length + (got.length === 1 ? ' badge!' : ' badges!') : 'Your first badge is close',
-      next ? h('div', { class: 'news-next' }, badgeMedal(next, next.tier + 1, 44), h('div', null, h('b', null, 'Next up: ' + next.name + ' · ' + BADGE_TIERS[next.tier + 1].n), h('small', null, next.v.toLocaleString() + ' of ' + next.next.toLocaleString() + ' ' + unitOf(next, next.next)),
-        h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(next.v / next.next * 100) + '%' })))) : null,
-      h('p', null, 'Find all of them on the ', h('b', null, 'Progress'), ' tab. Tap a medal to see what it takes.')),
-    tourCard(medals([badgeMedal(BADGE.primus, 3, 72)]), 'Primus of the Week',
+    newsMyBadges(id, true),
+    tourCard(newsMedals([badgeMedal(BADGE.primus, 3, 72)]), 'Primus of the Week',
       h('p', null, 'Whoever earns the most Laurels from ', h('b', null, 'Monday to Sunday'), ' is the Primus of the Week and wears the crown. It starts fresh every Monday, so ', h('b', null, 'anyone can win it'), ', even against Mom and Dad!'),
-      now, h('p', null, 'Win weeks to earn the Primus badge. Look under ', h('b', null, 'This week'), ' on Today to see who\'s ahead.')),
+      newsPrimusNow(id), h('p', null, 'Win weeks to earn the Primus badge. Look under ', h('b', null, 'This week'), ' on Today to see who\'s ahead.')),
     tourCard('📜', 'Cheer each other on',
       h('p', null, 'When anyone earns a badge, it shows up in the ', h('b', null, 'Chronicle'), ' with the medal.'),
       h('p', null, 'Tap ❤️ or write something nice to cheer them on. Cheering earns ', h('b', null, 'you'), ' Laurels too!')),
   ];
 }
+function newsAdult1(id) {
+  const S = RULES.steps, t = AZ.today(), wk = weekKey(t), arch = primusLeaders(), mineSteps = range(wk, t).filter(d => (stepsOf(id, d) || 0) >= S.goal).length;
+  return [
+    tourCard(newsMedals([0, 1, 2].map(x => badgeMedal(BADGE.peloton, x + 1, 64))), 'New: Badges',
+      h('p', null, 'Medals for doing the things that matter again and again: Active Days, Standards met, the chain, workouts together, long efforts, dog walks, Peloton classes, 10K-step days, cheering and more.'),
+      h('p', null, h('b', null, 'Bronze'), ', ', h('b', null, 'Silver'), ', then ', h('b', null, 'Gold ✦'), '. Gold takes most of a year. Badges are for bragging: they add no Laurels, and every level earned posts in the ', h('b', null, 'Chronicle'), ' so the pack can cheer it.')),
+    newsMyBadges(id, false),
+    tourCard(newsMedals([badgeMedal(BADGE.primus, 3, 72)]), 'Two titles now',
+      h('p', null, h('b', null, '♛ Primus of the Week'), ': the most Laurels Monday to Sunday, fresh every Monday, so everyone has a real shot every week. Under ', h('b', null, 'This week'), ' on Today, and a crown beside the name on the Pack card.'),
+      newsPrimusNow(id),
+      h('p', null, h('b', null, '♛ Arch Primus'), ': the most Laurels this year' + (arch.length ? ' (now ' + nameList(arch) + ')' : '') + '. It\'s the pill on the Pack card and the middle tile on the banner.')),
+    tourCard('👟', 'Steps (parents)',
+      h('p', null, h('b', null, S.goal.toLocaleString() + ' steps = +' + S.pts + ' Laurels'), ', +' + S.per1k + ' per 1,000 more, up to +' + S.cap + ' a day. Type your phone\'s number on the ', h('b', null, 'Goals'), ' tab for today, yesterday or the day before.'),
+      h('p', null, 'From 5pm, ', h('b', null, 'Needs you'), ' asks for today\'s steps (and yesterday\'s until noon). On a short day tap ', h('b', null, 'Under 10K · skip'), ' and it stops asking.'),
+      h('p', { class: 'news-now' }, mineSteps ? '✓ ' + mineSteps + (mineSteps === 1 ? ' day' : ' days') + ' of 10K this week' : 'No 10K days entered yet this week'),
+      h('p', null, 'Steps are a bonus: no minutes or Active Days, so a logged walk isn\'t counted twice. "Days of 10,000 steps" can be a goal.')),
+    tourCard('🧰', 'Also new',
+      h('ul', { class: 'tour-list' },
+        h('li', null, '🔎 ', h('b', null, 'Preview'), ' in "⏱ Got a few minutes?": pick a workout and see its Laurels, ≈ calories and what it adds in Fuel, before you do it'),
+        h('li', null, '📷 Photos of a Peloton screen are read more carefully, and you check every number before it\'s saved'),
+        h('li', null, '📊 Fuel\'s Insights now run Monday to Sunday, like the Pack'),
+        h('li', null, '🆕 A dot on a tab marks where something new is'))),
+  ];
+}
 let newsOpen = false;
 function openNews(id) {
-  const cards = newsCards(id), body = h('div', { class: 'tour news' }); let i = 0; newsOpen = true;
-  const done = () => { const k = Local.get('news', {}) || {}; k[id + '_' + NEWS_V] = 1; Local.set('news', k); newsOpen = false; };
+  const n = newsFor(id); if (!n) return;
+  const cards = n.cards(id), body = h('div', { class: 'tour news' }); let i = 0; newsOpen = true;
+  const done = () => { const k = Local.get('news', {}) || {}; k[id + '_' + n.v] = 1; Local.set('news', k); newsOpen = false; };
   function draw() {
     clear(body).appendChild(cards[i]);
     body.appendChild(h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, cards.map((_, j) => h('i', { class: j === i ? 'on' : '' }))));
     const last = i === cards.length - 1;
     body.appendChild(h('div', { class: 'two' }, i ? h('button', { class: 'btn-ghost', type: 'button', onclick: () => { i--; draw(); } }, '‹ Back') : h('button', { class: 'btn-ghost', type: 'button', onclick: () => close() }, 'Later'),
-      last ? h('button', { class: 'btn-primary', type: 'button', onclick: () => { close(); jumpTo('progress', '.badge-case'); } }, '🏅 See my badges') : h('button', { class: 'btn-primary', type: 'button', onclick: () => { i++; draw(); } }, 'Next ›')));
+      last ? h('button', { class: 'btn-primary', type: 'button', onclick: () => { close(); if (n.go) jumpTo(n.go[0], n.go[1]); } }, n.go ? n.go[2] : 'Got it') : h('button', { class: 'btn-primary', type: 'button', onclick: () => { i++; draw(); } }, 'Next ›')));
   }
   let x0 = null; body.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   body.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) < 50) return; if (dx < 0 && i < cards.length - 1) i++; else if (dx > 0 && i) i--; else return; draw(); });
-  const close = openModal('🆕 What\'s new, ' + M(id).name + '!', body, { onClose: done }); draw();
+  const close = openModal('🆕 What\'s new, ' + M(id).name + (isPup(id) ? '!' : ''), body, { onClose: done }); draw();
 }
-// On open, after the welcome tour is done, before the later-points splash and the rules tip. Pups only. Tests opt in with news_test.
+// On open, after the welcome tour is done, before the later-points splash and the rules tip. Tests opt in with news_test.
 function maybeNews() {
-  const id = me(); if (!id || !isPup(id) || PREVIEW || newsOpen || tourOpen || preseason() || (navigator.webdriver && !Local.get('news_test', false))) return;
-  if (!(Local.get('tour', {}) || {})['w_' + id] || document.querySelector('.modal-back, .cheer-toast')) return;
-  if ((Local.get('news', {}) || {})[id + '_' + NEWS_V]) return;
+  const id = me(); if (!id || PREVIEW || newsOpen || tourOpen || preseason() || (navigator.webdriver && !Local.get('news_test', false))) return;
+  const n = newsFor(id); if (!n || !(Local.get('tour', {}) || {})['w_' + id] || document.querySelector('.modal-back, .cheer-toast')) return;
+  if ((Local.get('news', {}) || {})[id + '_' + n.v]) return;
   openNews(id);
+}
+// The 🆕 dot: which tab carries it for this person right now (visiting that tab clears it)
+function newsDot(id) {
+  const n = newsFor(id); if (!n || !n.dot || preseason()) return null;
+  const k = id + '_' + n.v, seen = Local.get('news_dot', {}) || {}; if (seen[k]) return null;
+  if (TAB === n.dot) { seen[k] = 1; Local.set('news_dot', seen); return null; }
+  return n.dot;
 }
 function openCodex() {
   const P = RULES.proctor, K = RULES.pup, G = RULES.growth, body = h('div', { class: 'log-body codex' });
   const sec = (title, intro) => { body.appendChild(h('h3', null, title)); if (intro) body.appendChild(h('p', null, intro)); };
   const table = rows => { const tb = h('table', null); rows.forEach(r => tb.appendChild(h('tr', null, h('td', null, r[0]), h('td', null, r[1])))); body.appendChild(tb); };
   body.appendChild(h('button', { class: 'btn-ghost', type: 'button', style: 'margin-bottom:8px', onclick: () => { closeCx(); openTour(me(), 'welcome'); } }, '▶ Replay the welcome tour'));
-  if (isPup(me())) body.appendChild(h('button', { class: 'btn-ghost', type: 'button', style: 'margin-bottom:8px', onclick: () => { closeCx(); openNews(me()); } }, '🆕 What\'s new: badges & the weekly Primus'));
+  if (newsFor(me())) body.appendChild(h('button', { class: 'btn-ghost', type: 'button', style: 'margin-bottom:8px', onclick: () => { closeCx(); openNews(me()); } }, '🆕 What\'s new: ' + newsFor(me()).title));
   // Chris, Nov 27, 2026: say first, in kid words, why Merit and the Primus both matter, before any numbers.
   sec('Two things to know first');
   body.appendChild(h('div', { class: 'cx-big' },
@@ -4084,8 +4130,8 @@ function render() {
   tb.hidden = false;
   const se = currentSeason();
   document.getElementById('season').textContent = (preseason() ? 'Starts ' + fmtShort(se.start) : se.name + ' · ' + se.sub) + ' · ' + M(id).name;
-  const nCheer = unseenCheers().length;
-  [['today', '🏠', 'Today'], ['progress', '📈', 'Progress'], ['goals', '🎯', 'Goals'], ['pack', '🐺', 'Pack'], ['chronicle', '📜', 'Chronicle']].forEach(t => tb.appendChild(h('button', { class: TAB === t[0] ? 'on' : '', type: 'button', 'aria-current': TAB === t[0] ? 'page' : null, onclick: () => go(t[0]) }, h('span', { 'aria-hidden': 'true' }, t[1]), t[2], t[0] === 'chronicle' && nCheer ? h('i', { class: 'tab-badge', 'aria-label': nCheer + ' new for you' }, String(nCheer)) : null)));
+  const nCheer = unseenCheers().length, dotTab = newsDot(id);
+  [['today', '🏠', 'Today'], ['progress', '📈', 'Progress'], ['goals', '🎯', 'Goals'], ['pack', '🐺', 'Pack'], ['chronicle', '📜', 'Chronicle']].forEach(t => tb.appendChild(h('button', { class: TAB === t[0] ? 'on' : '', type: 'button', 'aria-current': TAB === t[0] ? 'page' : null, onclick: () => go(t[0]) }, h('span', { 'aria-hidden': 'true' }, t[1]), t[2], t[0] === 'chronicle' && nCheer ? h('i', { class: 'tab-badge', 'aria-label': nCheer + ' new for you' }, String(nCheer)) : t[0] === dotTab ? h('i', { class: 'tab-new', 'aria-label': 'Something new here' }, 'NEW') : null)));
   updateBadge();
   if (!PREVIEW && !toastNewCheers.done) { toastNewCheers.done = true; setTimeout(toastNewCheers, 900); }
   const fab = document.getElementById('fab'); fab.hidden = false; fab.className = 'fab icon-fab'; fab.setAttribute('aria-label', isPup(id) ? 'I moved! Log something' : 'Log a workout');
@@ -4194,7 +4240,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.3 · Dec 8, 2026';
+const APP_VERSION = 'v2.4 · Dec 8, 2026';
 boot();
 
 </script>

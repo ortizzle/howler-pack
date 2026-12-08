@@ -293,10 +293,14 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
   - The Today card shows live standings.
   - **Bragging rights only: no Merit changes hands** (keeps the scoring simulation valid).
 
-## 🆕 What's new for the Pups (Chris, Dec 8, 2026: "a pop-up card to explain new badges and features for the kids")
+## 🆕 What's new, every release (Chris, Dec 8, 2026: "a pop-up card to explain new badges and features for the kids", then "the same for the adults. I like the new dot idea and reuse ideas")
 
-- `openNews(id)` / `newsCards(id)`: four swipeable cards in the tour's style: Badges (Bronze/Silver/Gold), your badges so far plus the closest next one with a bar, Primus of the Week (live: "Right now that's YOU!" or the gap and days left), and cheering badges in the Chronicle. The last button is **🏅 See my badges** (→ Progress, `.badge-case`).
-- **Pups only, once per kid per phone** (`pack_news` → `<id>_<NEWS_V>`), from `boot` via `maybeNews` (1.0 s, before `laterSplash` and `ruleTip`), only once the welcome tour is done and nothing else is open. Replay: the Codex's "🆕 What's new" button (Pups). Next round: bump `NEWS_V` and change the cards. Skipped in sample mode and automated browsers unless `pack_news_test` is set. No steps, weight or food words (they're parents-only or off-limits).
+- **`NEWS`** holds one entry per release and audience, newest last: `{ v, who: 'pup' | 'proctor' | 'all', dot, title, go: [tab, selector, button label], cards: fn(id) }`. `newsFor(id)` picks the newest for that person. **Next release: add entries with `v: 2` and a cards function; nothing else changes.** Only the newest unseen release shows, never a backlog.
+- `openNews(id)`: swipeable cards in the tour's style (Later / Back / Next, swipe, dots); the last button follows `go`. Seen once per person per phone (`pack_news` → `<id>_<v>`), from `boot` via `maybeNews` (1.0 s, before `laterSplash` and `ruleTip`), once the welcome tour is done and nothing else is open. Replay: the Codex's "🆕 What's new: <title>" button. Skipped in sample mode and automated browsers unless `pack_news_test` is set.
+- **The 🆕 dot**: a small gold "NEW" tag on the release's `dot` tab (`newsDot`, `.tab-new`) until that person visits the tab (`pack_news_dot` → `<id>_<v>`). The red Chronicle count wins if both would show.
+- **v1 (Dec 8, 2026)**, dot on Progress, last button 🏅 See my badges:
+  - Pups (`newsPup1`): Badges (Bronze/Silver/Gold), your badges + the closest next one (`newsMyBadges`), Primus of the Week with a live line (`newsPrimusNow`), cheering badges in the Chronicle. No steps, weight or food words.
+  - Parents (`newsAdult1`): Badges, your badges, the two titles (weekly Primus with the live line, Arch Primus), 👟 Steps (scoring, the 5pm reminder, Under 10K · skip, this week's 10K days), and Also new (Preview, photo reading, Fuel's Mon–Sun Insights, the dot).
 
 ## Welcome tour
 
