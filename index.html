@@ -572,7 +572,11 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .cx-bdg { display: flex; gap: 10px; align-items: center; } .cx-bdg b { display: block; font-size: 14px; } .cx-bdg small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 .steps-need p { margin: 0 0 8px; font-size: 14.5px; } .steps-need .steps-skip { margin-top: 8px; min-height: 44px; }
 .wp-list { margin-top: 4px; }
-.steps-card .steps-skip { width: 100%; margin-top: 8px; min-height: 44px; } .steps-card .steps-skip.on { opacity: .75; }
+.steps-card .steps-skip { width: 100%; margin: 8px 0 18px; min-height: 44px; } .steps-card .steps-skip.on { opacity: .75; }
+.news-medals { display: flex; justify-content: center; gap: 6px; } .news-medals svg { flex: none; }
+.news-now { background: var(--panel2); border-radius: 10px; padding: 8px 10px; font-weight: 700; }
+.news-next { display: flex; gap: 10px; align-items: center; text-align: left; background: var(--panel2); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+.news-next > div { flex: 1; } .news-next b { display: block; font-size: 15px; } .news-next small { display: block; font-size: 13px; opacity: .8; } .news-next .bar { margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -3535,22 +3539,23 @@ function skipSteps(day, on) {
   Object.keys(k).forEach(d => { if (d < addDays(t, -14)) delete k[d]; }); Local.set('steps_skip', k); render();
   toast(on ? '👟 Skipped ' + when + ': no reminder for it. You can still add steps here.' : '👟 Reminder back on for ' + when + '.');
 }
+let stepsPick = null;   // the day picked on the card, kept for 5 minutes so Save / Skip (which redraw the tab) don't jump back to Today
 function stepsCard(id) {
   const S = RULES.steps, t = AZ.today(), c = card('👟 STEPS', '10K = +' + S.pts + ' · +' + S.per1k + ' per 1,000 more', 'steps-card'), body = h('div');
-  let day = t;
+  let day = stepsPick && Date.now() - stepsPick.at < 300000 && stepsPick.d >= addDays(t, -2) && stepsPick.d <= t ? stepsPick.d : t;
   function draw() {
     clear(body);
     const cur = stepsOf(id, day), days3 = [[t, 'Today'], [addDays(t, -1), 'Yesterday'], [addDays(t, -2), DOWS[dow(addDays(t, -2))]]];
-    body.appendChild(h('div', { class: 'seg steps-day', role: 'group', 'aria-label': 'Which day' }, days3.map(([d, l]) => h('button', { class: 'seg-b' + (d === day ? ' on' : ''), type: 'button', 'aria-pressed': d === day ? 'true' : 'false', onclick: () => { day = d; draw(); } }, l + (stepsOf(id, d) != null ? ' ✓' : '')))));
+    body.appendChild(h('div', { class: 'seg steps-day', role: 'group', 'aria-label': 'Which day' }, days3.map(([d, l]) => h('button', { class: 'seg-b' + (d === day ? ' on' : ''), type: 'button', 'aria-pressed': d === day ? 'true' : 'false', onclick: () => { day = d; stepsPick = { d, at: Date.now() }; draw(); } }, l + (stepsOf(id, d) != null ? ' ✓' : '')))));
     const inp = h('input', { class: 'txt steps-in', type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'e.g. 10,400', 'aria-label': 'Steps for ' + (day === t ? 'today' : fmtDow(day)) });
     if (cur != null) inp.value = cur.toLocaleString();
     const pv = h('small', { class: 'steps-pv' }), num = () => +String(inp.value).replace(/[^0-9]/g, '') || 0;
     const upd = () => { const n = num(), p = stepPts(n); pv.textContent = !n ? 'Type the number from your phone\'s step counter.' : p ? '= +' + p + ' Laurels' + (p >= S.cap ? ' (the most for a day)' : '') : (S.goal - n).toLocaleString() + ' more steps for +' + S.pts; pv.classList.toggle('go', p > 0); };
     inp.addEventListener('input', upd); upd();
-    const save = h('button', { class: 'btn-primary steps-save', type: 'button', onclick: () => saveSteps(id, day, num()) }, cur != null ? 'Update' : 'Save');
+    const save = h('button', { class: 'btn-primary steps-save', type: 'button', onclick: () => { stepsPick = { d: day, at: Date.now() }; saveSteps(id, day, num()); } }, cur != null ? 'Update' : 'Save');
     body.appendChild(h('div', { class: 'steps-row' }, inp, save)); body.appendChild(pv);
     if (cur == null) { const sk = stepsSkipped(day), wd_ = day === t ? 'today' : day === addDays(t, -1) ? 'yesterday' : fmtDow(day);
-      body.appendChild(h('button', { class: 'btn-ghost steps-skip' + (sk ? ' on' : ''), type: 'button', 'aria-pressed': sk ? 'true' : 'false', onclick: () => skipSteps(day, !sk) }, sk ? '✓ Skipped ' + wd_ + ' (under 10K) · undo' : 'Under 10K ' + wd_ + ' · skip')); }
+      body.appendChild(h('button', { class: 'btn-ghost steps-skip' + (sk ? ' on' : ''), type: 'button', 'aria-pressed': sk ? 'true' : 'false', onclick: () => { stepsPick = { d: day, at: Date.now() }; skipSteps(day, !sk); } }, sk ? '✓ Skipped ' + wd_ + ' (under 10K) · undo' : 'Under 10K ' + wd_ + ' · skip')); }
     const wk = weekKey(t), strip = h('div', { class: 'steps-week' }); let wp = 0, wd = 0;
     range(wk, addDays(wk, 6)).forEach(d => { const n = stepsOf(id, d), p = n ? stepPts(n) : 0; wp += p; if (p) wd++;
       strip.appendChild(h('div', { class: 'sw-d' + (p ? ' hit' : '') + (d === t ? ' today' : '') + (d > t ? ' later' : '') }, h('small', null, DOWS[dow(d)].slice(0, 2)),
@@ -3772,11 +3777,59 @@ function maybeTour(id) {
   const mode = !s['w_' + id] ? (dec ? 'welcome+passage' : 'welcome') : dec && !s['p_' + id] ? 'passage' : null;
   if (mode) { tourOpen = true; setTimeout(() => { tourOpen = false; if (me() === id && !document.querySelector('.modal-back')) openTour(id, mode); }, 400); }
 }
+// 🆕 What's new, for the Pups (Chris, Dec 8, 2026: "a pop-up card to explain new badges and features for the kids").
+// Shown once per kid per phone (pack_news → <id>_<NEWS_V>), replayable from the Codex. Bump NEWS_V and add cards for the next round.
+const NEWS_V = 1;
+function newsCards(id) {
+  const list = badgeValues(id), got = list.filter(b => b.tier), wk = weekKey(AZ.today()), top = weekLeaders(wk), g = weekGap(id), left = daysBetween(AZ.today(), addDays(wk, 6));
+  const next = list.filter(b => b.next).sort((a, b) => (a.next - a.v) / a.next - (b.next - b.v) / b.next)[0];
+  const medals = (arr) => h('div', { class: 'news-medals' }, arr);
+  const now = top.includes(id) ? h('p', { class: 'news-now' }, '👑 Right now that\'s YOU! Keep it until Sunday night.')
+    : h('p', { class: 'news-now' }, (top.length ? 'Right now it\'s ' + nameList(top) + '. ' : 'Nobody has it yet this week. ') + (g.kind === 'behind' ? 'You\'re ' + g.gap.toLocaleString() + ' Laurels behind' : 'Your next Laurels can take it') + (left ? ', with ' + left + (left === 1 ? ' day' : ' days') + ' to go.' : ' today!'));
+  return [
+    tourCard(medals([0, 1, 2].map(t => badgeMedal(BADGE.days, t + 1, 64))), 'New: Badges!',
+      h('p', null, 'Badges are medals you earn by doing things again and again: Active Days, taekwondo, dog walks, playing outside, cheering and more.'),
+      h('p', null, 'Every badge has three levels: ', h('b', null, 'Bronze'), ', then ', h('b', null, 'Silver'), ', then ', h('b', null, 'Gold ✦'), '. Gold takes most of the year!')),
+    tourCard(got.length ? medals(got.slice(0, 4).map(b => badgeMedal(b, b.tier, 56))) : medals([badgeMedal(next || list[0], 0, 64)]), got.length ? 'You already have ' + got.length + (got.length === 1 ? ' badge!' : ' badges!') : 'Your first badge is close',
+      next ? h('div', { class: 'news-next' }, badgeMedal(next, next.tier + 1, 44), h('div', null, h('b', null, 'Next up: ' + next.name + ' · ' + BADGE_TIERS[next.tier + 1].n), h('small', null, next.v.toLocaleString() + ' of ' + next.next.toLocaleString() + ' ' + unitOf(next, next.next)),
+        h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(next.v / next.next * 100) + '%' })))) : null,
+      h('p', null, 'Find all of them on the ', h('b', null, 'Progress'), ' tab. Tap a medal to see what it takes.')),
+    tourCard(medals([badgeMedal(BADGE.primus, 3, 72)]), 'Primus of the Week',
+      h('p', null, 'Whoever earns the most Laurels from ', h('b', null, 'Monday to Sunday'), ' is the Primus of the Week and wears the crown. It starts fresh every Monday, so ', h('b', null, 'anyone can win it'), ', even against Mom and Dad!'),
+      now, h('p', null, 'Win weeks to earn the Primus badge. Look under ', h('b', null, 'This week'), ' on Today to see who\'s ahead.')),
+    tourCard('📜', 'Cheer each other on',
+      h('p', null, 'When anyone earns a badge, it shows up in the ', h('b', null, 'Chronicle'), ' with the medal.'),
+      h('p', null, 'Tap ❤️ or write something nice to cheer them on. Cheering earns ', h('b', null, 'you'), ' Laurels too!')),
+  ];
+}
+let newsOpen = false;
+function openNews(id) {
+  const cards = newsCards(id), body = h('div', { class: 'tour news' }); let i = 0; newsOpen = true;
+  const done = () => { const k = Local.get('news', {}) || {}; k[id + '_' + NEWS_V] = 1; Local.set('news', k); newsOpen = false; };
+  function draw() {
+    clear(body).appendChild(cards[i]);
+    body.appendChild(h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, cards.map((_, j) => h('i', { class: j === i ? 'on' : '' }))));
+    const last = i === cards.length - 1;
+    body.appendChild(h('div', { class: 'two' }, i ? h('button', { class: 'btn-ghost', type: 'button', onclick: () => { i--; draw(); } }, '‹ Back') : h('button', { class: 'btn-ghost', type: 'button', onclick: () => close() }, 'Later'),
+      last ? h('button', { class: 'btn-primary', type: 'button', onclick: () => { close(); jumpTo('progress', '.badge-case'); } }, '🏅 See my badges') : h('button', { class: 'btn-primary', type: 'button', onclick: () => { i++; draw(); } }, 'Next ›')));
+  }
+  let x0 = null; body.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  body.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) < 50) return; if (dx < 0 && i < cards.length - 1) i++; else if (dx > 0 && i) i--; else return; draw(); });
+  const close = openModal('🆕 What\'s new, ' + M(id).name + '!', body, { onClose: done }); draw();
+}
+// On open, after the welcome tour is done, before the later-points splash and the rules tip. Pups only. Tests opt in with news_test.
+function maybeNews() {
+  const id = me(); if (!id || !isPup(id) || PREVIEW || newsOpen || tourOpen || preseason() || (navigator.webdriver && !Local.get('news_test', false))) return;
+  if (!(Local.get('tour', {}) || {})['w_' + id] || document.querySelector('.modal-back, .cheer-toast')) return;
+  if ((Local.get('news', {}) || {})[id + '_' + NEWS_V]) return;
+  openNews(id);
+}
 function openCodex() {
   const P = RULES.proctor, K = RULES.pup, G = RULES.growth, body = h('div', { class: 'log-body codex' });
   const sec = (title, intro) => { body.appendChild(h('h3', null, title)); if (intro) body.appendChild(h('p', null, intro)); };
   const table = rows => { const tb = h('table', null); rows.forEach(r => tb.appendChild(h('tr', null, h('td', null, r[0]), h('td', null, r[1])))); body.appendChild(tb); };
   body.appendChild(h('button', { class: 'btn-ghost', type: 'button', style: 'margin-bottom:8px', onclick: () => { closeCx(); openTour(me(), 'welcome'); } }, '▶ Replay the welcome tour'));
+  if (isPup(me())) body.appendChild(h('button', { class: 'btn-ghost', type: 'button', style: 'margin-bottom:8px', onclick: () => { closeCx(); openNews(me()); } }, '🆕 What\'s new: badges & the weekly Primus'));
   // Chris, Nov 27, 2026: say first, in kid words, why Merit and the Primus both matter, before any numbers.
   sec('Two things to know first');
   body.appendChild(h('div', { class: 'cx-big' },
@@ -4060,6 +4113,7 @@ async function boot() {
   if (me()) ensureFamily();
   render();
   if (Sync.on()) { await Sync.pull(); afterSync(); }
+  setTimeout(maybeNews, 1000);
   setTimeout(laterSplash, 1200);
   setTimeout(ruleTip, 1500);
   document.getElementById('gear').addEventListener('click', openSettings);
@@ -4140,7 +4194,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.2 · Dec 7, 2026';
+const APP_VERSION = 'v2.3 · Dec 8, 2026';
 boot();
 
 </script>
