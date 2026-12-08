@@ -80,7 +80,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .rt-today { font-size: 15px; margin: 6px 0 0; }
 .sc-list { list-style: none; padding: 0; margin: 0; } .sc-list li { padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.06); } .sc-list li b { display: block; font-size: 15px; } .sc-list li small { color: var(--muted); font-size: 13px; } .sc-list li.ok b { color: #2e7d32; } .sc-list li.bad b { color: #b3261e; }
 .post { padding: 12px 14px !important; } .post-new { box-shadow: 0 0 0 2px var(--gold, #c9a227) !important; } .post-head { display: flex; align-items: center; gap: 6px; } .post-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--pc); flex: 0 0 auto; } .post-name { color: var(--pc); font-family: var(--fh); font-size: 17px; } .post-date { color: var(--muted); font-size: 13px; flex: 1; }
-.post-pts { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(160,120,40,.35); background: rgba(201,162,39,.1); font: inherit; font-weight: 700; color: var(--accent); cursor: pointer; } .post-body { margin: 6px 0 4px 16px; font-size: 15px; } .post-item small { color: var(--muted); } .post-breakdown { margin: 4px 0 6px; }
+.post-pts { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(160,120,40,.35); background: rgba(201,162,39,.1); font: inherit; font-weight: 700; color: var(--accent); cursor: pointer; } .post-body { margin: 6px 0 4px 16px; font-size: 15px; } .post-item small { color: var(--muted); } .post-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; } .post-edit { margin-left: auto; min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--accent); cursor: pointer; } .post-breakdown { margin: 4px 0 6px; }
 .post-ms { background: linear-gradient(180deg, rgba(201,162,39,.12), transparent) !important; } .post-ms-body { display: flex; gap: 10px; align-items: center; margin: 6px 0; font-size: 16px; font-weight: 600; } .post-ms-ic { font-size: 28px; }
 .post-bar { display: flex; gap: 8px; margin-top: 6px; align-items: center; } .post-btn { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(120,90,40,.3); background: transparent; font: inherit; cursor: pointer; color: inherit; } .post-btn.on { background: rgba(179,28,30,.1); border-color: rgba(179,28,30,.4); } .post-likes { font-size: 14px; color: var(--muted); }
 .post-bd-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid rgba(0,0,0,.06); font-size: 14px; } .post-bd-row b { color: var(--gold, #a07800); white-space: nowrap; } .post-breakdown .pb-head { margin: 8px 0 2px; font-size: 14px; }
@@ -898,6 +898,8 @@ const ACTIVITIES = [
   { id: 'stretch', name: 'Stretch', long: 'Stretch', icon: '🤸', group: 'Peloton', met: [2.3, 2.3, 2.8], gentle: true },   // gentle: earns effort, but never counts toward an Active Day           // Compendium 2024: stretching, mild 2.3
   { id: 'meditate', name: 'Meditation', long: 'Meditation', icon: '🕯️', group: 'Peloton', met: [1, 1, 1], mind: true }, // not movement: low flat points, no Active Day
   { id: 'bootcamp', name: 'Bootcamp', long: 'Bootcamp', icon: '🔥', group: 'Peloton', met: [6, 8, 9] },
+  { id: 'cardio', name: 'Cardio', long: 'Cardio workout', icon: '💥', group: 'Peloton', met: [5, 6.5, 8], kidBoost: 1.5 },   // Peloton Cardio (HIIT, dance, boxing) and the kids' general cardio (Dec 8, 2026). Compendium 2024: aerobics/HIIT ~5–8. Pups earn 1.5× effort per minute
+  { id: 'mobility', name: 'Mobility', long: 'Mobility', icon: '🌀', group: 'Peloton', met: [2.3, 2.5, 3], gentle: true },  // Peloton Mobility (Dec 8, 2026): like Stretch, tops up movement but never makes an Active Day alone
   { id: 'dogwalk', name: 'Dog Walk', long: 'Dog Walk', icon: '🐕', group: 'Outside & Classes', met: [3, 3.5, 4.3], detail: 'dist' },
   { id: 'walk', name: 'Walk', long: 'Walk', icon: '🚶', group: 'Outside & Classes', met: [3, 3.5, 4.3], detail: 'dist' },
   { id: 'run', name: 'Run', long: 'Run', icon: '👟', group: 'Outside & Classes', met: [8, 9.8, 11.5], detail: 'dist' },
@@ -911,7 +913,7 @@ const ACTIVITIES = [
   { id: 'park', name: 'Park', long: 'Park', icon: '🛝', group: 'Outside & Classes', met: [3.5, 4.5, 5.8], hidden: true }, // folded into Active Play; kept so old entries still read
 ];
 const ACT = {}; ACTIVITIES.forEach(a => ACT[a.id] = a);
-const PUP_BUTTONS = ['tkd', 'dogwalk', 'play', 'run', 'walk', 'hike', 'yoga', 'ride', 'bike', 'tread'];
+const PUP_BUTTONS = ['tkd', 'dogwalk', 'play', 'cardio', 'run', 'walk', 'hike', 'yoga', 'ride', 'bike', 'tread'];
 // Minutes that count as movement (meditation is welcome, but it isn't movement)
 function moveMin(w) { return ACT[w.act] && ACT[w.act].mind ? 0 : w.min; }
 const FELT = { easy: { i: 0, label: 'Easy', ico: '🙂' }, normal: { i: 1, label: 'Normal', ico: '😤' }, brutal: { i: 2, label: 'Brutal', ico: '🥵' } };
@@ -1066,7 +1068,7 @@ function days(id, se) {
     workoutsOf(id, se.start, end).sort((a, b) => (a.date + (a.createdAt || 0)) < (b.date + (b.createdAt || 0)) ? -1 : 1).forEach(w => {
       const d = out[w.date] || (out[w.date] = { min: 0, metMin: 0, eff: 0, tog: 0, list: [], soft: 0, softMet: 0 });
       const mm = metFor(w), mind = ACT[w.act] && ACT[w.act].mind, soft = mind || (ACT[w.act] && ACT[w.act].gentle); d.min += soft ? 0 : w.min; d.metMin += soft ? 0 : mm.met * w.min; if (soft && !mind) { d.soft += w.min; d.softMet += mm.met * w.min; } d.list.push(w);
-      const raw = mind ? Math.floor(w.min / 10) : pup ? Math.floor(w.min / r.minPer) : Math.round(mm.met * w.min / r.effortDiv), cap = pup ? r.minCap : r.effortCap;
+      const raw = mind ? Math.floor(w.min / 10) : pup ? Math.floor(w.min * ((ACT[w.act] && ACT[w.act].kidBoost) || 1) / r.minPer) : Math.round(mm.met * w.min / r.effortDiv), cap = pup ? r.minCap : r.effortCap;
       w._eff = Math.max(0, Math.min(raw, cap - d.eff)); d.eff += w._eff; w._met = mm;
     });
     // stretching tops up real movement (up to as many minutes as you actually moved) but never makes an Active Day alone
@@ -1118,7 +1120,7 @@ function score(id, se) {
       .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(c => { const v = c.type === 'like' ? RULES.like : c.type === 'comment' ? RULES.comment : RULES.cheer, used = cheerDays[c.date] || 0, pts = Math.min(v, RULES.praiseDailyMax - used);
         if (pts > 0) { cheerDays[c.date] = used + pts; add(c.date, 'together', (c.type === 'like' ? 'Liked ' : c.type === 'comment' ? 'Commented on ' : 'Cheered ') + (c.tos && c.tos.length > 1 ? 'the family' : M(c.to).name) + (c.type === 'cheer' ? ' ' + c.emoji : '\'s ' + (c.about ? c.about.split(' · ')[0] : 'post')), pts); } });
     // synced awards: progress (from private weigh-ins), goals, Primus
-    all('award').filter(a => a.member === id && a.date >= se.start && a.date <= se.end).forEach(a => add(a.date, a.cat, a.label, a.pts));
+    all('award').filter(a => a.member === id && a.date >= se.start && a.date <= se.end && !GOAL_FREE.test(a.id)).forEach(a => add(a.date, a.cat, a.label, a.pts));
     // 👟 steps (Chris, Dec 7, 2026)
     if (!pup) all('steps').filter(x => x.member === id && x.date >= se.start && x.date <= end).forEach(x => { const p = stepPts(x.steps); if (p) add(x.date, 'bonus', '👟 ' + x.steps.toLocaleString() + ' steps', p); });
     // race rewards are shared by everyone
@@ -1388,6 +1390,9 @@ function goalUsual(id, type, scope) {
 }
 function goalFloor(id, type, scope) { const T = GOAL_TYPES[type], step = (T && T.step) || 1, f = Math.floor(goalUsual(id, type, scope) * RULES.goalFloor / step) * step; return f >= step ? Math.round(f * 10) / 10 : 0; }
 function goalPays(g) { return !g.floor || g.target >= g.floor; }
+// No goal Laurels during The Passage (Chris, Dec 8, 2026: "I got 150, and it feels too rich"). Goals still track and show ✓.
+function goalPts(id, scope, day) { const d = day || goalDay(), se = seasonFor(d); if (se && se.trial) return 0; return R(id)[scope === 'month' ? 'goalMonth' : 'goalSeason']; }
+const GOAL_FREE = /_goal_(season_s0|month_2026-12)_/;   // Passage goal awards already written: ignored in scoring, removed on the owner's phone
 function suggestGoals(id, scope) {
   const se = currentSeason(), dm = days(id, se), n = Math.max(1, Math.min(daysBetween(se.start, AZ.today()) + 1, 31));
   const act = Object.keys(dm).filter(k => dm[k].active).length, perDay = act / n || (isPup(id) ? 3 / 7 : 4 / 7);
@@ -1455,10 +1460,11 @@ function syncGoalAndPrimusAwards() {
   ['month', 'season'].forEach(scope => {
     const gd = goalDay(), list = goalsOf(id, scope, gd) || [], per = periodOf(scope, gd);
     list.forEach(g => { const key = 'aw_' + id + '_goal_' + scope + '_' + per + '_' + g.type;
-      if (goalPays(g) && goalStatus(id, g, scope, gd).done && !rec(key)) writes.push({ id: key, type: 'award', member: id, cat: 'bonus', date: today, label: (scope === 'month' ? 'Monthly' : 'Season') + ' goal: ' + GOAL_TYPES[g.type].label(g.target), pts: R(id)[scope === 'month' ? 'goalMonth' : 'goalSeason'] }); });
+      if (goalPts(id, scope, gd) && goalPays(g) && goalStatus(id, g, scope, gd).done && !rec(key)) writes.push({ id: key, type: 'award', member: id, cat: 'bonus', date: today, label: (scope === 'month' ? 'Monthly' : 'Season') + ' goal: ' + GOAL_TYPES[g.type].label(g.target), pts: goalPts(id, scope, gd) }); });
   });
   // No more weekly crown awards (Chris, Dec 4, 2026): the Primus is the live year leader. Crowns already awarded stay.
   if (writes.length) putMany(writes);
+  all('award').filter(a => a.member === id && GOAL_FREE.test(a.id)).forEach(a => del(a.id));
 }
 function pctSeries(ws) { const start = ws[0].lbs; let t = start; return ws.map(w => { t += 0.3 * (w.lbs - t); return { d: w.date, p: Math.round((start - t) / start * 1000) / 10 }; }); }
 
@@ -1469,10 +1475,11 @@ function syncGoalAndPrimusAwards() {
   ['month', 'season'].forEach(scope => {
     const gd = goalDay(), list = goalsOf(id, scope, gd) || [], per = periodOf(scope, gd);
     list.forEach(g => { const key = 'aw_' + id + '_goal_' + scope + '_' + per + '_' + g.type;
-      if (goalPays(g) && goalStatus(id, g, scope, gd).done && !rec(key)) writes.push({ id: key, type: 'award', member: id, cat: 'bonus', date: today, label: (scope === 'month' ? 'Monthly' : 'Season') + ' goal: ' + GOAL_TYPES[g.type].label(g.target), pts: R(id)[scope === 'month' ? 'goalMonth' : 'goalSeason'] }); });
+      if (goalPts(id, scope, gd) && goalPays(g) && goalStatus(id, g, scope, gd).done && !rec(key)) writes.push({ id: key, type: 'award', member: id, cat: 'bonus', date: today, label: (scope === 'month' ? 'Monthly' : 'Season') + ' goal: ' + GOAL_TYPES[g.type].label(g.target), pts: goalPts(id, scope, gd) }); });
   });
   // No more weekly crown awards (Chris, Dec 4, 2026): the Primus is the live year leader. Crowns already awarded stay.
   if (writes.length) putMany(writes);
+  all('award').filter(a => a.member === id && GOAL_FREE.test(a.id)).forEach(a => del(a.id));
 }
 
 // ───────────────────────── Claude (browser-direct; key lives only on this phone)
@@ -1587,6 +1594,13 @@ function cheer(to, emoji, text, reply, w, orig) { const id = rid('c'); put({ id,
 // A ❤️ back points at the cheer it answers (replyTo), so the sender sees which cheer was loved
 function heartFor(c) { return all('cheer').find(x => x.reply && (x.replyTo ? x.replyTo === c.id : x.from === c.to && x.to === c.from && (x.createdAt || 0) >= (c.createdAt || 0))); }
 // Before Nov 27, 2026 a ❤️ back could be sent many times. Once, on the sender's phone: keep one heart per person per day and remove the extras (they never earned Merit).
+// Group copies logged before Dec 8, 2026 carried the logger's heart rate and calories. Drop them where they still match the logger's own copy exactly (an edited one is left alone).
+function migrateBodyStats() { if (Local.get('body_stats_fixed', 0)) return; const fix = [], byGroup = {};
+  all('workout').forEach(w => { if (w.group) (byGroup[w.group] = byGroup[w.group] || []).push(w); });
+  Object.values(byGroup).forEach(list => { const src = list.find(w => w.member === w.by); if (!src || !src.detail) return;
+    list.forEach(w => { if (w === src || !w.detail) return; const d = Object.assign({}, w.detail); let ch = false;
+      BODY_STATS.forEach(k => { if (k in d && d[k] === src.detail[k]) { delete d[k]; ch = true; } }); if (ch) fix.push(Object.assign({}, w, { detail: d })); }); });
+  if (fix.length) putMany(fix); Local.set('body_stats_fixed', 1); }
 function migrateHearts() { if (Local.get('hearts_fixed', 0) || !me()) return; const seen = {}, extra = [];
   all('cheer').filter(x => x.reply && !x.replyTo && x.from === me()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(x => { const k = x.to + x.date; if (seen[k]) extra.push(x.id); else seen[k] = 1; });
   extra.forEach(id => del(id)); Local.set('hearts_fixed', 1); }
@@ -1672,7 +1686,9 @@ function postCard(p) {
     head.appendChild(h('button', { class: 'post-pts', type: 'button', 'aria-label': 'Laurels, show the breakdown', onclick: () => { det.hidden = !det.hidden; } }, '+' + lo + (hi > lo ? '–' + hi : '') + ' 🌿 ›'));
     c.appendChild(head);
     c.appendChild(h('div', { class: 'post-body' }, p.items.map(w => { const crew = w.group ? all('workout').filter(x => x.group === w.group && x.member !== p.member).map(x => M(x.member).name) : [];
-      return h('div', { class: 'post-item' }, h('span', null, (ACT[w.act] ? ACT[w.act].icon : '•') + ' ' + (w.title ? w.title + ' · ' : '') + actLabel(w) + ' · ' + w.min + ' min'), crew.length && postTo(p).length < 2 ? h('small', null, ' with ' + crew.join(' & ')) : null); })));
+      const mine = w.member === me() ? w : w.group ? all('workout').find(x => x.group === w.group && x.member === me()) : null;   // your own copy: your heart rate, calories, notes (Chris, Dec 8, 2026)
+      return h('div', { class: 'post-item' }, h('span', null, (ACT[w.act] ? ACT[w.act].icon : '•') + ' ' + (w.title ? w.title + ' · ' : '') + actLabel(w) + ' · ' + w.min + ' min'), crew.length && postTo(p).length < 2 ? h('small', null, ' with ' + crew.join(' & ')) : null,
+        mine ? h('button', { class: 'post-edit', type: 'button', 'aria-label': 'Edit my ' + actLabel(w) + ': heart rate, calories, notes', onclick: () => { const x = rec(mine.id); if (x) openLog({ edit: x }); } }, '✎ Mine') : null); })));
     c.appendChild(det);
   } else if (p.kind === 'ms') { c.appendChild(head); c.appendChild(h('div', { class: 'post-ms-body' }, p.badge ? h('button', { class: 'post-medal', type: 'button', 'aria-label': 'See the ' + BADGE[p.badge.key].name + ' badge', onclick: () => openBadge(p.member, p.badge.key) }, badgeMedal(BADGE[p.badge.key], p.badge.tier, 52)) : h('span', { class: 'post-ms-ic' }, p.icon), h('span', null, m.name + ' ' + p.text))); }
   else { c.appendChild(head); }
@@ -1887,8 +1903,11 @@ function recoveryNudge(w, ids) {
     Local.set('recovery_day', AZ.today());
     toast('💪 Nice ' + ACT[w.act].name.toLowerCase() + '! A 20–30 g protein snack in the next hour or two helps recovery.', 'Ideas in Fuel', () => window.open(location.origin + '/fuel/#protein', '_blank')); }, 6000);
 }
+// Heart rate and device calories belong to one body: only the logger's own copy keeps them (Chris, Dec 8, 2026: Kat's walk showed his heart rate).
+const BODY_STATS = ['hr', 'hrMax', 'kcal'];
+function bodyless(w) { if (!w.detail || !BODY_STATS.some(k => k in w.detail)) return w; const d = Object.assign({}, w.detail); BODY_STATS.forEach(k => delete d[k]); return Object.assign({}, w, { detail: d }); }
 function logGroup(ids, base) {
-  const group = ids.length > 1 ? rid('g') : null, now = Date.now(), list = ids.map((id, i) => Object.assign({ id: rid('w') + i, type: 'workout', member: id, group, createdAt: now }, base));
+  const group = ids.length > 1 ? rid('g') : null, now = Date.now(), list = ids.map((id, i) => { const w = Object.assign({ id: rid('w') + i, type: 'workout', member: id, group, createdAt: now }, base); return group && base.by && id !== base.by ? bodyless(w) : w; });
   putMany(list); return list.map(x => x.id);
 }
 function undoLog(ids) { ids.forEach(del); render(); }
@@ -2012,7 +2031,7 @@ function openCalc() {
     body.appendChild(h('div', { class: 'chips' }, [10, 15, 20, 30, 45, 60].map(n => h('button', { class: 'chip-btn' + (mins === n ? ' on' : ''), type: 'button', onclick: () => { mins = n; Local.set('calc_min', n); draw(); } }, n + 'm'))));
     if (pup) {
       const g = previewGain(id, { act: 'play', min: mins });
-      body.appendChild(h('div', { class: 'card calc-pup' }, h('b', null, 'Any ' + mins + ' minutes = +' + g + ' Laurels today'), h('p', { class: 'hint', style: 'margin:6px 0 0' }, 'For Pups every activity counts the same, so pick what\'s fun' + (mins >= RULES.pup.activeMin ? '.' : '. Make it ' + RULES.pup.activeMin + '+ minutes and it counts as an Active Day too!'))));
+      body.appendChild(h('div', { class: 'card calc-pup' }, h('b', null, 'Any ' + mins + ' minutes = +' + g + ' Laurels today'), h('p', { class: 'hint', style: 'margin:6px 0 0' }, 'Every activity counts the same, except 💥 Cardio workouts, which count 1½ times. Pick what\'s fun' + (mins >= RULES.pup.activeMin ? '.' : '. Make it ' + RULES.pup.activeMin + '+ minutes and it counts as an Active Day too!'))));
       const fav = topUsuals(id).slice(0, 3); if (fav.length) body.appendChild(h('div', { class: 'big-acts', style: 'margin-top:10px' }, fav.map(u => h('button', { class: 'big-act', type: 'button', onclick: () => { close(); openLog({ act: u.act, min: mins, cls: u.cls }); } }, h('span', { class: 'ic' }, ACT[u.act].icon), ACT[u.act].name))));
       return;
     }
@@ -2362,7 +2381,7 @@ function parseCSV(text) {
   const head = (rows.shift() || []).map(x => x.trim()); return rows.filter(r => r.length > 3).map(r => { const o = {}; head.forEach((k, i) => o[k] = (r[i] || '').trim()); return o; });
 }
 function pelotonRows(rows) {
-  const map = { cycling: 'bike', running: 'tread', walking: 'tread', strength: 'strength', yoga: 'yoga', stretching: 'stretch', meditation: 'meditate', bootcamp: 'bootcamp', 'bike bootcamp': 'bootcamp', 'tread bootcamp': 'bootcamp', 'row bootcamp': 'bootcamp', outdoor: 'walk', cardio: 'bootcamp' };
+  const map = { cycling: 'bike', running: 'tread', walking: 'tread', strength: 'strength', yoga: 'yoga', stretching: 'stretch', meditation: 'meditate', bootcamp: 'bootcamp', 'bike bootcamp': 'bootcamp', 'tread bootcamp': 'bootcamp', 'row bootcamp': 'bootcamp', outdoor: 'walk', cardio: 'cardio' };
   return rows.map(r => {
     const disc = (r['Fitness Discipline'] || '').toLowerCase(); let act = map[disc]; const date = (r['Workout Timestamp'] || '').slice(0, 10), min = parseFloat(r['Length (minutes)']);
     if (!act || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !(min > 0)) return { skip: true, title: r['Title'] || disc || 'Unknown', reason: act ? 'missing data' : 'not counted (' + (disc || '?') + ')' };
@@ -2370,8 +2389,10 @@ function pelotonRows(rows) {
     const cols = { mph: 'Avg. Speed (mph)', incline: 'Avg. Incline', watts: 'Avg. Watts', kj: 'Total Output', cadence: 'Avg. Cadence (RPM)', resistance: 'Avg. Resistance', miles: 'Distance (mi)', hr: 'Avg. Heartrate', kcal: 'Calories Burned' };
     statKeys(act).forEach(k => { if (cols[k] && n(cols[k])) detail[k] = n(cols[k]); });
     if (act === 'tread' && detail.mph && !detail.incline) detail.incline = 0;
-    const id = 'w_pel_' + me() + '_' + (r['Workout Timestamp'] || '').replace(/[^0-9]/g, '').slice(0, 12) + '_' + act;
     const words = ((r['Title'] || '') + ' ' + (r['Type'] || '')).toLowerCase();
+    if (act === 'stretch' && /mobility/.test(words)) act = 'mobility';
+    // Cardio rows were imported as Bootcamp and Mobility as Stretch before Dec 8, 2026: keep their old id suffix so re-imports still match
+    const id = 'w_pel_' + me() + '_' + (r['Workout Timestamp'] || '').replace(/[^0-9]/g, '').slice(0, 12) + '_' + (act === 'cardio' ? 'bootcamp' : act === 'mobility' ? 'stretch' : act);
     if (disc === 'tread bootcamp' || disc === 'bike bootcamp') { act = disc === 'tread bootcamp' ? 'tread' : 'bike'; detail.cls = 'bootcamp'; statKeys(act).forEach(k => { if (cols[k] && n(cols[k]) && !detail[k]) detail[k] = n(cols[k]); }); }
     else if (disc === 'running') detail.cls = 'run';
     else if (disc === 'walking') detail.cls = /hik/.test(words) ? 'hike' : 'walk';
@@ -3694,7 +3715,7 @@ function goalRow(id, g, scope) {
   const T = GOAL_TYPES[g.type]; if (!T) return null; const st = goalStatus(id, g, scope), r = R(id);
   const pin = Local.get('banner_goal', null), pinned = id === me() && pin && pin.scope === scope && pin.type === g.type;
   return h('div', { class: 'goal goal-' + scope + '-' + g.type + (st.done ? ' done' : '') }, h('div', { class: 'goal-top' }, h('span', { class: 'gi' }, T.icon),
-    h('span', { class: 'gl' }, T.label(g.target), h('small', { class: goalPays(g) ? '' : 'goal-low' }, (goalPays(g) ? (st.done ? '✓ Done! +' : '+') + r[scope === 'month' ? 'goalMonth' : 'goalSeason'] + ' Laurels' : (st.done ? '✓ Done · ' : '') + 'below your usual pace (' + g.floor + '+), so no Laurels')
+    h('span', { class: 'gl' }, T.label(g.target), h('small', { class: goalPays(g) ? '' : 'goal-low' }, (goalPays(g) ? (goalPts(id, scope) ? (st.done ? '✓ Done! +' : '+') + goalPts(id, scope) + ' Laurels' : (st.done ? '✓ Done!' : 'for pride · no Laurels this season')) : (st.done ? '✓ Done · ' : '') + 'below your usual pace (' + g.floor + '+), so no Laurels')
       + (st.done ? '' : st.onPace ? ' · on pace' : ' · a little behind pace') + (T.private ? ' · 🔒 only you see this' : ''))),
     h('span', { class: 'gv' }, (T.step === 0.5 ? st.v.toFixed(1) : st.v) + '/' + g.target),
     id === me() ? h('button', { class: 'icon-btn pin-goal' + (pinned ? ' on' : ''), type: 'button', 'aria-pressed': pinned ? 'true' : 'false', 'aria-label': pinned ? 'Shown on my banner' : 'Show this goal on my banner', onclick: () => { Local.set('banner_goal', { scope, type: g.type }); render(); toast('📌 On your banner now'); } }, '📌') : null),
@@ -3714,7 +3735,7 @@ function saveGoals(id, scope, list) { const day = goalDay(); if (scope === 'mont
 function openGoalEditor(scope, startList) {
   const id = me(), list = (startList || goalsOf(id, scope) || suggestGoals(id, scope)).map(g => Object.assign({}, g)), body = h('div', { class: 'log-body' }), win = windowOf(scope, goalDay());
   const saved = goalsOf(id, scope) || [], floors = {}, floorOf = k => { if (!(k in floors)) { const p = saved.find(x => x.type === k && x.floor != null); floors[k] = p ? p.floor : goalFloor(id, k, scope); } return floors[k]; };
-  const pts = R(id)[scope === 'month' ? 'goalMonth' : 'goalSeason'];
+  const pts = goalPts(id, scope);
   function draw() {
     clear(body);
     body.appendChild(h('p', { class: 'hint', style: 'font-size:14px' }, 'Up to ' + goalMax(scope) + ' goals for ' + goalTitle(scope) + (passageMonth() && scope === 'season' ? ' (' + fmtShort(win.a) + ' – ' + fmtShort(win.b) + ').' : '.')));
@@ -3725,7 +3746,7 @@ function openGoalEditor(scope, startList) {
           h('button', { type: 'button', 'aria-label': 'More', onclick: () => { g.target = Math.round((g.target + step) * 10) / 10; draw(); } }, '+'), h('button', { type: 'button', 'aria-label': 'Remove', onclick: () => { list.splice(list.indexOf(g), 1); draw(); } }, '✕'))
           : h('button', { class: 'chip-btn', type: 'button', onclick: () => { if (list.length >= max) { toast('Up to ' + max + ' goals'); return; } list.push({ type: k, target: Math.max(floorOf(k), T.step === 0.5 ? 1 : T.step === 60 ? 600 : 8) }); draw(); } }, 'Add')));
       const f = g ? floorOf(k) : 0;
-      if (g && f) body.appendChild(h('small', { class: 'goal-floor' + (g.target < f ? ' low' : '') }, g.target < f ? '⚠️ Below your usual pace, so it won\'t earn Laurels. ' + f + '+ counts.' : 'Earns +' + pts + ' Laurels · ' + f + '+ counts (80% of your usual pace)'));
+      if (g && f) body.appendChild(h('small', { class: 'goal-floor' + (g.target < f ? ' low' : '') }, !pts ? 'For pride: The Passage\'s goals earn no Laurels. Your usual pace is about ' + Math.round(f / 0.8) + '.' : g.target < f ? '⚠️ Below your usual pace, so it won\'t earn Laurels. ' + f + '+ counts.' : 'Earns +' + pts + ' Laurels · ' + f + '+ counts (80% of your usual pace)'));
     });
     body.appendChild(h('button', { class: 'btn-primary', type: 'button', style: 'margin-top:14px', onclick: () => { saveGoals(id, scope, list); close(); render(); toast('Goals saved'); } }, 'Save goals'));
   }
@@ -3743,7 +3764,7 @@ function renderGoals(main) {
   (pm ? [['season', windowOf('season', day)]] : [['month', windowOf('month', day)], ['season', windowOf('season', day)]]).forEach(([scope, win]) => {
     const left = daysBetween(AZ.today() < win.a ? win.a : AZ.today(), win.b) + ' days left';
     const list = goalsOf(id, scope), c = card(goalTitle(scope, day).toUpperCase() + ' GOALS', scope === 'month' || se.trial ? left : 'this season');
-    if (pm) c.appendChild(h('p', { class: 'hint goal-passage' }, '🚀 Launch month: December is The Passage (' + fmtShort(win.a) + ' – ' + fmtShort(win.b) + '), so it gets one set of goals, and each pays +' + R(id).goalSeason + ' Laurels. From January, monthly goals pay +' + R(id).goalMonth + '.'));
+    if (pm) c.appendChild(h('p', { class: 'hint goal-passage' }, '🎯 December is The Passage (' + fmtShort(win.a) + ' – ' + fmtShort(win.b) + '), so it gets one set of goals. They\'re for pride this season: no Laurels, so no one pulls ahead on goals. From January, monthly goals pay +' + R(id).goalMonth + '.'));
     if (list && list.some(g => !goalPays(g))) c.appendChild(h('p', { class: 'hint goal-low' }, 'A goal below your usual pace doesn\'t earn Laurels. Tap Edit goals to stretch it.'));
     if (list) list.forEach(g => { const r = goalRow(id, g, scope); if (r) c.appendChild(r); });
     else { c.appendChild(h('p', { class: 'hint', style: 'font-size:14px' }, 'No goals yet. Here is a suggestion based on how you move:'));
@@ -3859,7 +3880,7 @@ function tourCards(id, mode) {
   const practiceNote = practice() ? h('p', { class: 'hint' }, 'This week is Practice Week: try everything out. Points restart at 0 on ' + fmtShort(SEASONS[0].start) + '.') : null;
   const cards = pup ? [
     tourCard('🐺', 'Welcome to the Howler Pack, ' + m.name + '!', h('p', null, 'Your pack: ' + pack + (dg.length ? ', plus ' + dg.join(' & ') : '') + '.'), h('p', null, 'In Red Rising, Darrow\'s Howlers look out for each other. That\'s us. Swipe through to see how it works.'), practiceNote),
-    tourCard('⏱', 'Every minute counts', h('p', null, 'Move for 2 minutes = 1 Laurel (our points). Taekwondo, dog walks, bike rides, playing outside: it all counts the same.'), h('p', null, 'Move ' + R(id).activeMin + '+ minutes in a day and it\'s an ', h('b', null, 'Active Day: +' + R(id).activeDay), '.')),
+    tourCard('⏱', 'Every minute counts', h('p', null, 'Move for 2 minutes = 1 Laurel (our points). Taekwondo, dog walks, bike rides, playing outside: it all counts the same. 💥 Cardio workouts (jumping, sprints, dance) count extra: 2 minutes = 1½ Laurels.'), h('p', null, 'Move ' + R(id).activeMin + '+ minutes in a day and it\'s an ', h('b', null, 'Active Day: +' + R(id).activeDay), '.')),
     tourCard('📅', 'The Standard: ' + R(id).standardDays + ' days a week', h('p', null, 'Get ' + R(id).standardDays + ' Active Days in a week (Monday to Sunday) and earn ', h('b', null, '+' + R(id).standard), '. Mom and Dad\'s Standard is harder: ' + RULES.proctor.standardDays + ' days of ' + RULES.proctor.activeMin + ' minutes.'), h('p', null, 'Do it again the next week and your chain grows: everything earns 10% more for each week in a row, up to ×1.5.'), weekBar),
     colorCard(),
     tourCard('📈', 'Climb the ranks', h('p', null, 'Your Laurels add up all year and never reset, and your rank climbs with it. You\'re ' + sc.rank.rank.icon + ' ' + sc.rank.rank.name + ' right now. Reach Gold and your Color turns Gold!'), ladder),
@@ -4014,7 +4035,7 @@ function openCodex() {
     ...HOLIDAYS.map(x => [x.icon + ' Holiday weeks, ' + x.name + ' (' + fmtShort(x.from) + '–' + fmtShort(x.to) + '): the Standard is ' + x.days + ' days, and missing it doesn\'t cost a chain link', x.days + ' days']),
     ['Chain: each week in a row you meet your Standard adds ' + Math.round(RULES.chainStep * 100) + '% to that week. A missed week drops one link.', 'up to ×' + (1 + RULES.chainStep * RULES.chainMax).toFixed(1)],
     ['Effort, Praetorians: activity intensity (MET) × minutes ÷ ' + P.effortDiv + '. Speed, incline, watts or distance make it exact.', 'up to ' + P.effortCap + '/day'],
-    ['Effort, Pups: 1 point per ' + K.minPer + ' minutes of anything', 'up to ' + K.minCap + '/day'],
+    ['Effort, Pups: 1 point per ' + K.minPer + ' minutes of anything (💥 Cardio workouts count 1.5×)', 'up to ' + K.minCap + '/day'],
     ...ACTIVITIES.filter(a => a.types).map(a => [a.long + ' class types (average-intensity MET): ' + a.types.map(ty => ty.name + ' ' + ty.met[1]).join(' · ') + (a.id === 'tread' ? '. Speed and incline replace the guess; a walk or hike uses the walking equation.' : '. Average watts replace the guess.') + ' Bootcamps count half machine, half floor.', '—']),
     ['Meditation (everyone): 1 point per 10 minutes; welcome, but it doesn\'t count toward an Active Day', 'low'],
     ['Who: Peloton classes are just you. Everything else asks "With anyone?" (just you by default, or tap whoever joined)', '—'],
@@ -4022,7 +4043,7 @@ function openCodex() {
     ['🏔 Family quest, special outing: everyone listed does it together by the date (only some of you: +' + QUEST.eventSome + ' each)', '+' + QUEST.eventAll + ' each'],
     ['🏔 Family quest, team total: the family\'s minutes reach the target by the date', '+' + QUEST.total + ' each'],
     ['📜 Chronicle: ❤️ like someone\'s day or milestone · 💬 comment (a few real words). The person you praise doesn\'t earn; you do. Nothing for your own posts.', '+' + RULES.like + ' · +' + RULES.comment + ' (' + RULES.praiseDailyMax + '/day)'],
-    ['🎯 Monthly goal · Season goal. 🚀 Launch month: December and The Passage share one set, each paid as a season goal. A goal counts when its target is at least ' + Math.round(RULES.goalFloor * 100) + '% of your usual pace (the editor shows the number).', '+' + P.goalMonth + ' · +' + P.goalSeason],
+    ['🎯 Monthly goal · Season goal. December and The Passage share one set of goals, which earn no Laurels (for pride only) so no one pulls ahead on goals; paying goals start in January. A goal counts when its target is at least ' + Math.round(RULES.goalFloor * 100) + '% of your usual pace (the editor shows the number).', '+' + P.goalMonth + ' · +' + P.goalSeason],
     ['💪 Comeback week: meet the Standard the week after you missed it', '+' + RULES.comeback],
     ['Race checkpoint on time · Reaching the destination (everyone)', '+' + RULES.raceCheckpoint + ' · +' + RULES.raceFinish]]);
   if (isPup(me())) { sec('Growth points', 'You earn growth points for beating your own bests. Mom and Dad earn theirs in their own way.');
@@ -4336,10 +4357,10 @@ function tipSpotlight(id, sc) {
   if (sc.cur.comeback && !sc.cur.standard) return { icon: '💪', title: 'Comeback week!', sub: 'Meet the Standard this week for +' + RULES.comeback + ' extra Laurels. Getting back on track is what counts.', go: () => openCalc() };
   if (sc.cur.comeback && sc.cur.standard) return { icon: '💪', title: 'You made your comeback', sub: 'Back to the Standard: +' + RULES.comeback + ' extra Laurels.', go: () => goChronicle() };
   const sc0 = passageMonth() ? 'season' : 'month', list = goalsOf(id, sc0), pm = passageMonth();
-  if (!list) return { icon: '🎯', title: 'Set your ' + goalTitle(sc0) + ' goals', sub: pm ? '🚀 Launch month: each one pays +' + R(id).goalSeason + ' Laurels.' : 'Each one pays +' + R(id).goalMonth + ' Laurels.', go: () => go('goals') };
+  if (!list) return { icon: '🎯', title: 'Set your ' + goalTitle(sc0) + ' goals', sub: goalPts(id, sc0) ? 'Each one pays +' + goalPts(id, sc0) + ' Laurels.' : 'For pride this season · no Laurels.', go: () => go('goals') };
   const low = list.find(g => !goalPays(g)); if (low) return { icon: '🎯', title: 'Stretch a goal', sub: GOAL_TYPES[low.type].label(low.target) + ' is below your usual pace (' + low.floor + '+), so it won\'t earn Laurels yet.', go: () => go('goals') };
   const open = list.map(g => ({ g, st: goalStatus(id, g, sc0) })).filter(x => !x.st.done && GOAL_TYPES[x.g.type] && !(isPup(id) && GOAL_TYPES[x.g.type].private)).sort((a, b) => b.st.pct - a.st.pct)[0];
-  if (open) return { icon: GOAL_TYPES[open.g.type].icon, title: (GOAL_TYPES[open.g.type].step === 0.5 ? open.st.v.toFixed(1) : open.st.v) + ' of ' + GOAL_TYPES[open.g.type].label(open.g.target), sub: '+' + R(id)[sc0 === 'month' ? 'goalMonth' : 'goalSeason'] + ' Laurels when done' + (pm ? ' · 🚀 launch month' : '') + (open.st.onPace ? ' · on pace' : ' · a little behind'), go: () => go('goals') };
+  if (open) return { icon: GOAL_TYPES[open.g.type].icon, title: (GOAL_TYPES[open.g.type].step === 0.5 ? open.st.v.toFixed(1) : open.st.v) + ' of ' + GOAL_TYPES[open.g.type].label(open.g.target), sub: (goalPts(id, sc0) ? '+' + goalPts(id, sc0) + ' Laurels when done' : 'for pride') + (open.st.onPace ? ' · on pace' : ' · a little behind'), go: () => go('goals') };
   return null;
 }
 function toastNewCheers() {
@@ -4361,8 +4382,8 @@ function cheerToast(fresh) {
   const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show');   // the cheer gets the spotlight
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
-function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.5 · Dec 8, 2026';
+function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
+const APP_VERSION = 'v2.6 · Dec 8, 2026';
 boot();
 
 </script>
