@@ -539,7 +539,7 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .wp-t b { font-family: var(--fh); font-size: 15px; letter-spacing: .02em; color: #6e1212; }
 .wp-t small { font-size: 12.5px; color: var(--ink2, #5a4a35); } .wp-t .wp-last { color: var(--muted); }
 .wp-go { font-size: 22px; color: #9a7a2a; }
-.card-wbadge { display: inline-flex; margin-left: 6px; flex: none; } .card-name:has(.card-wbadge) { display: flex; align-items: center; white-space: nowrap; }
+.card-wbadge { display: inline-flex; margin-left: 6px; flex: none; } .card-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .card-wbadge { margin-left: 4px; } .card-quick-stats { gap: 10px; } .card-you { font-size: .68em; font-weight: 600; opacity: .8; } .card-name:has(.card-wbadge) { display: flex; align-items: center; white-space: nowrap; }
 .bdg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 4px; }
 .bdg { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 8px; min-height: 44px; border: 0; border-radius: 12px; background: none; font: inherit; color: var(--ink); text-align: center; cursor: pointer; }
 .bdg:active { background: rgba(0,0,0,.04); }
@@ -578,6 +578,32 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .news-next { display: flex; gap: 10px; align-items: center; text-align: left; background: var(--panel2); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
 .news-next > div { flex: 1; } .news-next b { display: block; font-size: 15px; } .news-next small { display: block; font-size: 13px; opacity: .8; } .news-next .bar { margin-top: 6px; }
 .tab-new { position: absolute; top: 3px; left: calc(50% + 6px); height: 16px; padding: 0 5px; border-radius: 8px; background: #c9a227; color: #3a2a06; font-size: 9px; font-style: normal; font-weight: 800; letter-spacing: .04em; line-height: 16px; box-shadow: 0 0 0 2px #efe7d6; }
+.card-qstat.pts { cursor: pointer; } .card-qstat.pts .card-qstat-label { color: var(--accent); }
+.pt-top { padding: 8px 8px 10px; border-radius: 14px; background: linear-gradient(135deg, #fff3cf, #f3dfa6); margin-bottom: 14px; }
+.pt-tot { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; } .pt-tw { display: flex; align-items: baseline; gap: 8px; } .pt-tw small { font-size: 13px; } .pt-tw b { font-size: 24px; color: #9a1010; }
+.pt-std { margin-left: auto; font-size: 12.5px; text-align: right; } .pt-nav { min-width: 44px; min-height: 44px; font-size: 22px; } .pt-nav[disabled] { opacity: .25; }
+.pt-coins { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.pt-coin { border: 0; background: none; padding: 0; min-height: 60px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; font: inherit; color: inherit; }
+.pt-coin small { font-size: 11px; opacity: .7; }
+.pt-coin b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a6, #c9a227); font-size: 14px; color: #4a3500; box-shadow: inset 0 -2px 0 rgba(0,0,0,.12); transition: transform .15s; }
+.pt-coin.act b { box-shadow: inset 0 -2px 0 rgba(0,0,0,.12), 0 0 0 2px #2e7d32; }
+.pt-coin.later { cursor: default; } .pt-coin.later b { background: rgba(120,90,40,.12); color: #8a7a60; box-shadow: none; }
+.pt-coin.on b { background: radial-gradient(circle at 35% 30%, #d8484a, #8a0f10); color: #fff; transform: scale(1.12); box-shadow: 0 3px 8px rgba(120,0,0,.35); } .pt-coin.on small { font-weight: 800; opacity: 1; color: #9a1010; }
+.pt-day { position: relative; background: #fffdf6; border: 1.5px solid #c9a227; border-radius: 14px; padding: 4px 12px 10px; }
+.pt-day::before { content: ''; position: absolute; top: -9px; left: calc(var(--arrow) - 8px); width: 16px; height: 16px; background: #fffdf6; border-left: 1.5px solid #c9a227; border-top: 1.5px solid #c9a227; transform: rotate(45deg); }
+.pt-dh { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #c9a227; padding: 6px 2px; font-weight: 700; font-size: 17px; } .pt-dh b { font-size: 26px; color: #9a1010; } .pt-dh small { font-size: 15px; }
+.pt-ins { background: #fff8e4; border-left: 4px solid #c9a227; border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: 14px; line-height: 1.4; }
+.pt-day .seg { margin: 6px 0 8px; } .pt-split { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; margin: 2px 0 4px; }
+.pt-g small { display: flex; justify-content: space-between; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; margin: 12px 2px 2px; } .pt-g small span:first-child { opacity: .65; } .pt-g small span:last-child { font-weight: 800; letter-spacing: 0; font-size: 13px; }
+.pt-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 6px; align-items: center; padding: 7px 2px; border-bottom: 1px solid rgba(120,90,40,.15); font-size: 15px; } .pt-row b { color: #8a6a10; }
+.pt-ic { font-size: 19px; text-align: center; }
+.pt-w { border: 1px solid rgba(120,90,40,.2); border-radius: 12px; padding: 8px 10px; margin: 8px 0; background: #fff; } .pt-w.day { background: var(--panel2); border-style: dashed; }
+.pt-wh { display: grid; grid-template-columns: 30px 1fr auto; gap: 6px; align-items: center; font-size: 15px; } .pt-wh strong { color: #9a1010; font-size: 18px; }
+.pt-wl { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0 3px 36px; font-size: 13.5px; color: var(--muted); }
+.pt-wk { letter-spacing: .08em; font-size: 11px; text-transform: uppercase; opacity: .65; margin: 18px 2px 6px; }
+.pt-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pt-tile { display: grid; grid-template-columns: 28px 1fr auto; gap: 6px; align-items: center; padding: 10px 8px; border-radius: 12px; background: var(--panel2); } .pt-tile b { display: block; font-size: 14px; } .pt-tile small { font-size: 12px; opacity: .75; } .pt-tile strong { color: #8a6a10; font-size: 16px; }
+.pt-more { margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -1059,8 +1085,8 @@ function score(id, se) {
     // effort + together
     Object.keys(dm).sort().forEach(day => { const d = dm[day];
       d.list.forEach(w => {
-        add(day, 'effort', actLabel(w) + ' · ' + w.min + ' min' + (pup ? '' : ' · ' + w._met.met.toFixed(1) + ' MET') + (w.by && w.by !== id ? ' (added by ' + M(w.by).name + ')' : ''), w._eff);
-        if (w.group && d.tog < RULES.togetherDailyMax) { d.tog++; const others = all('workout').filter(x => x.group === w.group && x.member !== id).map(x => M(x.member).name); if (others.length) add(day, 'together', 'Together with ' + others.join(' & '), RULES.together); }
+        add(day, 'effort', actLabel(w) + ' · ' + w.min + ' min' + (pup ? '' : ' · ' + w._met.met.toFixed(1) + ' MET') + (w.by && w.by !== id ? ' (added by ' + M(w.by).name + ')' : ''), w._eff, { w: w.id });
+        if (w.group && d.tog < RULES.togetherDailyMax) { d.tog++; const others = all('workout').filter(x => x.group === w.group && x.member !== id).map(x => M(x.member).name); if (others.length) add(day, 'together', 'Together with ' + others.join(' & '), RULES.together, { w: w.id }); }
       }); });
     // consistency, Standard, chain
     const weeks = []; let chain = 0;
@@ -1169,7 +1195,8 @@ function primusPoints(id) { return Math.round(score(id).year); }
 const MB_CATS = [['consistency', '📅', 'Showing up', 'Active Days, the Standard and the chain bonus'], ['effort', '💪', 'Effort', 'what each workout earned'], ['together', '🤝', 'Together & cheers', 'workouts together and cheers sent'],
   ['progress', '📈', 'Progress', ''], ['bonus', '🏆', 'Bonuses', 'steps, goals, quests, the race and old weekly crowns']];
 function meritLedger(id, a, b) { const out = []; SEASONS.filter(se => se.start <= AZ.today() && se.start <= b && se.end >= a).forEach(se => score(id, se).ledger.forEach(e => { if (e.date >= a && e.date <= b && e.date >= se.start && e.date <= se.end && e.pts) out.push(e); })); return out; }
-function openMeritBreakdown(id, by) {
+function openMeritBreakdown(id, by) { if (by === 'month' || by === 'year') return openMeritList(id, by); return openPoints(id); }
+function openMeritList(id, by) {
   const body = h('div', { class: 'pb-sheet mb-sheet' }), m = M(id), pupView = isPup(me()), hideWt = !isPup(id) && (pupView || (id !== me() && !m.share));
   let per = by || 'year';
   const draw = () => {
@@ -1190,6 +1217,101 @@ function openMeritBreakdown(id, by) {
     });
     body.appendChild(h('p', { class: 'hint' }, 'This is the same list the Laurels total is added up from, so it always matches. ', h('button', { class: 'linklike', type: 'button', onclick: () => { close(); openCodex(); } }, 'How points work ›')));
   };
+  const close = openModal('🧾 ' + (id === me() ? 'Your' : m.name + '\'s') + ' points', body); draw();
+}
+// 🧾 Your points (Chris, Dec 8, 2026, option F: "this is the winner"). A week of coins (each day's Laurels; tap one), the picked day in a
+// card under it with a plain-words line, a split bar and its lines By kind (Moving / Showing up / Extras) or By workout (each workout's own
+// total, plus "For the whole day" for the Active Day, chain and cheers), then the week by kind. ‹ › steps back through earlier weeks.
+// Month and year lists are still openMeritList. Labels are written for the girls ("the girls wanted to know … what they got credit for").
+const PT_GROUPS = [['move', '🏃 Moving', '#b08a1e'], ['day', '📅 Showing up', '#9a1010'], ['extra', '⭐ Extras', '#2a6fb0']];   // CAT_COLORS' effort / consistency / bonus (defined later in the file)
+function ptKind(e) { return e.cat === 'effort' ? 'move' : e.cat === 'consistency' ? 'day' : 'extra'; }
+function ptIcon(e) { const l = e.label;
+  if (e.cat === 'effort') { const w = e.w && rec(e.w); return /^Walked/.test(l) ? '🐕' : w && ACT[w.act] ? ACT[w.act].icon : '💪'; }
+  if (/^Active Day/.test(l)) return '📅'; if (/^Chain/.test(l)) return '🔗'; if (/Standard/.test(l)) return '✦'; if (/^Showing up/.test(l)) return '⏳';
+  if (/^Together/.test(l)) return '🤝'; if (/^Liked/.test(l)) return '❤️'; if (/^Comment/.test(l)) return '💬'; if (/^Cheer/.test(l)) return '📣';
+  if (/^👟/.test(l)) return '👟'; if (/checkpoint|[Rr]ace/.test(l)) return '🏁'; if (/[Gg]oal/.test(l)) return '🎯'; if (/[Qq]uest/.test(l)) return '🗺'; if (/[Cc]omeback/.test(l)) return '💪';
+  if (/[Ww]eigh/.test(l)) return '⚖️'; if (/best/i.test(l)) return '🔥'; if (/[Ss]tripe|[Bb]elt/.test(l)) return '🥋'; return '🏅'; }
+function ptLabel(e, id, hideWt) { const l = e.label, you = id === me(), kidView = isPup(me());
+  if (e.cat === 'progress' && hideWt && !/^Best effort week/.test(l)) return 'Progress milestone';
+  if (l === 'Active Day') return 'Active Day: ' + (you ? 'you' : M(id).name) + ' moved ' + R(id).activeMin + '+ minutes';
+  if (/^Chain bonus ×([\d.]+)/.test(l)) return 'Chain bonus ×' + l.match(/×([\d.]+)/)[1] + ': the Standard met weeks in a row';
+  if (l === 'Weekly Standard met') return 'Weekly Standard met: ' + R(id).standardDays + ' Active Days';
+  if (/^Together with /.test(l)) { const n = l.slice(14).split(' & '); return 'Moved together with ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' & ' + n[n.length - 1] : n[0]); }
+  if (e.cat === 'effort') return l.replace(/ · [\d.]+ MET/, kidView ? '' : '$&').replace(/ \(added by \w+\)$/, '');
+  return l; }
+function ptWeek(id, back) {
+  const t = AZ.today(), wk = addDays(weekKey(t), -7 * back), end = addDays(wk, 6), led = meritLedger(id, wk, end < t ? end : t), se = seasonFor(wk) || seasonFor(end);
+  const dm = {}; SEASONS.forEach(s => { if (s.start <= t) Object.assign(dm, days(id, s)); });
+  const daysL = range(wk, end).map((d, i) => { const l = led.filter(e => e.date === d); return { d, i, future: d > t, lines: l, pts: Math.round(l.reduce((s, e) => s + e.pts, 0)), info: dm[d] }; });
+  const actN = daysL.filter(x => x.info && x.info.active).length;
+  return { t, wk, end, led, days: daysL, total: Math.round(led.reduce((s, e) => s + e.pts, 0)), have: actN, need: stdDays(id, wk), se };
+}
+function ptInsight(id, W, x) {
+  const you = id === me(), who = you ? 'Your' : M(id).name + '\'s', mv = x.lines.filter(e => e.cat === 'effort'), r = R(id), info = x.info || { min: 0 };
+  if (x.future) return 'Still to come. ' + r.activeMin + ' minutes makes it an Active Day (+' + r.activeDay + ').';
+  if (!x.lines.length) return x.d === W.t ? (you ? 'Nothing yet today. ' : 'Nothing yet today. ') + r.activeMin + ' minutes makes it an Active Day (+' + r.activeDay + ').' : 'A rest day.';
+  const bits = [], best = Math.max(...W.days.map(y => y.pts)), nW = new Set(x.lines.filter(e => e.w).map(e => e.w)).size;
+  if (x.pts === best && W.days.filter(y => y.pts === best).length === 1 && W.days.filter(y => !y.future && y.pts).length > 1) bits.push((you ? 'Your' : M(id).name + '\'s') + ' best day this week!');
+  if (info.active) bits.push(who + ' ' + (nW === 1 ? 'workout' : nW + ' workouts') + ' made it an Active Day.');
+  else if (info.min) bits.push((r.activeMin - Math.min(info.min, r.activeMin)) + ' more minutes would have made it an Active Day.');
+  if (x.lines.some(e => e.label === 'Weekly Standard met')) bits.push('✦ The Standard was met this day!');
+  const ex = x.lines.filter(e => ptKind(e) === 'extra'); if (ex.length) bits.push(ex.length + (ex.length === 1 ? ' extra added +' : ' extras added +') + Math.round(ex.reduce((s, e) => s + e.pts, 0)) + '.');
+  return bits.join(' ');
+}
+function openPoints(id, opts) {
+  opts = opts || {};
+  const m = M(id), hideWt = !isPup(id) && (isPup(me()) || (id !== me() && !m.share)), body = h('div', { class: 'pt-sheet' });
+  let back = 0, pick = opts.day || AZ.today(), view = Local.get('pt_view', 'kind');
+  if (opts.day) back = Math.max(0, Math.round((toD(weekKey(AZ.today())) - toD(weekKey(opts.day))) / 864e5 / 7));
+  const pts = n => '+' + Math.round(n);
+  const row = e => h('div', { class: 'pt-row' }, h('span', { class: 'pt-ic', 'aria-hidden': 'true' }, ptIcon(e)), h('span', null, ptLabel(e, id, hideWt)), h('b', null, pts(e.pts)));
+  function draw() {
+    clear(body); const W = ptWeek(id, back); let x = W.days.find(y => y.d === pick) || W.days.find(y => y.d === W.t) || W.days.slice().reverse().find(y => !y.future) || W.days[0]; pick = x.d;
+    const first = addDays(weekKey(AZ.today()), -7 * (back + 1)) < weekKey(SEASONS[0].start);
+    // the week: total, Active Days, a coin per day
+    body.appendChild(h('div', { class: 'pt-top' },
+      h('div', { class: 'pt-tot' },
+        h('button', { class: 'icon-btn pt-nav', type: 'button', 'aria-label': 'Week before', disabled: first ? true : null, onclick: () => { back++; pick = null; draw(); } }, '‹'),
+        h('div', { class: 'pt-tw' }, h('small', null, back === 0 ? 'This week' : back === 1 ? 'Last week' : fmtShort(W.wk) + ' – ' + fmtShort(W.end)), h('b', null, W.total.toLocaleString() + ' 🌿')),
+        h('small', { class: 'pt-std' }, W.have + ' of ' + W.need + ' Active Days' + (W.have >= W.need ? ' ✦' : '')),
+        h('button', { class: 'icon-btn pt-nav', type: 'button', 'aria-label': 'Week after', disabled: back === 0 ? true : null, onclick: () => { back--; pick = null; draw(); } }, '›')),
+      h('div', { class: 'pt-coins' }, W.days.map(y => h('button', { class: 'pt-coin' + (y.future ? ' later' : '') + (y === x ? ' on' : '') + (y.info && y.info.active ? ' act' : ''), type: 'button', 'aria-pressed': y === x ? 'true' : 'false',
+        'aria-label': fmtDow(y.d) + ': ' + (y.future ? 'still to come' : y.pts + ' Laurels') + (y.info && y.info.active ? ', Active Day' : ''), disabled: y.future ? true : null, onclick: () => { pick = y.d; draw(); } },
+        h('small', null, DOWS[dow(y.d)].slice(0, 2)), h('b', null, y.future ? '·' : y.pts))))));
+    // the picked day
+    const card = h('div', { class: 'pt-day', style: '--arrow:' + ((x.i + .5) / 7 * 100) + '%' });
+    card.appendChild(h('div', { class: 'pt-dh' }, h('span', null, (x.d === W.t ? 'Today · ' : '') + fmtDow(x.d)), h('b', null, pts(x.pts), h('small', null, ' 🌿'))));
+    card.appendChild(h('p', { class: 'pt-ins' }, '💡 ' + ptInsight(id, W, x)));
+    if (x.lines.length) {
+      card.appendChild(segRow([['kind', 'By kind'], ['workout', 'By workout']], view, v => { view = v; Local.set('pt_view', v); draw(); }));
+      card.appendChild(h('div', { class: 'pt-split', 'aria-hidden': 'true' }, PT_GROUPS.map(([k, , c]) => { const v = x.lines.filter(e => ptKind(e) === k).reduce((s, e) => s + e.pts, 0); return v ? h('i', { style: 'flex:' + v + ';background:' + c }) : null; })));
+      if (view === 'kind') PT_GROUPS.forEach(([k, name, c]) => { const l = x.lines.filter(e => ptKind(e) === k); if (!l.length) return;
+        card.appendChild(h('div', { class: 'pt-g' }, h('small', null, h('span', null, name), h('span', { style: 'color:' + c }, pts(l.reduce((s, e) => s + e.pts, 0))))));
+        l.forEach(e => card.appendChild(row(e))); });
+      else {
+        // each workout's own total (its effort, plus Together when it was done together); the rest belongs to the whole day
+        const ws = []; x.lines.forEach(e => { if (e.w && !ws.includes(e.w)) ws.push(e.w); });
+        ws.forEach(wid => { const l = x.lines.filter(e => e.w === wid), eff = l.find(e => e.cat === 'effort'), w = rec(wid);
+          const title = eff ? ptLabel(eff, id, hideWt).replace(/ · [\d.]+ MET/, '') : w ? actLabel(w) + ' · ' + w.min + ' min' : 'Workout';
+          card.appendChild(h('div', { class: 'pt-w' }, h('div', { class: 'pt-wh' }, h('span', { class: 'pt-ic', 'aria-hidden': 'true' }, eff ? ptIcon(eff) : w && ACT[w.act] ? ACT[w.act].icon : '💪'), h('b', null, title), h('strong', null, pts(l.reduce((s, e) => s + e.pts, 0)))),
+            l.map(e => h('div', { class: 'pt-wl' }, h('span', null, e.cat === 'effort' ? (isPup(id) ? 'Your minutes' : 'Effort' + (!isPup(me()) && / [\d.]+ MET/.test(e.label) ? ' ·' + e.label.match(/ [\d.]+ MET/)[0] : '')) : ptLabel(e, id, hideWt)), h('span', null, pts(e.pts)))))); });
+        const rest = x.lines.filter(e => !e.w);
+        if (rest.length) card.appendChild(h('div', { class: 'pt-w day' }, h('div', { class: 'pt-wh' }, h('span', { class: 'pt-ic', 'aria-hidden': 'true' }, '📅'), h('b', null, 'For the whole day'), h('strong', null, pts(rest.reduce((s, e) => s + e.pts, 0)))),
+          rest.map(e => h('div', { class: 'pt-wl' }, h('span', null, e.label === 'Active Day' ? 'Active Day: all the day\'s minutes together' : ptLabel(e, id, hideWt)), h('span', null, pts(e.pts))))));
+      }
+    }
+    body.appendChild(card);
+    // the week by kind
+    const L = W.led, kinds = [['🏃', 'Moving', L.filter(e => e.cat === 'effort'), n => n + (n === 1 ? ' workout' : ' workouts')], ['📅', 'Active Days', L.filter(e => e.label === 'Active Day' || /^Showing up/.test(e.label)), () => W.have + ' of ' + W.need],
+      ['🔗', 'Standard & chain', L.filter(e => e.cat === 'consistency' && (e.label === 'Weekly Standard met' || /^Chain/.test(e.label))), () => W.have >= W.need ? 'Standard met ✦' : 'weeks in a row'],
+      ['🤝', 'Together', L.filter(e => /^Together/.test(e.label)), n => n + (n === 1 ? ' time' : ' times')], ['📣', 'Cheering', L.filter(e => e.cat === 'together' && !/^Together/.test(e.label)), n => n + ' sent'],
+      ['⭐', isPup(id) ? 'Growth & extras' : 'Extras', L.filter(e => e.cat === 'bonus' || e.cat === 'progress'), n => n + (n === 1 ? ' bonus' : ' bonuses')]]
+      .map(k => [k[0], k[1], Math.round(k[2].reduce((s, e) => s + e.pts, 0)), k[3](k[2].length)]).filter(k => k[2]);
+    if (kinds.length) { body.appendChild(h('div', { class: 'pt-wk' }, (back === 0 ? 'This week' : back === 1 ? 'Last week' : 'That week') + ', by kind'));
+      body.appendChild(h('div', { class: 'pt-tiles' }, kinds.map(k => h('div', { class: 'pt-tile' }, h('span', { class: 'pt-ic', 'aria-hidden': 'true' }, k[0]), h('div', null, h('b', null, k[1]), h('small', null, k[3])), h('strong', null, pts(k[2])))))); }
+    body.appendChild(h('div', { class: 'two pt-more' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openMeritList(id, 'month'); } }, 'This month'), h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openMeritList(id, 'year'); } }, 'All year · ' + score(id).year.toLocaleString())));
+    body.appendChild(h('p', { class: 'hint' }, 'Every line here is one the Laurels total is added up from. ', h('button', { class: 'linklike', type: 'button', onclick: () => { close(); openCodex(); } }, 'How points work ›')));
+  }
   const close = openModal('🧾 ' + (id === me() ? 'Your' : m.name + '\'s') + ' points', body); draw();
 }
 function openPrimusBreakdown(id) { openMeritBreakdown(id, 'year'); }
@@ -2399,15 +2521,15 @@ function playerCard(sc, isPrimus, place, stand) {
       quiet >= 3 && quiet < 99 ? h('span', { class: 'card-quiet' }, '🌙 ' + quiet + 'd quiet') : null,
       isPrimus ? h('div', { class: 'card-arch', title: 'Most Laurels this year' }, '♛ ARCH PRIMUS') : null,
       h('div', { class: 'card-rank-pill', style: 'background:' + sc.rank.rank.color, title: sc.rank.rank.motto }, sc.rank.rank.icon + ' ' + sc.rank.rank.name))));
-  cardEl.appendChild(h('button', { class: 'card-summary', type: 'button', 'aria-expanded': openCards[id] ? 'true' : 'false', onclick: () => { openCards[id] = !openCards[id]; cardEl.classList.toggle('card-open', !!openCards[id]); } },
-    h('div', { class: 'card-name-block' }, h('div', { class: 'card-name' }, (isPrimus ? '♛ ' : '') + m.name + (mine ? ' (you)' : ''), isWeekPrimus(id) ? h('span', { class: 'card-wbadge', title: 'Primus of the week: most Laurels this week', role: 'img', 'aria-label': ', Primus of the week' }, badgeMedal(BADGE.primus, 3, 28)) : null),
-      h('div', { class: 'card-sub' }, (sc.cur.standard ? '✦ Standard met' : sc.cur.active + ' of ' + sc.cur.need + ' days this week' + (sc.cur.hol ? ' ' + sc.cur.hol.icon : '')))),
+  cardEl.appendChild(h('button', { class: 'card-summary', type: 'button', 'aria-expanded': openCards[id] ? 'true' : 'false', onclick: ev => { if (mine && ev.target.closest('.card-qstat.pts')) { openPoints(id); return; } openCards[id] = !openCards[id]; cardEl.classList.toggle('card-open', !!openCards[id]); } },
+    h('div', { class: 'card-name-block' }, h('div', { class: 'card-name' }, h('span', { class: 'card-nm' }, (isPrimus ? '♛ ' : '') + m.name, mine && !isWeekPrimus(id) ? h('small', { class: 'card-you' }, ' (you)') : null), isWeekPrimus(id) ? h('span', { class: 'card-wbadge', title: 'Primus of the week: most Laurels this week', role: 'img', 'aria-label': ', Primus of the week' }, badgeMedal(BADGE.primus, 3, 26)) : null),
+      h('div', { class: 'card-sub' }, (mine && isWeekPrimus(id) ? 'You · ' : '') + (sc.cur.standard ? '✦ Standard met' : sc.cur.active + ' of ' + sc.cur.need + ' days this week' + (sc.cur.hol ? ' ' + sc.cur.hol.icon : '')))),
     h('div', { class: 'card-quick-stats' },
-      h('div', { class: 'card-qstat' }, h('div', { class: 'card-qstat-val standing' + (stand.place === 1 && stand.pct > 0 ? ' first' : '') }, sc.year.toLocaleString()), h('div', { class: 'card-qstat-label' }, 'Laurels · ' + (stand.tied ? '=' : '') + ordinal(stand.place))),
+      h('div', { class: 'card-qstat' + (mine ? ' pts' : ''), title: mine ? 'Tap to see your points day by day' : null }, h('div', { class: 'card-qstat-val standing' + (stand.place === 1 && stand.pct > 0 ? ' first' : '') }, sc.year.toLocaleString()), h('div', { class: 'card-qstat-label' }, 'Laurels · ' + (stand.tied ? '=' : '') + ordinal(stand.place) + (mine ? ' ›' : ''))),
       nextRankStat(sc)),
     h('div', { class: 'card-chevron', 'aria-hidden': 'true' }, '▼')));
   const side = cardSide[id] || 'stats', inner = h('div', { class: 'card-detail-inner' });
-  inner.appendChild(h('button', { class: 'mb-open', type: 'button', onclick: () => openMeritBreakdown(id) }, '🧾 See how ' + (mine ? 'you' : m.name) + ' earned ' + sc.year.toLocaleString() + ' Laurels ›'));
+  inner.appendChild(h('button', { class: 'mb-open', type: 'button', onclick: () => openMeritBreakdown(id) }, '🧾 See how ' + (mine ? 'you' : m.name) + ' earned ' + (mine ? 'your' : 'their') + ' Laurels, day by day ›'));
   inner.appendChild(h('div', { class: 'card-tab-row' }, [['stats', '⚔ Stats'], ['annals', '📜 The Annals']].map(t => h('button', { class: 'card-tab' + (side === t[0] ? ' active' : ''), type: 'button', onclick: () => { cardSide[id] = t[0]; render(); } }, t[1]))));
   if (side === 'stats') {
     inner.appendChild(swordBar(sc));
@@ -4240,7 +4362,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.4 · Dec 8, 2026';
+const APP_VERSION = 'v2.5 · Dec 8, 2026';
 boot();
 
 </script>
