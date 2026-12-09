@@ -241,7 +241,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .pv-nums { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 10px 0 4px; text-align: center; } .pv-nums b { display: block; font-size: 24px; color: #7a1010; } .pv-nums small { font-size: 12px; opacity: .8; }
 .pv-rows .cel-row { animation: none; }
 .calc-row b { font-size: 20px; } .calc-r { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; } .calc-r small { font-size: 13px; font-weight: 700; color: var(--muted); } .calc-r.by-k b { font-size: 15px; } .calc-r.by-k small { font-size: 18px; color: var(--ink); } .calc-row.top { border: 2px solid #c9a227; }
-.locked-card { margin-top: 0; }
+.locked-card { margin-top: 0; } .use-mine { margin: 10px 0; } .use-mine .btn-primary { width: 100%; } .hint.warn { color: var(--danger, #b3261e); }
 .where-row { display: grid; grid-template-columns: 1fr 104px; gap: 8px; } .where-row.one { grid-template-columns: 1fr; } .where-row .edited-in { border-color: var(--accent); }
 .place-chips { margin-top: 8px; } .place-chips .chip-btn { font-size: 14px; }
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
@@ -1904,6 +1904,8 @@ function recoveryNudge(w, ids) {
     toast('💪 Nice ' + ACT[w.act].name.toLowerCase() + '! A 20–30 g protein snack in the next hour or two helps recovery.', 'Ideas in Fuel', () => window.open(location.origin + '/fuel/#protein', '_blank')); }, 6000);
 }
 // Heart rate and device calories belong to one body: only the logger's own copy keeps them (Chris, Dec 8, 2026: Kat's walk showed his heart rate).
+// The time the person who logged a shared workout gave it (their own copy), for the "more than double" check
+function groupMin(w) { const src = w.group ? all('workout').find(x => x.group === w.group && x.member === (x.by || x.member) && !x.deleted) : null; return (src || w).min; }
 // One outing, whichever of these each person picked (Chris, Dec 9, 2026)
 const OUTINGS = [['walk', 'dogwalk', 'hike']];
 function sameOuting(a, b) { return a === b || OUTINGS.some(g => g.includes(a) && g.includes(b)); }
@@ -2206,7 +2208,18 @@ function openLog(preset) {
   function drawLocked(anyAdult) {
     const d = ed.detail || {}, bits = [ed.min + ' min', fmtDow(ed.date)]; if (ed.title) bits.push(ed.title); if (d.miles) bits.push(d.miles + ' mi');
     body.appendChild(h('div', { class: 'card locked-card' }, h('b', null, ACT[ed.act].icon + ' ' + actLabel(ed)), h('div', null, bits.join(' · ')),
-      h('p', { class: 'hint', style: 'margin:6px 0 0' }, 'Logged by ' + byName + '. Only ' + byName + ' can change the activity, time, date or distance' + (anyAdult ? '; how it felt, heart rate, calories and notes are yours.' : '.'))));
+      h('p', { class: 'hint', style: 'margin:6px 0 0' }, 'Logged by ' + byName + '. Only ' + byName + ' can change the activity, date or place' + (ed.member === mine ? '; your time and distance' + (anyAdult ? ', how it felt, heart rate, calories and notes' : '') + ' are yours.' : anyAdult ? '; how it felt, heart rate, calories and notes are yours.' : '.'))));
+    // Your own time on a shared workout (Chris, Dec 9, 2026: Kat timed their walk at 30 min, he logged 28). It stays on your copy; Together points stay.
+    if (ed.member === mine) {
+      const dist = statKeys(ed.act).includes('miles'), row = h('div', { class: 'stat-grid own-time' });
+      row.appendChild(h('label', { class: 'num' }, 'Your minutes', h('input', { type: 'number', inputmode: 'numeric', min: '1', step: '1', value: f.min, class: 'own-min',
+        oninput: e => { const v = Math.round(parseFloat(e.target.value)); if (v > 0) { f.min = v; upd(); } } })));
+      if (dist) row.appendChild(h('label', { class: 'num' }, 'Your miles', h('input', { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', value: f.detail.miles || '',
+        oninput: e => { const v = parseFloat(e.target.value); if (v > 0) f.detail.miles = v; else delete f.detail.miles; upd(); } })));
+      body.appendChild(h('div', { class: 'fld' }, 'Your time ', h('small', null, 'if yours was different; it stays on your copy')));
+      body.appendChild(row);
+      if (!anyAdult) { body.appendChild(preview); body.appendChild(h('button', { class: 'btn-primary', type: 'button', onclick: save }, 'Save changes')); upd(); }
+    }
     if (anyAdult) {
       body.appendChild(h('div', { class: 'fld' }, 'How did it feel? ', h('small', null, 'nudges effort points')));
       body.appendChild(h('div', { class: 'chips' }, Object.keys(FELT).map(k => h('button', { class: 'chip-btn' + (f.felt === k ? ' on' : ''), type: 'button', onclick: () => { f.felt = k; draw(); } }, FELT[k].ico + ' ' + FELT[k].label))));
@@ -2242,11 +2255,17 @@ function openLog(preset) {
     if (ed && f.groupAll) { const others = ed.group ? all('workout').filter(x => x.group === ed.group && x.id !== ed.id) : [];
       if (others.length) { const b = base(), shared = {}; ['miles', 'elev'].forEach(k => { if (b.detail && b.detail[k]) shared[k] = b.detail[k]; });
         const beforeOthers = others.map(x => Object.assign({}, x));
-        putMany(others.map(x => Object.assign({}, x, { act: b.act, min: b.min, date: b.date, dogs: b.dogs, title: b.title, detail: Object.keys(Object.assign({}, x.detail || {}, shared)).length ? Object.assign({}, x.detail || {}, shared) : null })));
+        putMany(others.map(x => { const sh = x.ownMiles ? {} : shared, d = Object.assign({}, x.detail || {}, sh); return Object.assign({}, x, { act: b.act, min: x.ownMin ? x.min : b.min, date: b.date, dogs: b.dogs, title: b.title, detail: Object.keys(d).length ? d : null }); }));   // a time someone set on their own copy stays theirs
         const before = Object.assign({}, ed), next = Object.assign({}, ed, b); if (next.peloton) next.overrides = pelotonDiffs(next);
         const ep = editPoints(ed.member, [before.date, next.date], () => put(next)); close(); render();
         toast('Saved for ' + (others.length + 1) + ' people · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { putMany([before].concat(beforeOthers)); render(); })); return; } }
+    if (ed && lock && !f.timeOk) { const orig = groupMin(ed);
+      if (f.min !== ed.min && f.min > 2 * orig) { const cb = h('div', { class: 'log-body' }, h('p', null, 'Your ' + f.min + ' min is more than double ' + byName + '\'s ' + orig + ' min. Is this a different ' + ACT[ed.act].long.toLowerCase() + '?'),
+          h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { cc(); f.timeOk = true; save(); } }, 'Same one · use ' + f.min + ' min'),
+            h('button', { class: 'btn-primary', type: 'button', onclick: () => { cc(); close(); openLog({ act: ed.act, min: f.min, date: ed.date, title: ed.title || '' }); } }, 'A different one · log it')));
+        const cc = openModal('🐾 A different one?', cb); return; } }
     if (ed) { const before = Object.assign({}, ed), next = Object.assign({}, ed, base()); if (next.peloton) next.overrides = pelotonDiffs(next);
+      if (lock) { if (next.min !== ed.min) next.ownMin = true; if ((next.detail && next.detail.miles) !== (ed.detail && ed.detail.miles)) next.ownMiles = true; }
       const ep = editPoints(ed.member, [before.date, next.date], () => put(next)); close(); render();
       toast('Saved ' + ACT[f.act].icon + ' ' + actLabel(next) + ' · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { put(before); render(); })); return; }
     const crew = f.crew.slice(), b0 = base(), doLog = who => { if (!who.length) { close(); toast('Nothing new to add'); return; } let ids; const snap = who.includes(me()) ? celebSnap(me()) : null; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); celebrateLog(snap, g, b0, ids, () => undoLog(ids)); if (preset && preset.onDone) setTimeout(preset.onDone, 400);
@@ -2262,10 +2281,18 @@ function openLog(preset) {
     if (!already.length) { doLog(crew); return; }
     const fresh = crew.filter(id => !already.some(x => x.id === id)), when = b0.date === AZ.today() ? 'today' : fmtDow(b0.date);
     const lines = already.map(x => h('li', null, (x.id === me() ? 'You' : M(x.id).name) + ': ' + workoutAbout(x.w) + (x.w.by && x.w.by !== x.id ? ' (logged by ' + (x.w.by === me() ? 'you' : M(x.w.by).name) + ')' : '')));
-    const dbody = h('div', { class: 'log-body dupe-check' }, h('p', null, 'Already on the list for ' + when + ':'), h('ul', null, lines),
+    const um = useMine(), dbody = h('div', { class: 'log-body dupe-check' }, h('p', null, 'Already on the list for ' + when + ':'), h('ul', null, lines),
       h('p', { class: 'hint' }, 'Same ' + (already.every(x => x.w.act === b0.act) ? ACT[b0.act].long.toLowerCase() : 'outing') + '? Skip it so it isn\'t counted twice. A second one later in the day? Log it again.'),
-      h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { dclose(); doLog(fresh); } }, fresh.length ? 'Same one · log for ' + fresh.map(id => id === me() ? 'me' : M(id).name).join(' & ') + ' only' : 'Same one · don\'t add'),
-        h('button', { class: 'btn-primary', type: 'button', onclick: () => { dclose(); doLog(crew); } }, 'A new one · log it')));
+      um, h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { dclose(); doLog(fresh); } }, fresh.length ? 'Same one · log for ' + fresh.map(id => id === me() ? 'me' : M(id).name).join(' & ') + ' only' : 'Same one · don\'t add'),
+        h('button', { class: um ? 'btn-ghost' : 'btn-primary', type: 'button', onclick: () => { dclose(); doLog(crew); } }, 'A new one · log it')));
+    // Same outing, but your own time (Chris, Dec 9, 2026): update your copy instead of adding a second one. More than double asks if it's a different one.
+    function useMine() { const x = already.find(a => a.id === me()); if (!x || x.w.min === b0.min) return null; const orig = groupMin(x.w), far = b0.min > 2 * orig;
+      return h('div', { class: 'use-mine' }, far ? h('p', { class: 'hint warn' }, 'Your ' + b0.min + ' min is more than double the ' + orig + ' min already logged. A different ' + ACT[b0.act].long.toLowerCase() + '? Tap A new one.') : null,
+        h('button', { class: 'btn-primary', type: 'button', onclick: () => { dclose(); const w = x.w, miles = b0.detail && b0.detail.miles, d = Object.assign({}, w.detail || {}); if (miles) d.miles = miles;
+          const next = Object.assign({}, w, { min: b0.min, ownMin: true, detail: Object.keys(d).length ? d : null }, miles ? { ownMiles: true } : {});
+          const ep = editPoints(me(), [w.date], () => put(next)); if (fresh.length) doLog(fresh); else { close(); render(); toast('Your time is now ' + b0.min + ' min · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { put(w); render(); })); } } },
+          'Same ' + (x.w.act === b0.act ? ACT[b0.act].long.toLowerCase() : 'outing') + ' · use my ' + b0.min + ' min' + (fresh.length ? ' (and log ' + fresh.map(i => M(i).name).join(' & ') + ')' : '')));
+    }
     const dclose = openModal('🐾 Already logged?', dbody);
     }
   }
@@ -4396,7 +4423,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.7 · Dec 9, 2026';
+const APP_VERSION = 'v2.8 · Dec 9, 2026';
 boot();
 
 </script>
