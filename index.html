@@ -2712,7 +2712,7 @@ function weekPrimusNotice() {
   if (preseason()) return null;
   const wk = weekKey(AZ.today()), top = weekLeaders(wk), left = daysBetween(AZ.today(), addDays(wk, 6)), id = me(), g = weekGap(id), lw = addDays(wk, -7), LL = weekLeaders(lw);
   const head = !top.length ? 'This week\'s Primus is up for grabs' : top.length > 1 ? nameList(top) + ' share the Primus' : (top[0] === id ? 'You\'re' : M(top[0]).name + ' is') + ' this week\'s Primus';
-  const mine = g.kind === 'lead' ? 'You lead by ' + g.lead.toLocaleString() : g.kind === 'tied' ? 'One more Laurel takes it alone' : g.kind === 'behind' ? g.gap.toLocaleString() + ' Laurels to take it' : 'Your first Laurels take it';
+  const mine = g.kind === 'lead' ? 'You lead by ' + g.lead.toLocaleString() : g.kind === 'tied' ? 'One more Laurel takes it alone' : g.kind === 'behind' ? 'You need ' + g.gap.toLocaleString() + ' to take it' : 'Your first Laurels take it';
   const sub = (top.length ? weekScores(wk)[0].score.toLocaleString() + ' Laurels · ' : '') + mine + ' · ' + (left ? left + (left === 1 ? ' day' : ' days') + ' left' : 'last day');
   return h('button', { class: 'wp-notice' + (top.includes(id) ? ' mine' : ''), type: 'button', 'aria-label': head + '. ' + sub + '. Tap for the Primus of the Week badge.', onclick: () => openBadge(top[0] || id, 'primus') },
     badgeMedal(BADGE.primus, top.length ? 3 : 0, 46),
@@ -2730,6 +2730,7 @@ function weekPrimusList() {
       h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(x.score / Math.max(1, best) * 100) + '%;background:' + houseColor(x.id) })),
       h('span', { class: 'pv' }, lead || !best ? x.score.toLocaleString() : '−' + (best - x.score).toLocaleString()))); });
   box.appendChild(h('p', { class: 'hint' }, 'Laurels this week, Monday to Sunday. Every kind counts, and it starts fresh every Monday. Tap a name to see where their Laurels came from.'));
+  box.appendChild(h('button', { class: 'btn-ghost race-share', type: 'button', onclick: openRaceShare }, '📤 Share the race'));
   return box;
 }
 function primusCard() {
@@ -3756,7 +3757,7 @@ function allCards() {
     return out.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.kind === 'arch' ? -1 : 0); });
 }
 function cardsOf(id) { return allCards().filter(c => c.owner === id); }
-function cardTitle(c) { return c.kind === 'arch' ? 'Arch Primus · ' + (c.reign.first ? 'the first reign' : 'claimed ' + fmtShort(c.reign.claimed)) : c.kind === 'primus' ? 'Primus of the Week · ' + fmtShort(c.wk) + '–' + fmtShort(addDays(c.wk, 6)).replace(/^[A-Za-z]+ /, '') : c.kind === 'badge' ? BADGE[c.key].name + ' · ' + BADGE_TIERS[c.tier].n : ''; }
+function cardTitle(c) { return c.kind === 'race' ? 'The Race for Primus · week of ' + fmtShort(c.wk) : c.kind === 'arch' ? 'Arch Primus · ' + (c.reign.first ? 'the first reign' : 'claimed ' + fmtShort(c.reign.claimed)) : c.kind === 'primus' ? 'Primus of the Week · ' + fmtShort(c.wk) + '–' + fmtShort(addDays(c.wk, 6)).replace(/^[A-Za-z]+ /, '') : c.kind === 'badge' ? BADGE[c.key].name + ' · ' + BADGE_TIERS[c.tier].n : ''; }
 
 // Drawing a card. Everything is namespaced .hc-* so app styles never leak in, and the same CSS (CARD_CSS) goes into the shared picture.
 let hcSeed = 1;
@@ -3775,8 +3776,52 @@ function hcArt(medal, label, rb, big, sparkleRibbon) {
   return h('div', { class: 'hc-art' + (big ? ' big' : '') }, h('div', { class: 'hc-rays' }), hcGlitter(34), h('div', { class: 'hc-md' }, medal),
     h('div', { class: 'hc-rbw' }, h('span', { class: 'hc-rb ' + rb }, label, sparkleRibbon ? h('em', { class: 'hc-rg' }, hcGlitter(9)) : null)));
 }
+// 📤 The Race for Primus (Chris, Dec 10, 2026: "make something like this shareable so I can continue to motivate the rest", design A).
+// This week's live standings as a card-shaped picture to send to the family. Not a collectible: never in the binder, worth nothing.
+// Kept friendly for everyone (Chris: "make sure it stays fun and accessible"): week Laurels only, and the closing line is about what's still possible.
+function raceShareCard() { const wk = weekKey(AZ.today()); return { cid: 'r_' + wk + '_' + me(), kind: 'race', owner: me(), wk, date: AZ.today(), at: raceClock() }; }
+function raceClock() { if (PREVIEW) return '12:00 PM'; return new Intl.DateTimeFormat('en-US', { timeZone: AZ.tz, hour: 'numeric', minute: '2-digit' }).format(new Date()); }
+const RACE_DAY_MAX = 75;   // a strong day's Laurels (60 effort cap + an Active Day): the yardstick for "still in reach"
+function raceLine(id, wk) {
+  const g = weekGap(id, wk), left = daysBetween(AZ.today(), addDays(wk, 6)) + 1, w30 = previewGain(id, { act: 'walk', min: R(id).activeMin }) || 0;
+  const reach = g.kind !== 'behind' || g.gap <= left * RACE_DAY_MAX;
+  const a = g.kind === 'lead' ? M(id).name + ' leads by ' + g.lead.toLocaleString() + '. The Pack gives chase.'
+    : g.kind === 'tied' ? 'Shared at the top. One more Laurel takes it.'
+    : g.kind === 'behind' ? (reach ? 'Every place is still in reach.' : 'Every Laurel still counts for the year.') : 'Anyone\'s week. The first Laurels take it.';
+  return [a, w30 > 0 ? 'A ' + R(id).activeMin + '-minute walk today is worth +' + Math.round(w30) + ' to ' + M(id).name + '.' : null];
+}
+// Under each name: Active Days as dots (filled = done) and the week's minutes
+function raceSub(id, wk, today) {
+  const W = ptWeek(id, Math.round(daysBetween(wk, weekKey(today)) / 7)), mins = all('workout').filter(w => w.member === id && w.date >= wk && w.date <= today && !w.deleted).reduce((s, w) => s + moveMin(w), 0);
+  return h('span', { class: 'rc-sub2' }, h('span', { class: 'rc-dots' }, W.days.map(d => h('i', { class: d.info && d.info.active ? 'on' : d.future ? 'later' : '' }))),
+    W.have + ' of ' + W.need + ' Active Days' + (W.have >= W.need ? ' ✦' : '') + ' · ' + mins.toLocaleString() + ' min');
+}
+function drawRaceCard(c) {
+  const id = c.owner, wk = c.wk, ps = weekScores(wk), top = weekLeaders(wk), best = ps.length ? ps[0].score : 0, left = daysBetween(c.date, addDays(wk, 6)), lw = addDays(wk, -7), LL = weekLeaders(lw);
+  const lead = !top.length ? h('div', { class: 'rc-lead' }, hcMedal('primus', 0, 46), h('div', null, h('b', null, 'Up for grabs'), h('small', null, 'NO LAURELS YET THIS WEEK')))
+    : h('div', { class: 'rc-lead' }, hcMedal('primus', 3, 46), h('div', null, h('b', null, h('span', { style: 'color:' + houseColor(top[0]) }, nameList(top)), top.length > 1 ? ' share it' : ' holds it'), h('small', null, best.toLocaleString() + ' LAURELS THIS WEEK')));
+  const rows = h('div', { class: 'rc-rows' }, ps.map(x => { const pl = 1 + ps.filter(y => y.score > x.score).length, same = ps.filter(y => y.score === x.score).length > 1, L = top.includes(x.id);
+    return h('div', { class: 'rc-row' + (x.id === id ? ' me' : '') }, h('span', { class: 'rc-pl' }, L ? '♛' : (same ? '=' : '') + pl), h('span', { class: 'rc-nm', style: 'color:' + houseColor(x.id) }, M(x.id).name),
+      h('span', { class: 'rc-bar' }, h('i', { style: 'width:' + Math.max(2, Math.round(x.score / Math.max(1, best) * 100)) + '%;background:' + houseColor(x.id) })),
+      h('span', { class: 'rc-v' }, L || !best ? x.score.toLocaleString() : '−' + (best - x.score).toLocaleString()), raceSub(x.id, wk, c.date)); }));
+  const ln = raceLine(id, wk);
+  return hcShell('gold race', id, [
+    h('div', { class: 'rc-kick' }, 'THE HOWLER PACK · WEEK OF ' + fmtShort(wk).toUpperCase()),
+    h('div', { class: 'rc-t' }, 'The Race for Primus'),
+    h('div', { class: 'rc-sub' }, (left > 0 ? left + (left === 1 ? ' day' : ' days') + ' left' : 'Last day') + ' · Sunday night decides'),
+    lead, rows,
+    h('div', { class: 'rc-call' }, ln[0], ln[1] ? h('br') : null, ln[1]),
+    h('div', { class: 'hc-ft' }, h('span', null, 'LIVE · ' + fmtDow(c.date).toUpperCase() + ', ' + c.at), h('span', null, LL.length ? 'LAST WEEK: ' + nameList(LL).toUpperCase() : 'SHARED BY ' + M(id).name.toUpperCase()))], true);
+}
+function openRaceShare() {
+  const c = raceShareCard(), body = h('div', { class: 'log-body hc-sheet' }, cardFull(c),
+    h('p', { class: 'hc-cap' }, 'This week\'s live standings, as a picture for the family. It changes with every Laurel, so share it again anytime.'));
+  const sb = h('button', { class: 'btn-primary hc-share', type: 'button', onclick: async () => { await shareCard(c, sb); sb.textContent = '📤 Share the race'; } }, '📤 Share the race');
+  body.appendChild(sb); openModal('📤 The Race for Primus', body);
+}
 function drawCard(c) {
   hcSeed = [...c.cid].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 233280, 7);
+  if (c.kind === 'race') return drawRaceCard(c);
   const id = c.owner, foot = (l, r) => h('div', { class: 'hc-ft' }, h('span', null, l), h('span', null, r));
   if (c.kind === 'primus') {
     const back = Math.round(daysBetween(c.wk, weekKey(AZ.today())) / 7), W = ptWeek(id, back), sc = weekScores(c.wk), wins = weeksWonDates(id).filter(d => d <= c.date).length;
@@ -4037,6 +4082,21 @@ const CARD_CSS = `
 .rg-row b { font-weight: 600; color: #fbf1d6; text-align: right; }
 @keyframes hcSh { from { --sh: -.1; } to { --sh: 1.25; } }
 @keyframes hcTw { from { opacity: .15; } to { opacity: 1; } }
+.hc.race .hc-in { padding: 12px 14px 8px; }
+.rc-kick { font: 800 9.5px Manrope, sans-serif; letter-spacing: .16em; color: #8a6414; text-align: center; margin-top: 2px; }
+.rc-t { font: 700 31px 'Cormorant SC', serif; color: #7a1414; text-align: center; line-height: 1; margin: 6px 0 2px; }
+.rc-sub { font-style: italic; font-size: 13px; color: #5a4a30; text-align: center; }
+.rc-lead { display: flex; gap: 10px; align-items: center; margin: 12px 0 8px; padding: 6px 10px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,250,220,.85), rgba(246,214,106,.55)); border: 1px solid #c9a24a; }
+.rc-lead b { font: 700 21px 'Cormorant SC', serif; color: #3a2a14; line-height: 1; } .rc-lead small { display: block; font: 700 9.5px Manrope, sans-serif; color: #6b5320; letter-spacing: .06em; margin-top: 3px; }
+.rc-row { display: grid; grid-template-columns: 20px 74px 1fr 44px; column-gap: 8px; row-gap: 3px; align-items: center; padding: 6px 4px 7px; border-radius: 8px; margin-bottom: 2px; }
+.rc-sub2 { grid-column: 2 / 5; display: flex; align-items: center; gap: 7px; font: 700 10px Manrope, sans-serif; color: #6b5532; letter-spacing: .02em; }
+.rc-dots { display: inline-flex; gap: 3px; } .rc-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #c9a24a; }
+.rc-dots i.on { background: radial-gradient(circle at 35% 30%, #fff3b0, #e0a800 60%, #a8740a); border-color: #a8740a; } .rc-dots i.later { opacity: .35; border-style: dashed; }
+.rc-row.me { background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px #d9b85a; }
+.rc-pl { font: 700 15px 'Cormorant SC', serif; color: #9a7a30; text-align: center; } .rc-nm { font: 700 18px 'Cormorant SC', serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-bar { height: 10px; border-radius: 6px; background: rgba(120,90,30,.15); overflow: hidden; } .rc-bar i { display: block; height: 100%; border-radius: 6px; }
+.rc-v { font: 800 13px Manrope, sans-serif; color: #4a3820; text-align: right; }
+.rc-call { position: absolute; left: 16px; right: 16px; bottom: 26px; font-style: italic; font-size: 13.5px; line-height: 1.35; color: #3d3020; text-align: center; }
 .hc.still, .hc.still * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .hc, .hc * { animation: none !important; } }
 `;
@@ -4798,7 +4858,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.10 · Dec 10, 2026';
+const APP_VERSION = 'v2.11 · Dec 10, 2026';
 boot();
 
 </script>
