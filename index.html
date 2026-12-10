@@ -628,6 +628,7 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .hc-slot.empty b { font-size: 26px; color: #8a7050; } .hc-slot.empty .medal { filter: grayscale(1) opacity(.6); }
 .hc-none { grid-column: 1 / -1; color: #e8d6b0; font-size: 13px; text-align: center; padding: 8px; }
 .news-card { width: 104px; height: 144px; position: relative; margin: 0 auto 6px; }
+.hc-reigning { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); z-index: 3; background: linear-gradient(180deg, #fff6c8, #e0ad2a); color: #4a2a06; font: 800 9px Manrope, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; box-shadow: 0 1px 0 #7a5a08; }
 .hc-entry { display: flex; gap: 14px; align-items: center; } .hc-entry > div { flex: 1; } .hc-entry p { margin: 0 0 10px; font-size: 14px; }
 .bdg-links { display: flex; gap: 12px; }
 .post-card { display: block; margin: 6px 0 0 auto; min-height: 44px; }
@@ -1667,7 +1668,7 @@ function chronoPosts(days) {
     // 🏅 badges earned (Chris, Dec 7, 2026: "updating the chronicle with badge updates so we can praise each other")
     badgeValues(id).forEach(b => b.at.forEach((d, i) => { if (d && d >= from && d <= today) posts.push({ id: 'ms_badge_' + id + '_' + b.key + '_' + (i + 1), kind: 'ms', member: id, date: d, icon: '🏅', badge: { key: b.key, tier: i + 1 }, card: 'b_' + id + '_' + b.key + '_' + (i + 1), text: 'earned the ' + b.name + ' badge · ' + BADGE_TIERS[i + 1].n + ' (' + b.tiers[i].toLocaleString() + ' ' + unitOf(b, b.tiers[i]) + ')', at: 0 }); }));
     // ♛ Arch Primus taken (checked Sunday night, a card only when it changes hands)
-    archTakes().filter(x => x.id === id && addDays(x.wk, 6) >= from).forEach(x => posts.push({ id: 'ms_arch_' + id + '_' + x.wk, kind: 'ms', member: id, date: addDays(x.wk, 6), icon: '♛', card: 'a_' + x.wk, text: 'took the Arch Primus from ' + M(x.from).name + ': the most Laurels this year, ' + x.lead.toLocaleString() + ' clear', at: 0 }));
+    archReigns().filter(x => x.id === id && !x.first && x.claimed >= from).forEach(x => posts.push({ id: 'ms_arch_' + id + '_' + x.wk, kind: 'ms', member: id, date: x.claimed, icon: '♛', card: 'a_' + x.wk, text: 'claimed the title of Arch Primus from ' + M(x.from).name + ', ' + x.lead.toLocaleString() + (x.lead === 1 ? ' Laurel' : ' Laurels') + ' clear', at: 0 }));
     // rank-ups, from the running total
     let run = 0; const led = meritLedger(id, SEASONS[0].start, today).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
     led.forEach(e => { const before = run; run += e.pts; RANKS.forEach(r => { if (r.min > 0 && before < r.min && run >= r.min && e.date >= from) posts.push({ id: 'ms_rank_' + id + '_' + r.name.replace(/\W/g, ''), kind: 'ms', member: id, date: e.date, icon: r.icon, text: 'reached ' + r.name + '! ' + r.motto, at: 0 }); }); });
@@ -3590,16 +3591,16 @@ const BADGES = [
   { key: 'primus', name: 'Primus of the Week', glyph: 'crown', field: '#7a1414', tiers: [1, 8, 20], unit: 'weeks won', one: 'week won', what: 'Earn the most Laurels in a week, Monday to Sunday. Every kind of Laurel counts, and it starts fresh every Monday.' },
   { key: 'standard', name: 'Standard Bearer', glyph: 'flag', field: '#1d2c4a', tiers: [2, 10, 30], unit: 'Standards', one: 'Standard', what: 'Meet the weekly Standard.' },
   { key: 'chain', name: 'Iron Chain', glyph: 'chain', field: '#3b404c', tiers: [2, 6, 15], unit: 'weeks in a row', one: 'week in a row', what: 'Meet the Standard week after week. Your best run counts.' },
-  { key: 'days', name: 'Paw Prints', glyph: 'paw', field: '#1f4d2e', tiers: [10, 60, 200], unit: 'Active Days', one: 'Active Day', what: 'Every Active Day leaves a print.' },
+  { key: 'days', name: 'Paw Prints', glyph: 'paw', field: '#1f4d2e', tiers: [10, 75, 250], unit: 'Active Days', one: 'Active Day', what: 'Every Active Day leaves a print.' },
   { key: 'steps', name: 'Ten Thousand', glyph: 'steps', field: '#5b3a1c', tiers: [7, 40, 120], unit: 'days of 10K steps', one: 'day of 10K steps', what: 'Walk 10,000 steps in a day. Enter them on the Goals tab.', only: 'proctor' },
-  { key: 'together', name: 'Pack Together', glyph: 'pack', field: '#46206e', tiers: [5, 30, 100], unit: 'workouts together', one: 'workout together', what: 'Work out with someone in the family.' },
-  { key: 'voice', name: 'Voice of the Pack', glyph: 'howl', field: '#14535a', tiers: [15, 100, 300], unit: 'cheers sent', one: 'cheer sent', what: 'Cheer, like and comment on the family\'s workouts.' },
+  { key: 'together', name: 'Pack Together', glyph: 'pack', field: '#46206e', tiers: [5, 50, 200], unit: 'workouts together', one: 'workout together', what: 'Work out with someone in the family.' },
+  { key: 'voice', name: 'Voice of the Pack', glyph: 'howl', field: '#14535a', tiers: [15, 200, 750], unit: 'cheers sent', one: 'cheer sent', what: 'Cheer, like and comment on the family\'s workouts.' },
   { key: 'comeback', name: 'Rise Again', glyph: 'rise', field: '#6b2f12', tiers: [1, 3, 8], unit: 'comebacks', one: 'comeback', what: 'Miss the Standard, then meet it the very next week.' },
   { key: 'long', name: 'Long Haul', glyph: 'glass', field: '#2a2f55', tiers: [2, 10, 40], unit: 'hour-long workouts', one: 'hour-long workout', what: 'Keep moving for 60 minutes or more in one go.' },
   { key: 'dogs', name: 'Best Friend', glyph: 'bone', field: '#4a3524', tiers: [5, 40, 120], unit: 'dog walks', one: 'dog walk', what: 'Take the dogs out.' },
-  { key: 'tkd', name: 'Black Belt Bound', glyph: 'belt', field: '#26211d', tiers: [8, 30, 80], unit: 'classes', one: 'class', what: 'Show up for Taekwondo.', only: 'pup' },
-  { key: 'play', name: 'Out to Play', glyph: 'ball', field: '#24502f', tiers: [5, 20, 60], unit: 'play sessions', one: 'play session', what: 'Get out and play.', only: 'pup' },
-  { key: 'peloton', name: 'Saddle Up', glyph: 'wheel', field: '#5a1020', tiers: [10, 60, 200], unit: 'Peloton classes', one: 'Peloton class', what: 'Take a Peloton class.', only: 'proctor' },
+  { key: 'tkd', name: 'Black Belt Bound', glyph: 'belt', field: '#26211d', tiers: [8, 40, 120], unit: 'classes', one: 'class', what: 'Show up for Taekwondo.', only: 'pup' },
+  { key: 'play', name: 'Out to Play', glyph: 'ball', field: '#24502f', tiers: [5, 40, 120], unit: 'play sessions', one: 'play session', what: 'Get out and play.', only: 'pup' },
+  { key: 'peloton', name: 'Saddle Up', glyph: 'wheel', field: '#5a1020', tiers: [10, 120, 500], unit: 'Peloton classes', one: 'Peloton class', what: 'Take a Peloton class.', only: 'proctor' },
 ];
 const BADGE = Object.fromEntries(BADGES.map(b => [b.key, b]));
 // The dates behind each badge, oldest first: a tier was reached on the date of its Nth item (Iron Chain: the week the run first got that long).
@@ -3731,12 +3732,19 @@ function primusWeeks() {
 }
 // Year Laurels as they stood at the end of a day (the season ledgers up to that date)
 function yearAt(id, d) { return memo('yat:' + id + ':' + d, () => Math.round(SEASONS.filter(se => se.start <= d && se.start <= AZ.today()).reduce((a, se) => a + score(id, se).ledger.filter(e => e.date <= d).reduce((s, e) => s + e.pts, 0), 0))); }
-function archTakes() {
-  return memo('cardsA', () => { const out = [], times = {}; let held = null;
+// Arch Primus reigns, judged Sunday nights only (Chris, Dec 10, 2026: option 4). One two-sided card per reign: the front when the title is
+// claimed, the back when it's lost ("how they were defeated"). The first holder never claimed it, so their card is dealt, both sides at once, when they lose it.
+function archReigns() {
+  return memo('cardsA', () => { const out = [], times = {}; let cur = null;
     weeksDone().forEach(wk => { const end = addDays(wk, 6), sc = memberIds().map(id => ({ id, pts: yearAt(id, end) })).sort((a, b) => b.pts - a.pts);
-      if (!sc.length || sc[0].pts <= 0 || (sc[1] && sc[1].pts === sc[0].pts)) return;   // a tie changes nothing
-      const top = sc[0].id; if (held && top !== held) { times[top] = (times[top] || 0) + 1; out.push({ wk, id: top, from: held, pts: sc[0].pts, lead: sc[0].pts - (sc[1] ? sc[1].pts : 0), times: times[top], order: sc }); }
-      held = top; });
+      if (!sc.length || sc[0].pts <= 0) return;
+      const tie = sc[1] && sc[1].pts === sc[0].pts, top = sc[0].id, lead = sc[0].pts - (sc[1] ? sc[1].pts : 0);
+      if (tie) { if (cur) cur.weeks++; return; }   // a tie changes nothing: the title stays where it was
+      if (cur && cur.id === top) { cur.weeks++; cur.best = Math.max(cur.best, lead); return; }
+      if (cur) { cur.end = end; cur.by = top; }
+      times[top] = (times[top] || 0) + 1;
+      cur = { wk, id: top, first: !cur, start: cur ? end : wk, claimed: end, from: cur ? cur.id : null, pts: sc[0].pts, lead, best: lead, weeks: 1, times: times[top], order: sc.map(x => ({ id: x.id, pts: x.pts })), end: null, by: null };
+      out.push(cur); });
     return out; });
 }
 // Every card, newest first. owner = whose card it is (ties: one per winner).
@@ -3744,11 +3752,11 @@ function allCards() {
   return memo('cards', () => { const out = [];
     primusWeeks().forEach(p => p.leaders.forEach(id => out.push({ cid: 'p_' + p.wk + '_' + id, kind: 'primus', owner: id, date: addDays(p.wk, 6), wk: p.wk, tie: p.leaders })));
     memberIds().forEach(id => badgeValues(id).forEach(b => b.at.forEach((d, i) => { if (d) out.push({ cid: 'b_' + id + '_' + b.key + '_' + (i + 1), kind: 'badge', owner: id, date: d, key: b.key, tier: i + 1 }); })));
-    archTakes().forEach(a => out.push({ cid: 'a_' + a.wk, kind: 'arch', owner: a.id, date: addDays(a.wk, 6), wk: a.wk, take: a }));
+    archReigns().filter(r => !r.first || r.end).forEach(r => out.push({ cid: 'a_' + r.wk, kind: 'arch', owner: r.id, date: r.first ? r.end : r.claimed, wk: r.wk, reign: r }));
     return out.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.kind === 'arch' ? -1 : 0); });
 }
 function cardsOf(id) { return allCards().filter(c => c.owner === id); }
-function cardTitle(c) { return c.kind === 'primus' ? 'Primus of the Week · ' + fmtShort(c.wk) + '–' + fmtShort(addDays(c.wk, 6)).replace(/^[A-Za-z]+ /, '') : c.kind === 'badge' ? BADGE[c.key].name + ' · ' + BADGE_TIERS[c.tier].n : 'Arch Primus · ' + fmtShort(c.date); }
+function cardTitle(c) { return c.kind === 'arch' ? 'Arch Primus · ' + (c.reign.first ? 'the first reign' : 'claimed ' + fmtShort(c.reign.claimed)) : c.kind === 'primus' ? 'Primus of the Week · ' + fmtShort(c.wk) + '–' + fmtShort(addDays(c.wk, 6)).replace(/^[A-Za-z]+ /, '') : c.kind === 'badge' ? BADGE[c.key].name + ' · ' + BADGE_TIERS[c.tier].n : ''; }
 
 // Drawing a card. Everything is namespaced .hc-* so app styles never leak in, and the same CSS (CARD_CSS) goes into the shared picture.
 let hcSeed = 1;
@@ -3798,15 +3806,32 @@ function drawCard(c) {
         return h('div', { class: 'hc-tr' + (got ? ' got' : '') }, hcMedal(c.key, i + 1, 46), h('b', null, BADGE_TIERS[i + 1].n), h('i', null, t.toLocaleString() + ' ' + unitOf(b, t)), h('i', null, got ? (at ? fmtShort(at) : '') : bv.v >= t ? '✓' : (t - bv.v).toLocaleString() + ' to go')); })),
       foot('THE HOWLER PACK · BADGE', fmtShort(c.date))], c.tier === 3);
   }
-  const a = c.take;
-  return hcShell('gold arch', id, [hcHead(id, c.date, h('div', { class: 'hc-lau' }, '🌿 ' + a.pts.toLocaleString())),
+  return c.side === 'back' ? drawReignBack(c) : drawReignFront(c);
+}
+const LONG_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function longDate(k) { const d = toD(k); return LONG_DAYS[d.getUTCDay()] + ', ' + LONG_MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); }
+// The reign card (Chris, Dec 10, 2026: formal, from the Annals; long-form dates; "it's a taking of the title", never "takes the year")
+function drawReignFront(c) {
+  const r = c.reign, id = c.owner, nm = M(id).name, no = Math.round(daysBetween(SEASONS[0].start, r.wk) / 7) + 1;
+  return hcShell('gold arch', id, [hcHead(id, r.claimed, h('div', { class: 'hc-lau' }, '🌿 ' + r.pts.toLocaleString())),
     hcArt(hcMedal('primus', 3, 132), 'Arch Primus', 'obs', true, true),
-    h('div', { class: 'hc-bn' }, M(id).name + ' takes the year'),
-    h('div', { class: 'hc-decl' }, M(id).name + ' passed ' + M(a.from).name + ' by Sunday night, ' + fmtShort(c.date) + ', and leads the whole pack for the year, ' + a.lead.toLocaleString() + (a.lead === 1 ? ' Laurel' : ' Laurels') + ' clear.'),
-    h('div', { class: 'hc-stats' }, [['Year', a.pts.toLocaleString()], ['Lead', '+' + a.lead.toLocaleString()], ['Taken', '♛ ×' + a.times], ['Weeks won', String(weeksWonDates(id).filter(d => d <= c.date).length)]]
-      .map(x => h('div', null, h('i', null, x[0]), h('b', null, x[1])))),
-    h('div', { class: 'hc-fam' }, a.order.map((x, i) => h('span', { class: x.id === id ? 'me' : '' }, (i ? '' : '♛ ') + M(x.id).name + ' ' + x.pts.toLocaleString()))),
-    foot('THE HOWLER PACK · ARCH PRIMUS', fmtShort(c.date))], true);
+    h('div', { class: 'hc-bn' }, r.first ? 'The First Arch Primus' : 'The Title Is Claimed'),
+    h('div', { class: 'hc-decl rg-decl' }, r.first ? 'Let it be entered in the Annals: ' + nm + ' held the most Laurels of the Pack when the year began, and so held the title of Arch Primus from ' + longDate(r.start) + '.'
+      : 'Let it be entered in the Annals: on ' + longDate(r.claimed) + ', ' + nm + ' rose above the Pack in Laurels and claimed the title of Arch Primus from ' + M(r.from).name + ', ' + r.lead.toLocaleString() + (r.lead === 1 ? ' Laurel' : ' Laurels') + ' clear.'),
+    h('div', { class: 'hc-stats' }, [['Laurels', r.pts.toLocaleString()], ['Lead', '+' + r.lead.toLocaleString()], ['Claimed', '♛ ×' + r.times], ['Week', 'No. ' + no]].map(x => h('div', null, h('i', null, x[0]), h('b', null, x[1])))),
+    h('div', { class: 'hc-fam' }, r.order.map((x, i) => h('span', { class: x.id === id ? 'me' : '' }, (i ? '' : '♛ ') + M(x.id).name + ' ' + x.pts.toLocaleString()))),
+    h('div', { class: 'hc-ft' }, h('span', null, 'THE HOWLER PACK · ARCH PRIMUS'), h('span', null, 'FRONT'))], true);
+}
+function drawReignBack(c) {
+  const r = c.reign, id = c.owner, nm = M(id).name, open = !r.end, row = (k, v) => h('div', { class: 'rg-row' }, h('i', null, k), h('b', null, v)), wk = n => n + (n === 1 ? ' Sunday' : ' Sundays');
+  return hcShell('gold arch rg-back', id, [
+    h('div', { class: 'rg-top' }, h('div', { class: 'rg-kick' }, 'THE REIGN OF'), h('div', { class: 'hc-nm rg-nm' }, nm), h('div', { class: 'hc-rk' }, 'Arch Primus of the Howler Pack')),
+    h('div', { class: 'rg-seal' }, hcGlitter(20, true), hcMedal('primus', 3, 92), h('div', { class: 'hc-rbw' }, open ? h('span', { class: 'hc-rb gold' }, 'Reigning', h('em', { class: 'hc-rg' }, hcGlitter(8))) : h('span', { class: 'hc-rb obs' }, r.weeks + (r.weeks === 1 ? ' Week Held' : ' Weeks Held')))),
+    h('div', { class: 'rg-ledger' }, row(r.first ? 'Held from' : 'Claimed', longDate(r.start)), row(r.first ? 'As' : 'From', r.first ? 'The first Arch Primus' : M(r.from).name),
+      row('Held', open ? wk(r.weeks) + ', and counting' : wk(r.weeks)), row('Greatest lead', '+' + r.best.toLocaleString() + (r.best === 1 ? ' Laurel' : ' Laurels')),
+      row('Ended', open ? '— still reigning —' : longDate(r.end)), open ? null : row('Claimed by', M(r.by).name)),
+    h('div', { class: 'hc-decl rg-decl' }, open ? 'The Pack gives chase. Each Sunday night, the Laurels decide.' : nm + ' held the title for ' + r.weeks + (r.weeks === 1 ? ' week' : ' weeks') + ', until ' + M(r.by).name + ' claimed it on ' + longDate(r.end) + '. Hail the reign.'),
+    h('div', { class: 'hc-ft' }, h('span', null, 'THE HOWLER PACK · ARCH PRIMUS'), h('span', null, 'BACK'))], true);
 }
 // One card, full size, scaled to the sheet's width (the card itself is always 360 × 504, trading-card shape)
 function cardFull(c, flip) {
@@ -3842,7 +3867,7 @@ async function cardPNG(c) {
 async function shareCard(c, btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Making the picture…'; }
   try {
-    const blob = await cardPNG(c), name = (M(c.owner).name + ' ' + cardTitle(c)).replace(/[^\w]+/g, '-').replace(/-+$/, '') + '.png', file = new File([blob], name, { type: 'image/png' });
+    const blob = await cardPNG(c), name = (M(c.owner).name + ' ' + cardTitle(c) + (c.side === 'back' ? ' back' : '')).replace(/[^\w]+/g, '-').replace(/-+$/, '') + '.png', file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: cardTitle(c) }); } catch (e) { /* cancelled */ } }
     else { const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.appendChild(a); a.click(); a.remove(); toast('🃏 Card saved as a picture'); }
   } catch (e) { toast('Could not make the picture. Try again?'); }
@@ -3851,12 +3876,13 @@ async function shareCard(c, btn) {
 // A card (or a tie's stack of cards) full size, with Share for your own
 function openCard(list, start) {
   let i = start || 0; const body = h('div', { class: 'log-body hc-sheet' });
-  function draw() {
-    const c = list[i]; clear(body).appendChild(cardFull(c));
-    body.appendChild(h('p', { class: 'hc-cap' }, (c.owner === me() ? 'Your card' : M(c.owner).name + '\'s card') + ' · ' + cardTitle(c) + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '')));
+  function draw(flip) {
+    const c = list[i]; clear(body).appendChild(cardFull(c, flip));
+    body.appendChild(h('p', { class: 'hc-cap' }, (c.owner === me() ? 'Your card' : M(c.owner).name + '\'s card') + ' · ' + cardTitle(c) + (c.kind === 'arch' ? (c.side === 'back' ? ' · back' : ' · front') : '') + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '')));
     const row = h('div', { class: 'two' });
     if (list.length > 1) row.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => { i = (i + list.length - 1) % list.length; draw(); } }, '‹'));
-    if (c.owner === me()) { const sb = h('button', { class: 'btn-primary hc-share', type: 'button', onclick: () => shareCard(c, sb) }, '📤 Share this card'); row.appendChild(sb); }
+    if (c.kind === 'arch') row.appendChild(h('button', { class: 'btn-ghost hc-flip', type: 'button', onclick: () => { list[i] = Object.assign({}, c, { side: c.side === 'back' ? 'front' : 'back' }); draw(true); } }, '↻ Flip'));
+    if (c.owner === me()) { const sb = h('button', { class: 'btn-primary hc-share', type: 'button', onclick: () => shareCard(list[i], sb) }, '📤 Share this card'); row.appendChild(sb); }
     if (list.length > 1) row.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => { i = (i + 1) % list.length; draw(); } }, '›'));
     if (row.childNodes.length) body.appendChild(row);
   }
@@ -3874,11 +3900,11 @@ function openBinder(id, tab) {
       h('button', { class: 'hc-tab' + (tab === t[0] ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': tab === t[0] ? 'true' : 'false', onclick: () => { tab = t[0]; draw(); } }, t[1]))));
     const page = h('div', { class: 'hc-page' }); body.appendChild(page);
     if (tab === 'primus') {
-      const P = primusWeeks().slice().reverse(), A = archTakes().filter(a => a.id === id).reverse();
+      const P = primusWeeks().slice().reverse(), A = allCards().filter(c => c.kind === 'arch' && c.owner === id);
       page.appendChild(h('div', { class: 'hc-count' }, h('span', null, 'Every week\'s Primus'), h('span', null, nP + (nP === 1 ? ' yours' : ' yours'))));
       const wk = weekKey(AZ.today());
       if (!preseason() && wk >= SEASONS[0].start) page.appendChild(h('div', { class: 'hc-slot empty' }, h('b', null, '?'), 'This week', h('br'), 'Sunday night'));
-      A.forEach(a => { const c = allCards().find(x => x.cid === 'a_' + a.wk); page.appendChild(slot([c], false, 'Arch Primus card, ' + fmtShort(c.date))); });
+      A.forEach(c => { const sl = slot([c], false, 'Arch Primus card, ' + longDate(c.reign.claimed) + (c.reign.end ? '' : ', reigning')); if (!c.reign.end) sl.appendChild(h('span', { class: 'hc-reigning' }, 'Reigning')); page.appendChild(sl); });
       P.forEach(p => { const cs = p.leaders.map(x => allCards().find(c => c.cid === 'p_' + p.wk + '_' + x)), have = p.leaders.includes(id);
         page.appendChild(slot(have ? cs.sort((a, b) => (b.owner === id) - (a.owner === id)) : cs, !have, 'Primus card, week of ' + fmtShort(p.wk) + ': ' + nameList(p.leaders))); });
       if (!P.length) page.appendChild(h('div', { class: 'hc-none' }, 'The first Primus card is dealt on the first Sunday night.'));
@@ -3914,18 +3940,21 @@ function maybeCards() {
   const id = me(); if (!id || PREVIEW || cardsOpen || newsOpen || tourOpen || preseason() || (navigator.webdriver && !Local.get('cards_test', false))) return;
   if (document.querySelector('.modal-back, .cheer-toast')) return;
   const seen = Local.get('cards_seen', {}) || {}, mine = seen[id] || null, list = cardsOf(id);
-  if (!mine && Local.get('cards_test', false) !== 'fresh') { seen[id] = Object.fromEntries(list.map(c => [c.cid, 1])); Local.set('cards_seen', seen); return; }
-  const fresh = list.filter(c => !(mine || {})[c.cid]).reverse(); if (!fresh.length) return;
-  seen[id] = Object.assign(mine || {}, Object.fromEntries(fresh.map(c => [c.cid, 1]))); Local.set('cards_seen', seen);
+  if (!mine && Local.get('cards_test', false) !== 'fresh') { seen[id] = Object.fromEntries(list.flatMap(c => [c.cid].concat(c.kind === 'arch' && c.reign.end ? [c.cid + '_end'] : [])).map(k => [k, 1])); Local.set('cards_seen', seen); return; }
+  const keys = c => [c.cid].concat(c.kind === 'arch' && c.reign.end ? [c.cid + '_end'] : []);
+  const fresh = list.filter(c => keys(c).some(k => !(mine || {})[k])).reverse().map(c => c.kind === 'arch' && c.reign.end && (mine || {})[c.cid] ? Object.assign({}, c, { side: 'back', ended: true }) : c);
+  if (!fresh.length) return;
+  seen[id] = Object.assign(mine || {}, Object.fromEntries(fresh.flatMap(keys).map(k => [k, 1]))); Local.set('cards_seen', seen);
   revealCards(fresh);
 }
 function revealCards(list) {
   let i = 0; cardsOpen = true; const body = h('div', { class: 'log-body hc-sheet hc-reveal' });
-  function draw() {
+  function draw(flip) {
     const c = list[i], last = i === list.length - 1;
-    clear(body).appendChild(h('div', { class: 'hc-kick' }, c.kind === 'arch' ? '♛ A RARE CARD' : c.kind === 'primus' ? '♛ YOU WON THE WEEK' : '🏅 NEW BADGE LEVEL'));
+    clear(body).appendChild(h('div', { class: 'hc-kick' }, c.kind === 'arch' && c.reign.end ? '♛ YOUR REIGN IS ENTERED IN THE ANNALS' : c.kind === 'arch' ? '♛ THE TITLE IS YOURS' : c.kind === 'primus' ? '♛ YOU WON THE WEEK' : '🏅 NEW BADGE LEVEL'));
     body.appendChild(cardFull(c, true));
     body.appendChild(h('p', { class: 'hc-cap' }, cardTitle(c) + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '')));
+    if (c.kind === 'arch') body.appendChild(h('button', { class: 'btn-ghost hc-flip', type: 'button', style: 'width:100%;margin-bottom:8px', onclick: () => { list[i] = Object.assign({}, c, { side: c.side === 'back' ? 'front' : 'back' }); draw(true); } }, '↻ Flip to the ' + (c.side === 'back' ? 'front' : 'back')));
     const sb = h('button', { class: 'btn-ghost hc-share', type: 'button', onclick: () => shareCard(c, sb) }, '📤 Share this card');
     body.appendChild(h('div', { class: 'two' }, sb, last ? h('button', { class: 'btn-primary', type: 'button', onclick: () => { close(); openBinder(me(), c.kind === 'badge' ? 'badges' : 'primus'); } }, 'Open my binder')
       : h('button', { class: 'btn-primary', type: 'button', onclick: () => { i++; draw(); } }, 'Next card ›')));
@@ -3995,6 +4024,17 @@ const CARD_CSS = `
 .hc-tr { text-align: center; width: 96px; opacity: .45; } .hc-tr.got { opacity: 1; } .hc-tr .hc-medal { margin: 0 auto; }
 .hc-tr b { display: block; font: 700 13px 'Cormorant SC', serif; color: #3a2a14; letter-spacing: .1em; } .hc-tr i { display: block; font: 600 10px Manrope, sans-serif; font-style: normal; color: #6b5532; }
 .hc-ft { position: absolute; left: 12px; right: 12px; bottom: 6px; display: flex; justify-content: space-between; font: 700 8.5px Manrope, sans-serif; letter-spacing: .14em; color: #9a8350; }
+.rg-decl { font-size: 12px; min-height: 48px; }
+.hc.gold.rg-back .hc-in { background: linear-gradient(180deg, #2b2620, #15120e); box-shadow: inset 0 0 0 1.5px #e8c45a, inset 0 0 0 3px #3a2f20, inset 0 0 0 4px #b08a3a; color: #f1e6cc; }
+.rg-back .hc-decl { color: #e9dcbc; } .rg-back .hc-rk { color: #cdb27a; text-align: center; } .rg-back .hc-ft { color: #a88f5c; }
+.rg-top { text-align: center; padding-top: 6px; } .rg-kick { font: 700 12px 'Cormorant SC', serif; letter-spacing: .3em; color: #e8c45a; }
+.rg-nm { font-size: 38px; filter: brightness(1.35); }
+.rg-seal { position: relative; height: 128px; margin: 6px 0 4px; display: flex; justify-content: center; align-items: flex-start; }
+.rg-seal .hc-medal { filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); } .rg-seal .hc-rbw { bottom: 0; }
+.rg-ledger { margin: 6px 6px 0; border-top: 1px solid rgba(232,196,90,.45); border-bottom: 1px solid rgba(232,196,90,.45); padding: 4px 0; }
+.rg-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 2px; font-size: 12.5px; } .rg-row + .rg-row { border-top: 1px dotted rgba(232,196,90,.25); }
+.rg-row i { font: 700 9.5px Manrope, sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .1em; color: #cdb27a; padding-top: 3px; white-space: nowrap; }
+.rg-row b { font-weight: 600; color: #fbf1d6; text-align: right; }
 @keyframes hcSh { from { --sh: -.1; } to { --sh: 1.25; } }
 @keyframes hcTw { from { opacity: .15; } to { opacity: 1; } }
 .hc.still, .hc.still * { animation: none !important; }
@@ -4350,7 +4390,7 @@ function newsCards2(id) {
       h('p', null, 'Find it on the ', h('b', null, 'Progress'), ' tab. Three pages: ', h('b', null, '♛ Primus'), ' (every week\'s winner), ', h('b', null, '🏅 Badges'), ' (yours, plus the next ones to chase) and ', h('b', null, '🐺 The Pack'), ' (everyone\'s cards).'),
       h('p', null, 'Your cards shine; other people\'s show grey. Tap a card to see it big and ', h('b', null, 'share it'), ' as a picture.'), h('p', null, 'Open anyone\'s Pack card to look through their binder.')),
     tourCard(newsMedals([badgeMedal(BADGE.primus, 3, 72)]), 'The rare one: Arch Primus',
-      h('p', null, 'Every ', h('b', null, 'Sunday night'), ' the app checks who has the most Laurels this year. If it\'s someone new since last Sunday, they get the ', h('b', null, 'Arch Primus card'), '.'),
+      h('p', null, 'Every ', h('b', null, 'Sunday night'), ' the app checks who has the most Laurels this year. Whoever claims the title from someone else gets the two-sided ', h('b', null, 'Arch Primus card'), '. Its back records the reign: how long it was held, and who claimed it next.'),
       h('p', null, 'So a big weekend can win it, or win it back!'),
       h('p', null, 'The Primus badge is harder now: ', h('b', null, 'Bronze'), ' at ' + P[0] + ' week won (kept by anyone who has it), ', h('b', null, 'Silver'), ' at ' + P[1] + ', ', h('b', null, 'Gold'), ' at ' + P[2] + '.'),
       h('p', null, 'Cards are keepsakes. They don\'t add Laurels.')),
@@ -4437,7 +4477,7 @@ function openCodex() {
   sec('🏅 Badges', 'Badges show what you\'ve done. They\'re kept for good and don\'t add Laurels. Each one has three levels: Bronze, then Silver, then Gold (Gold wears a ✦ and takes most of a year). When someone earns one it shows in the Chronicle, so the pack can cheer it. Yours are on Progress; open anyone\'s Pack card to see theirs.');
   body.appendChild(h('div', { class: 'cx-badges' }, BADGES.filter(b => !b.only || b.only === (isPup(me()) ? 'pup' : 'proctor') || !isPup(me())).map(b => h('div', { class: 'cx-bdg' }, badgeMedal(b, 3, 44),
     h('div', null, h('b', null, b.name + (b.only === 'pup' && !isPup(me()) ? ' (Pups)' : b.only === 'proctor' && !isPup(me()) ? ' (parents)' : '')), h('small', null, b.what + ' Bronze ' + b.tiers[0].toLocaleString() + ' · Silver ' + b.tiers[1].toLocaleString() + ' · Gold ' + b.tiers[2].toLocaleString() + ' ' + b.unit + '.'))))));
-  sec('🃏 Cards', 'Cards are keepsakes, not points. Win a week as the Primus and a rainbow Primus card is dealt to you Sunday night (a tie deals one to each winner). Reach a badge level and you get that badge\'s card; Gold is the super-gold card. Every Sunday night, if someone new leads the whole year, they get the rare Arch Primus card. Your binder is on Progress: Primus, Badges, and The Pack (everyone\'s cards; yours shine). Tap any card of yours to share it as a picture.');
+  sec('🃏 Cards', 'Cards are keepsakes, not points. Win a week as the Primus and a rainbow Primus card is dealt to you Sunday night (a tie deals one to each winner). Reach a badge level and you get that badge\'s card; Gold is the super-gold card. Every Sunday night the Laurels are counted: whoever claims the title of Arch Primus from someone else gets the rare two-sided Arch Primus card, and its back records the reign when it ends. Your binder is on Progress: Primus, Badges, and The Pack (everyone\'s cards; yours shine). Tap any card of yours to share it as a picture.');
   sec('The race', 'Every Active Day moves the pack one step; every activity done together adds one more. Hit a holiday checkpoint on time and everyone earns a bonus.');
   sec('Practice Week (' + fmtShort(PRACTICE.start) + '–' + fmtShort(PRACTICE.end).replace(/^\w+ /, '') + ')', 'Points counted for practice, then everything reset on ' + fmtShort(SEASONS[0].start) + ' when The Passage began.');
   const closeCx = openModal('📜 The Codex: how the Pack works', body);
@@ -4758,7 +4798,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.9 · Dec 10, 2026';
+const APP_VERSION = 'v2.10 · Dec 10, 2026';
 boot();
 
 </script>
