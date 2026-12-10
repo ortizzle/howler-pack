@@ -604,6 +604,33 @@ body.pup .log-big { background: linear-gradient(180deg, #cc7a34, #9a5016); borde
 .pt-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pt-tile { display: grid; grid-template-columns: 28px 1fr auto; gap: 6px; align-items: center; padding: 10px 8px; border-radius: 12px; background: var(--panel2); } .pt-tile b { display: block; font-size: 14px; } .pt-tile small { font-size: 12px; opacity: .75; } .pt-tile strong { color: #8a6a10; font-size: 16px; }
 .pt-more { margin-top: 14px; }
+/* 🃏 Cards and the binder (the card itself is CARD_CSS, in the script) */
+.hc-view { width: 100%; max-width: 360px; margin: 0 auto; aspect-ratio: 360 / 504; position: relative; }
+.hc-scale { position: absolute; left: 0; top: 0; transform: scale(var(--k, 1)); transform-origin: 0 0; }
+.hc-view .hc { box-shadow: 0 12px 28px rgba(0,0,0,.35); }
+.hc-view.flip .hc { animation: hcFlip .9s cubic-bezier(.2,.8,.2,1) both, hcSh 4.5s linear infinite; }
+@keyframes hcFlip { from { transform: perspective(900px) rotateY(110deg) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.hc-cap { text-align: center; font-size: 13px; font-weight: 700; margin: 10px 0; }
+.hc-kick { text-align: center; font: 800 13px Manrope, sans-serif; letter-spacing: .14em; color: #b8860b; margin-bottom: 8px; }
+.hc-tabs { display: flex; gap: 6px; margin: 8px 0 10px; }
+.hc-tab { flex: 1; min-height: 44px; border-radius: 12px; border: 0; background: #e6d6b0; font: 800 13px Manrope, sans-serif; color: #6b5532; padding: 0 4px; }
+.hc-tab.on { background: #3b2a1e; color: #f6d66a; }
+.hc-page { background: linear-gradient(180deg, #3b2a1e, #2a1d14); border-radius: 14px; padding: 12px 8px; box-shadow: inset 0 0 0 2px #5a4330, inset 0 0 0 4px #2a1d14, inset 0 0 0 5px #b08a4a; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 6px; justify-items: center; }
+.hc-count { grid-column: 1 / -1; justify-self: stretch; display: flex; justify-content: space-between; color: #e8d6b0; font-size: 12px; font-weight: 700; padding: 0 4px; }
+.hc-slot { width: 104px; height: 144px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 8px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 8px 14px rgba(0,0,0,.35); position: relative; cursor: pointer; }
+.hc-mini { position: absolute; left: 2px; top: 2px; width: 360px; height: 504px; transform: scale(.2778); transform-origin: 0 0; pointer-events: none; }
+.hc-mini .hc, .hc-mini .hc * { animation: none !important; }
+.hc-slot.stack .hc-mini:first-child { z-index: 2; }
+.hc-slot.stack .hc-mini:nth-child(2) { transform: translate(9px, -5px) rotate(6deg) scale(.2778); }
+.hc-slot.stack .hc-mini:nth-child(3) { transform: translate(-7px, -3px) rotate(-6deg) scale(.2778); }
+.hc-slot.dull .hc-mini { filter: grayscale(1) brightness(.8); opacity: .55; }
+.hc-slot.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #c9b38c; font: 700 11px Manrope, sans-serif; text-align: center; border: 2px dashed rgba(184,160,128,.4); box-shadow: none; background: none; padding: 4px; line-height: 1.25; }
+.hc-slot.empty b { font-size: 26px; color: #8a7050; } .hc-slot.empty .medal { filter: grayscale(1) opacity(.6); }
+.hc-none { grid-column: 1 / -1; color: #e8d6b0; font-size: 13px; text-align: center; padding: 8px; }
+.news-card { width: 104px; height: 144px; position: relative; margin: 0 auto 6px; }
+.hc-entry { display: flex; gap: 14px; align-items: center; } .hc-entry > div { flex: 1; } .hc-entry p { margin: 0 0 10px; font-size: 14px; }
+.bdg-links { display: flex; gap: 12px; }
+.post-card { display: block; margin: 6px 0 0 auto; min-height: 44px; }
 </style>
 </head>
 <body>
@@ -1635,10 +1662,12 @@ function chronoPosts(days) {
       if (k) posts.push({ id: 'ms_' + k + '_' + id + '_' + e.date, kind: 'ms', member: id, date: e.date, icon: ic, text: txt, at: 0 }); }));
     all('milestone').filter(x => x.member === id && x.date >= from && MILESTONE_KINDS[x.kind]).forEach(x => posts.push({ id: 'ms_mile_' + id + '_' + x.id, kind: 'ms', member: id, date: x.date, icon: MILESTONE_KINDS[x.kind].icon, text: 'earned a ' + MILESTONE_KINDS[x.kind].label.toLowerCase() + (x.label ? ': ' + x.label : ''), at: x.createdAt || 0 }));
     for (let wk = weekKey(from) < SEASONS[0].start ? SEASONS[0].start : weekKey(from); addDays(wk, 6) < AZ.today(); wk = addDays(wk, 7)) { if (all('award').some(a => a.kind === 'primus' && a.week === wk)) continue;
-      const L = weekLeaders(wk); if (L.includes(id)) posts.push({ id: 'ms_wprimus_' + id + '_' + wk, kind: 'ms', member: id, date: addDays(wk, 6), icon: '♛', text: 'was the Primus for the week of ' + fmtShort(wk) + ' with ' + weekMerit(id, wk).toLocaleString() + ' Laurels' + (L.length > 1 ? ' (shared with ' + nameList(L.filter(x => x !== id)) + ')' : ''), at: 0 }); }
+      const L = weekLeaders(wk); if (L.includes(id)) posts.push({ id: 'ms_wprimus_' + id + '_' + wk, kind: 'ms', member: id, date: addDays(wk, 6), icon: '♛', card: 'p_' + wk + '_' + id, text: 'was the Primus for the week of ' + fmtShort(wk) + ' with ' + weekMerit(id, wk).toLocaleString() + ' Laurels' + (L.length > 1 ? ' (shared with ' + nameList(L.filter(x => x !== id)) + ')' : ''), at: 0 }); }
     all('award').filter(a => a.kind === 'primus' && a.member === id && a.date >= from).forEach(a => posts.push({ id: 'ms_primus_' + id + '_' + a.week, kind: 'ms', member: id, date: a.date, icon: '♛', text: 'won the weekly Primus crown for the week of ' + fmtShort(a.week) + (/shared/.test(a.label) ? ' (shared)' : ''), at: 0 }));
     // 🏅 badges earned (Chris, Dec 7, 2026: "updating the chronicle with badge updates so we can praise each other")
-    badgeValues(id).forEach(b => b.at.forEach((d, i) => { if (d && d >= from && d <= today) posts.push({ id: 'ms_badge_' + id + '_' + b.key + '_' + (i + 1), kind: 'ms', member: id, date: d, icon: '🏅', badge: { key: b.key, tier: i + 1 }, text: 'earned the ' + b.name + ' badge · ' + BADGE_TIERS[i + 1].n + ' (' + b.tiers[i].toLocaleString() + ' ' + unitOf(b, b.tiers[i]) + ')', at: 0 }); }));
+    badgeValues(id).forEach(b => b.at.forEach((d, i) => { if (d && d >= from && d <= today) posts.push({ id: 'ms_badge_' + id + '_' + b.key + '_' + (i + 1), kind: 'ms', member: id, date: d, icon: '🏅', badge: { key: b.key, tier: i + 1 }, card: 'b_' + id + '_' + b.key + '_' + (i + 1), text: 'earned the ' + b.name + ' badge · ' + BADGE_TIERS[i + 1].n + ' (' + b.tiers[i].toLocaleString() + ' ' + unitOf(b, b.tiers[i]) + ')', at: 0 }); }));
+    // ♛ Arch Primus taken (checked Sunday night, a card only when it changes hands)
+    archTakes().filter(x => x.id === id && addDays(x.wk, 6) >= from).forEach(x => posts.push({ id: 'ms_arch_' + id + '_' + x.wk, kind: 'ms', member: id, date: addDays(x.wk, 6), icon: '♛', card: 'a_' + x.wk, text: 'took the Arch Primus from ' + M(x.from).name + ': the most Laurels this year, ' + x.lead.toLocaleString() + ' clear', at: 0 }));
     // rank-ups, from the running total
     let run = 0; const led = meritLedger(id, SEASONS[0].start, today).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
     led.forEach(e => { const before = run; run += e.pts; RANKS.forEach(r => { if (r.min > 0 && before < r.min && run >= r.min && e.date >= from) posts.push({ id: 'ms_rank_' + id + '_' + r.name.replace(/\W/g, ''), kind: 'ms', member: id, date: e.date, icon: r.icon, text: 'reached ' + r.name + '! ' + r.motto, at: 0 }); }); });
@@ -1690,7 +1719,7 @@ function postCard(p) {
       return h('div', { class: 'post-item' }, h('span', null, (ACT[w.act] ? ACT[w.act].icon : '•') + ' ' + (w.title ? w.title + ' · ' : '') + actLabel(w) + ' · ' + w.min + ' min'), crew.length && postTo(p).length < 2 ? h('small', null, ' with ' + crew.join(' & ')) : null,
         mine ? h('button', { class: 'post-edit', type: 'button', 'aria-label': 'Edit my ' + actLabel(w) + ': heart rate, calories, notes', onclick: () => { const x = rec(mine.id); if (x) openLog({ edit: x }); } }, '✎ Mine') : null); })));
     c.appendChild(det);
-  } else if (p.kind === 'ms') { c.appendChild(head); c.appendChild(h('div', { class: 'post-ms-body' }, p.badge ? h('button', { class: 'post-medal', type: 'button', 'aria-label': 'See the ' + BADGE[p.badge.key].name + ' badge', onclick: () => openBadge(p.member, p.badge.key) }, badgeMedal(BADGE[p.badge.key], p.badge.tier, 52)) : h('span', { class: 'post-ms-ic' }, p.icon), h('span', null, m.name + ' ' + p.text))); }
+  } else if (p.kind === 'ms') { c.appendChild(head); c.appendChild(h('div', { class: 'post-ms-body' }, p.badge ? h('button', { class: 'post-medal', type: 'button', 'aria-label': 'See the ' + BADGE[p.badge.key].name + ' badge', onclick: () => openBadge(p.member, p.badge.key) }, badgeMedal(BADGE[p.badge.key], p.badge.tier, 52)) : h('span', { class: 'post-ms-ic' }, p.icon), h('span', null, m.name + ' ' + p.text))); const pc = p.card && allCards().find(x => x.cid === p.card); if (pc) c.appendChild(h('button', { class: 'linklike post-card', type: 'button', onclick: () => openCard(pc.kind === 'primus' && pc.tie.length > 1 ? pc.tie.map(x => allCards().find(y => y.cid === 'p_' + pc.wk + '_' + x)) : [pc]) }, '🃏 See the card ›')); }
   else { c.appendChild(head); }
   // likes and comments
   const bar = h('div', { class: 'post-bar' },
@@ -3544,6 +3573,7 @@ function renderProgress(main) {
   mc.appendChild(h('div', { class: 'card-t', style: 'margin-top:12px' }, h('span', null, 'WHAT YOU DID'), h('span', { class: 'r' }, 'minutes by activity'))); mc.appendChild(activityMix(id, se)); main.appendChild(mc);
   const cc = card('ACTIVE DAYS', Object.keys(sc.days).filter(d => sc.days[d].active).length + ' this season'); cc.appendChild(activeCalendar(id, se)); main.appendChild(cc);
   main.appendChild(scorecards(id, se));
+  main.appendChild(cardsEntry(id));
   main.appendChild(badgeCase(id));
   const led = card('RECENT MERIT');
   if (!sc.ledger.length) led.appendChild(h('p', { class: 'hint' }, preseason() ? 'Laurels start counting ' + fmtDow(SEASONS[0].start) + '.' : 'Log something to start earning Laurels.'));
@@ -3557,7 +3587,7 @@ function renderProgress(main) {
 const BADGE_TIERS = [{ n: 'Locked', a: '#e9e2d4', b: '#b5ab96', e: '#867c68' }, { n: 'Bronze', a: '#f6cf9f', b: '#b06a2c', e: '#6b3a12' },
   { n: 'Silver', a: '#ffffff', b: '#a7b1bc', e: '#5b6570' }, { n: 'Gold', a: '#fff3b4', b: '#d6a41f', e: '#7a5505' }];
 const BADGES = [
-  { key: 'primus', name: 'Primus of the Week', glyph: 'crown', field: '#7a1414', tiers: [1, 4, 12], unit: 'weeks won', one: 'week won', what: 'Earn the most Laurels in a week, Monday to Sunday. Every kind of Laurel counts, and it starts fresh every Monday.' },
+  { key: 'primus', name: 'Primus of the Week', glyph: 'crown', field: '#7a1414', tiers: [1, 8, 20], unit: 'weeks won', one: 'week won', what: 'Earn the most Laurels in a week, Monday to Sunday. Every kind of Laurel counts, and it starts fresh every Monday.' },
   { key: 'standard', name: 'Standard Bearer', glyph: 'flag', field: '#1d2c4a', tiers: [2, 10, 30], unit: 'Standards', one: 'Standard', what: 'Meet the weekly Standard.' },
   { key: 'chain', name: 'Iron Chain', glyph: 'chain', field: '#3b404c', tiers: [2, 6, 15], unit: 'weeks in a row', one: 'week in a row', what: 'Meet the Standard week after week. Your best run counts.' },
   { key: 'days', name: 'Paw Prints', glyph: 'paw', field: '#1f4d2e', tiers: [10, 60, 200], unit: 'Active Days', one: 'Active Day', what: 'Every Active Day leaves a print.' },
@@ -3671,7 +3701,7 @@ function badgeCase(id) {
 // Pack card: the badges that person has earned, best first
 function badgeStrip(id) {
   const got = badgeValues(id).filter(b => b.tier).sort((a, b) => b.tier - a.tier), mine = id === me();
-  return h('div', { class: 'bdg-strip' }, h('div', { class: 'lbl' }, h('span', null, '🏅 BADGES · ' + got.length), mine ? h('button', { class: 'linklike', type: 'button', onclick: () => jumpTo('progress', '.badge-case') }, 'All badges ›') : null),
+  return h('div', { class: 'bdg-strip' }, h('div', { class: 'lbl' }, h('span', null, '🏅 BADGES · ' + got.length), h('span', { class: 'bdg-links' }, h('button', { class: 'linklike bdg-cards', type: 'button', onclick: () => openBinder(id) }, '🃏 ' + (mine ? 'My cards' : 'Cards') + ' ›'), mine ? h('button', { class: 'linklike', type: 'button', onclick: () => jumpTo('progress', '.badge-case') }, 'All badges ›') : null)),
     got.length ? h('div', { class: 'bdg-row' }, got.map(b => h('button', { class: 'bdg-mini', type: 'button', title: b.name + ' · ' + BADGE_TIERS[b.tier].n, 'aria-label': b.name + ', ' + BADGE_TIERS[b.tier].n, onclick: () => openBadge(id, b.key) }, badgeMedal(b, b.tier, 40))))
       : h('small', { class: 'hint' }, mine ? 'Your first badge is close: meet the Standard or log 5 Active Days.' : 'No badges yet.'));
 }
@@ -3687,6 +3717,290 @@ function openBadge(id, key) {
   body.appendChild(h('p', { class: 'hint' }, (you ? 'You have ' : M(id).name + ' has ') + b.v.toLocaleString() + ' ' + unitOf(b, b.v) + ' so far.'));
   openModal(b.name, body);
 }
+
+// ───────────────────────── 🃏 Cards and the binder (Chris, Dec 10, 2026: "a graphic to share for weekly Primus … so the girls can see when they are having a great week")
+// Three kinds, all derived, never stored, and worth no Laurels (a card is a keepsake of something already scored):
+//   ♛ Primus card: one per finished week, for whoever won it (ties: each winner gets one). Rainbow foil.
+//   🏅 Badge card: one per badge level reached. Frame in the level's metal; Gold is the super-gold card.
+//   ♛ Arch Primus card: checked Sunday night; only when the year leader is a different person from last Sunday's. Rare.
+// The binder (openBinder) has Primus | Badges | The Pack; cards that aren't the binder owner's show dull. New cards get a reveal on open (maybeCards).
+function weeksDone() { const out = []; if (preseason()) return out; for (let wk = weekKey(SEASONS[0].start); addDays(wk, 6) < AZ.today(); wk = addDays(wk, 7)) if (wk >= SEASONS[0].start) out.push(wk); return out; }
+function primusWeeks() {
+  return memo('cardsP', () => { const crowned = all('award').filter(a => a.kind === 'primus');
+    return weeksDone().map(wk => { const c = crowned.filter(a => a.week === wk).map(a => a.member); return { wk, leaders: c.length ? c : weekLeaders(wk) }; }).filter(x => x.leaders.length); });
+}
+// Year Laurels as they stood at the end of a day (the season ledgers up to that date)
+function yearAt(id, d) { return memo('yat:' + id + ':' + d, () => Math.round(SEASONS.filter(se => se.start <= d && se.start <= AZ.today()).reduce((a, se) => a + score(id, se).ledger.filter(e => e.date <= d).reduce((s, e) => s + e.pts, 0), 0))); }
+function archTakes() {
+  return memo('cardsA', () => { const out = [], times = {}; let held = null;
+    weeksDone().forEach(wk => { const end = addDays(wk, 6), sc = memberIds().map(id => ({ id, pts: yearAt(id, end) })).sort((a, b) => b.pts - a.pts);
+      if (!sc.length || sc[0].pts <= 0 || (sc[1] && sc[1].pts === sc[0].pts)) return;   // a tie changes nothing
+      const top = sc[0].id; if (held && top !== held) { times[top] = (times[top] || 0) + 1; out.push({ wk, id: top, from: held, pts: sc[0].pts, lead: sc[0].pts - (sc[1] ? sc[1].pts : 0), times: times[top], order: sc }); }
+      held = top; });
+    return out; });
+}
+// Every card, newest first. owner = whose card it is (ties: one per winner).
+function allCards() {
+  return memo('cards', () => { const out = [];
+    primusWeeks().forEach(p => p.leaders.forEach(id => out.push({ cid: 'p_' + p.wk + '_' + id, kind: 'primus', owner: id, date: addDays(p.wk, 6), wk: p.wk, tie: p.leaders })));
+    memberIds().forEach(id => badgeValues(id).forEach(b => b.at.forEach((d, i) => { if (d) out.push({ cid: 'b_' + id + '_' + b.key + '_' + (i + 1), kind: 'badge', owner: id, date: d, key: b.key, tier: i + 1 }); })));
+    archTakes().forEach(a => out.push({ cid: 'a_' + a.wk, kind: 'arch', owner: a.id, date: addDays(a.wk, 6), wk: a.wk, take: a }));
+    return out.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.kind === 'arch' ? -1 : 0); });
+}
+function cardsOf(id) { return allCards().filter(c => c.owner === id); }
+function cardTitle(c) { return c.kind === 'primus' ? 'Primus of the Week · ' + fmtShort(c.wk) + '–' + fmtShort(addDays(c.wk, 6)).replace(/^[A-Za-z]+ /, '') : c.kind === 'badge' ? BADGE[c.key].name + ' · ' + BADGE_TIERS[c.tier].n : 'Arch Primus · ' + fmtShort(c.date); }
+
+// Drawing a card. Everything is namespaced .hc-* so app styles never leak in, and the same CSS (CARD_CSS) goes into the shared picture.
+let hcSeed = 1;
+function hcRnd(a, z) { hcSeed = (hcSeed * 9301 + 49297) % 233280; return a + hcSeed / 233280 * (z - a); }
+function hcGlitter(n, gold) { return Array.from({ length: n }, () => h('i', { class: 'hc-gl' + (gold ? ' gg' : ''), style: 'left:' + hcRnd(2, 98).toFixed(1) + '%;top:' + hcRnd(2, 98).toFixed(1) + '%;--s:' + hcRnd(.5, 1.4).toFixed(2) + ';--ph:' + hcRnd(0, 1).toFixed(2) })); }
+function hcMedal(key, tier, size) { const m = badgeMedal(BADGE[key], tier, size); m.setAttribute('class', 'hc-medal'); return m; }
+const ORD = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+function hcShell(cls, id, kids, sparkle) {
+  return h('div', { class: 'hc ' + cls, style: '--c:' + houseColor(id) }, h('div', { class: 'hc-frame' }), sparkle ? h('div', { class: 'hc-spk' }, hcGlitter(36, true)) : null, h('div', { class: 'hc-foil' }), h('div', { class: 'hc-in' }, kids));
+}
+function hcHead(id, date, right) {
+  const rk = rankOf(yearAt(id, date)).rank;
+  return h('div', { class: 'hc-hd' }, h('div', null, h('div', { class: 'hc-nm' }, M(id).name), h('div', { class: 'hc-rk' }, rk.icon + ' ' + rk.name + ' · ' + colorLabel(id))), right);
+}
+function hcArt(medal, label, rb, big, sparkleRibbon) {
+  return h('div', { class: 'hc-art' + (big ? ' big' : '') }, h('div', { class: 'hc-rays' }), hcGlitter(34), h('div', { class: 'hc-md' }, medal),
+    h('div', { class: 'hc-rbw' }, h('span', { class: 'hc-rb ' + rb }, label, sparkleRibbon ? h('em', { class: 'hc-rg' }, hcGlitter(9)) : null)));
+}
+function drawCard(c) {
+  hcSeed = [...c.cid].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 233280, 7);
+  const id = c.owner, foot = (l, r) => h('div', { class: 'hc-ft' }, h('span', null, l), h('span', null, r));
+  if (c.kind === 'primus') {
+    const back = Math.round(daysBetween(c.wk, weekKey(AZ.today())) / 7), W = ptWeek(id, back), sc = weekScores(c.wk), wins = weeksWonDates(id).filter(d => d <= c.date).length;
+    const others = sc.filter(x => !c.tie.includes(x.id)), gap = others.length ? sc.find(x => x.id === id).score - others[0].score : 0;
+    const mins = all('workout').filter(w => w.member === id && w.date >= c.wk && w.date <= c.date && !w.deleted).reduce((s, w) => s + moveMin(w), 0);
+    const best = W.days.reduce((a, d) => d.pts > a.pts ? d : a, W.days[0]), DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const earned = badgeValues(id).map(b => Object.assign({}, b, { tier: b.at.filter(d => d && d <= c.date).length })).filter(b => b.tier).sort((a, b) => b.tier - a.tier).slice(0, 6);
+    const no = Math.round(daysBetween(SEASONS[0].start, c.wk) / 7) + 1, tie = c.tie.length > 1;
+    return hcShell('holo', id, [hcHead(id, c.date, h('div', { class: 'hc-lau' }, '🌿 ' + W.total.toLocaleString())),
+      hcArt(hcMedal('primus', 3, 110), 'Primus of the Week', 'gold', false, true),
+      h('div', { class: 'hc-decl' }, 'The Howler Pack declares ' + M(id).name + ' Primus of the week of ' + fmtShort(c.wk) + (tie ? ', sharing the crown with ' + nameList(c.tie.filter(x => x !== id)) + '.' : gap > 0 ? ', ' + gap.toLocaleString() + (gap === 1 ? ' Laurel' : ' Laurels') + ' clear of the pack.' : '.')),
+      h('div', { class: 'hc-coins' }, W.days.map((d, i) => h('div', { class: 'hc-coin ' + (d.info && d.info.active ? 'gold' : d.pts ? 'silver' : 'none') + (d === best && d.pts ? ' best' : '') },
+        h('span', { class: 'hc-dl' }, DOW[i]), h('div', { class: 'hc-face' }, h('b', null, d.pts ? String(d.pts) : ''))))),
+      h('div', { class: 'hc-stats' }, [['Active Days', W.have + '/' + W.need + (W.have >= W.need ? ' ✦' : '')], ['Minutes', mins.toLocaleString()], ['Best day', best.pts ? DAY[W.days.indexOf(best)] + ' +' + best.pts : '–'], ['Primus', '♛ ×' + wins]]
+        .map(x => h('div', null, h('i', null, x[0]), h('b', null, x[1])))),
+      h('div', { class: 'hc-bads' }, earned.length ? earned.map(b => hcMedal(b.key, b.tier, 40)) : h('small', null, 'First badge coming soon')),
+      h('div', { class: 'hc-fam' }, sc.map(x => h('span', { class: x.id === id ? 'me' : '' }, (c.tie.includes(x.id) ? '♛ ' : '') + M(x.id).name + ' ' + x.score.toLocaleString()))),
+      foot('THE HOWLER PACK', fmtShort(c.wk) + ' – ' + fmtShort(c.date).replace(/^[A-Za-z]+ /, '') + ' · No. ' + String(no).padStart(2, '0'))]);
+  }
+  if (c.kind === 'badge') {
+    const b = BADGE[c.key], bv = badgeValues(id).find(x => x.key === c.key) || { v: 0, at: [] }, n = b.tiers[c.tier - 1];
+    return hcShell('t' + c.tier + (c.tier === 3 ? ' gold' : ''), id, [hcHead(id, c.date, h('div', { class: 'hc-tier' }, BADGE_TIERS[c.tier].n)),
+      hcArt(hcMedal(c.key, c.tier, 132), 'New Badge', 'm' + c.tier, true),
+      h('div', { class: 'hc-bn' }, b.name),
+      h('div', { class: 'hc-decl' }, M(id).name + ' reached ' + BADGE_TIERS[c.tier].n + ': ' + n.toLocaleString() + ' ' + unitOf(b, n) + '. ' + b.what.split('. ')[0].replace(/\.$/, '') + '.'),
+      h('div', { class: 'hc-tiers' }, b.tiers.map((t, i) => { const got = i < c.tier, at = bv.at[i];
+        return h('div', { class: 'hc-tr' + (got ? ' got' : '') }, hcMedal(c.key, i + 1, 46), h('b', null, BADGE_TIERS[i + 1].n), h('i', null, t.toLocaleString() + ' ' + unitOf(b, t)), h('i', null, got ? (at ? fmtShort(at) : '') : bv.v >= t ? '✓' : (t - bv.v).toLocaleString() + ' to go')); })),
+      foot('THE HOWLER PACK · BADGE', fmtShort(c.date))], c.tier === 3);
+  }
+  const a = c.take;
+  return hcShell('gold arch', id, [hcHead(id, c.date, h('div', { class: 'hc-lau' }, '🌿 ' + a.pts.toLocaleString())),
+    hcArt(hcMedal('primus', 3, 132), 'Arch Primus', 'obs', true, true),
+    h('div', { class: 'hc-bn' }, M(id).name + ' takes the year'),
+    h('div', { class: 'hc-decl' }, M(id).name + ' passed ' + M(a.from).name + ' by Sunday night, ' + fmtShort(c.date) + ', and leads the whole pack for the year, ' + a.lead.toLocaleString() + (a.lead === 1 ? ' Laurel' : ' Laurels') + ' clear.'),
+    h('div', { class: 'hc-stats' }, [['Year', a.pts.toLocaleString()], ['Lead', '+' + a.lead.toLocaleString()], ['Taken', '♛ ×' + a.times], ['Weeks won', String(weeksWonDates(id).filter(d => d <= c.date).length)]]
+      .map(x => h('div', null, h('i', null, x[0]), h('b', null, x[1])))),
+    h('div', { class: 'hc-fam' }, a.order.map((x, i) => h('span', { class: x.id === id ? 'me' : '' }, (i ? '' : '♛ ') + M(x.id).name + ' ' + x.pts.toLocaleString()))),
+    foot('THE HOWLER PACK · ARCH PRIMUS', fmtShort(c.date))], true);
+}
+// One card, full size, scaled to the sheet's width (the card itself is always 360 × 504, trading-card shape)
+function cardFull(c, flip) {
+  const el = drawCard(c), wrap = h('div', { class: 'hc-view' + (flip ? ' flip' : '') }, h('div', { class: 'hc-scale' }, el));
+  requestAnimationFrame(() => { const k = Math.min(1, wrap.clientWidth / 360) || 1; wrap.style.setProperty('--k', k); });
+  return wrap;
+}
+function cardMini(c) { const w = h('div', { class: 'hc-mini' }, drawCard(c)); return w; }
+
+// Share: the card as a PNG, drawn on the phone (SVG foreignObject → canvas), with the fonts folded in so it looks the same anywhere
+let hcFontP = null;
+function hcFonts() {
+  if (hcFontP) return hcFontP;
+  const link = document.querySelector('link[href*="fonts.googleapis.com/css2"]');
+  hcFontP = (async () => { if (!link) return '';
+    const css = await (await fetch(link.href)).text(), blocks = css.split('@font-face').filter(b => /U\+0000-00FF/.test(b));
+    const out = await Promise.all(blocks.map(async b => { const m = b.match(/url\((https:[^)]+)\)/); if (!m) return '';
+      const blob = await (await fetch(m[1])).blob(), data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+      return '@font-face' + b.replace(m[1], data); }));
+    return out.join('\n'); })().catch(() => '');
+  return hcFontP;
+}
+async function cardPNG(c) {
+  const el = drawCard(c); el.classList.add('still');
+  const fonts = await hcFonts(), xml = new XMLSerializer().serializeToString(h('div', { style: 'width:360px;height:504px' }, h('style', null, fonts + CARD_CSS), el));
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="504"><foreignObject x="0" y="0" width="360" height="504">' + xml + '</foreignObject></svg>';
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode(); await new Promise(r => setTimeout(r, 60));
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1512; const g = cv.getContext('2d');
+  g.drawImage(img, 0, 0, 1080, 1512);
+  return new Promise(r => cv.toBlob(r, 'image/png'));
+}
+async function shareCard(c, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Making the picture…'; }
+  try {
+    const blob = await cardPNG(c), name = (M(c.owner).name + ' ' + cardTitle(c)).replace(/[^\w]+/g, '-').replace(/-+$/, '') + '.png', file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: cardTitle(c) }); } catch (e) { /* cancelled */ } }
+    else { const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.appendChild(a); a.click(); a.remove(); toast('🃏 Card saved as a picture'); }
+  } catch (e) { toast('Could not make the picture. Try again?'); }
+  if (btn) { btn.disabled = false; btn.textContent = '📤 Share this card'; }
+}
+// A card (or a tie's stack of cards) full size, with Share for your own
+function openCard(list, start) {
+  let i = start || 0; const body = h('div', { class: 'log-body hc-sheet' });
+  function draw() {
+    const c = list[i]; clear(body).appendChild(cardFull(c));
+    body.appendChild(h('p', { class: 'hc-cap' }, (c.owner === me() ? 'Your card' : M(c.owner).name + '\'s card') + ' · ' + cardTitle(c) + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '')));
+    const row = h('div', { class: 'two' });
+    if (list.length > 1) row.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => { i = (i + list.length - 1) % list.length; draw(); } }, '‹'));
+    if (c.owner === me()) { const sb = h('button', { class: 'btn-primary hc-share', type: 'button', onclick: () => shareCard(c, sb) }, '📤 Share this card'); row.appendChild(sb); }
+    if (list.length > 1) row.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => { i = (i + 1) % list.length; draw(); } }, '›'));
+    if (row.childNodes.length) body.appendChild(row);
+  }
+  draw(); openModal('🃏 ' + (list[i].kind === 'primus' && list.length > 1 ? 'A shared crown' : cardTitle(list[i]).split(' · ')[0]), body);
+}
+// The binder: Primus | Badges | The Pack, for anyone (cards that aren't that person's show dull)
+function openBinder(id, tab) {
+  id = id || me(); tab = tab || 'primus'; const body = h('div', { class: 'log-body hc-binder' }), mine = cardsOf(id);
+  const nP = mine.filter(c => c.kind !== 'badge').length, nB = mine.filter(c => c.kind === 'badge').length, totB = badgeValues(id).length * 3;
+  const slot = (cards, dull, label) => { const bt = h('button', { class: 'hc-slot' + (dull ? ' dull' : '') + (cards.length > 1 ? ' stack' : ''), type: 'button', 'aria-label': label, onclick: () => openCard(cards) }, cards.slice(0, 3).map(cardMini)); return bt; };
+  function draw() {
+    clear(body);
+    body.appendChild(h('p', { class: 'hint' }, id === me() ? 'Every Primus week and every badge level, kept for good. Tap a card to see it big' + (isPup(id) ? ' and share it!' : ' and share it.') : M(id).name + '\'s cards. Tap one to see it big.'));
+    body.appendChild(h('div', { class: 'hc-tabs', role: 'tablist' }, [['primus', '♛ Primus · ' + nP], ['badges', '🏅 Badges · ' + nB], ['pack', '🐺 The Pack']].map(t =>
+      h('button', { class: 'hc-tab' + (tab === t[0] ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': tab === t[0] ? 'true' : 'false', onclick: () => { tab = t[0]; draw(); } }, t[1]))));
+    const page = h('div', { class: 'hc-page' }); body.appendChild(page);
+    if (tab === 'primus') {
+      const P = primusWeeks().slice().reverse(), A = archTakes().filter(a => a.id === id).reverse();
+      page.appendChild(h('div', { class: 'hc-count' }, h('span', null, 'Every week\'s Primus'), h('span', null, nP + (nP === 1 ? ' yours' : ' yours'))));
+      const wk = weekKey(AZ.today());
+      if (!preseason() && wk >= SEASONS[0].start) page.appendChild(h('div', { class: 'hc-slot empty' }, h('b', null, '?'), 'This week', h('br'), 'Sunday night'));
+      A.forEach(a => { const c = allCards().find(x => x.cid === 'a_' + a.wk); page.appendChild(slot([c], false, 'Arch Primus card, ' + fmtShort(c.date))); });
+      P.forEach(p => { const cs = p.leaders.map(x => allCards().find(c => c.cid === 'p_' + p.wk + '_' + x)), have = p.leaders.includes(id);
+        page.appendChild(slot(have ? cs.sort((a, b) => (b.owner === id) - (a.owner === id)) : cs, !have, 'Primus card, week of ' + fmtShort(p.wk) + ': ' + nameList(p.leaders))); });
+      if (!P.length) page.appendChild(h('div', { class: 'hc-none' }, 'The first Primus card is dealt on the first Sunday night.'));
+    } else if (tab === 'badges') {
+      const bv = badgeValues(id);
+      page.appendChild(h('div', { class: 'hc-count' }, h('span', null, 'Collected'), h('span', null, nB + ' / ' + totB)));
+      mine.filter(c => c.kind === 'badge').forEach(c => page.appendChild(slot([c], false, cardTitle(c))));
+      bv.filter(b => b.next).sort((a, b) => (a.next - a.v) / a.next - (b.next - b.v) / b.next).forEach(b => page.appendChild(h('button', { class: 'hc-slot empty', type: 'button', onclick: () => openBadge(id, b.key) },
+        badgeMedal(b, 0, 46), h('span', null, b.name), h('span', null, BADGE_TIERS[b.tier + 1].n + ' · ' + (b.next - b.v).toLocaleString() + ' to go'))));
+    } else {
+      const everyone = allCards();
+      page.appendChild(h('div', { class: 'hc-count' }, h('span', null, 'Everyone\'s cards'), h('span', null, everyone.length + ' in all')));
+      const seen = new Set(); everyone.forEach(c => { if (c.kind === 'primus' && c.tie.length > 1) { if (seen.has(c.wk)) return; seen.add(c.wk);
+        const cs = c.tie.map(x => everyone.find(y => y.cid === 'p_' + c.wk + '_' + x)); page.appendChild(slot(cs, !c.tie.includes(id), cardTitle(c) + ': ' + nameList(c.tie))); return; }
+        page.appendChild(slot([c], c.owner !== id, M(c.owner).name + ': ' + cardTitle(c))); });
+      if (!everyone.length) page.appendChild(h('div', { class: 'hc-none' }, 'No cards yet. The first Primus card is dealt on the first Sunday night.'));
+    }
+  }
+  draw(); openModal('🃏 ' + (id === me() ? 'My cards' : M(id).name + '\'s cards'), body);
+}
+// Progress: the way into the binder
+function cardsEntry(id) {
+  const mine = cardsOf(id), c = card('🃏 CARDS', mine.length + (mine.length === 1 ? ' card' : ' cards'), 'cards-card');
+  const newest = mine[0];
+  c.appendChild(h('div', { class: 'hc-entry' }, newest ? h('button', { class: 'hc-slot', type: 'button', 'aria-label': 'Your newest card: ' + cardTitle(newest), onclick: () => openCard([newest]) }, cardMini(newest)) : null,
+    h('div', null, h('p', null, newest ? 'Newest: ' + cardTitle(newest) : 'Win a week as the Primus, or reach a badge level, and a card is dealt into your binder.'),
+      h('button', { class: 'btn-primary cards-btn', type: 'button', onclick: () => openBinder(id) }, 'Open my binder'))));
+  return c;
+}
+// New cards: a reveal on open, once per card per phone. The first run marks what's already there (the What's-new cards introduce the binder).
+let cardsOpen = false;
+function maybeCards() {
+  const id = me(); if (!id || PREVIEW || cardsOpen || newsOpen || tourOpen || preseason() || (navigator.webdriver && !Local.get('cards_test', false))) return;
+  if (document.querySelector('.modal-back, .cheer-toast')) return;
+  const seen = Local.get('cards_seen', {}) || {}, mine = seen[id] || null, list = cardsOf(id);
+  if (!mine && Local.get('cards_test', false) !== 'fresh') { seen[id] = Object.fromEntries(list.map(c => [c.cid, 1])); Local.set('cards_seen', seen); return; }
+  const fresh = list.filter(c => !(mine || {})[c.cid]).reverse(); if (!fresh.length) return;
+  seen[id] = Object.assign(mine || {}, Object.fromEntries(fresh.map(c => [c.cid, 1]))); Local.set('cards_seen', seen);
+  revealCards(fresh);
+}
+function revealCards(list) {
+  let i = 0; cardsOpen = true; const body = h('div', { class: 'log-body hc-sheet hc-reveal' });
+  function draw() {
+    const c = list[i], last = i === list.length - 1;
+    clear(body).appendChild(h('div', { class: 'hc-kick' }, c.kind === 'arch' ? '♛ A RARE CARD' : c.kind === 'primus' ? '♛ YOU WON THE WEEK' : '🏅 NEW BADGE LEVEL'));
+    body.appendChild(cardFull(c, true));
+    body.appendChild(h('p', { class: 'hc-cap' }, cardTitle(c) + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '')));
+    const sb = h('button', { class: 'btn-ghost hc-share', type: 'button', onclick: () => shareCard(c, sb) }, '📤 Share this card');
+    body.appendChild(h('div', { class: 'two' }, sb, last ? h('button', { class: 'btn-primary', type: 'button', onclick: () => { close(); openBinder(me(), c.kind === 'badge' ? 'badges' : 'primus'); } }, 'Open my binder')
+      : h('button', { class: 'btn-primary', type: 'button', onclick: () => { i++; draw(); } }, 'Next card ›')));
+  }
+  const close = openModal(list.length > 1 ? '🃏 ' + list.length + ' new cards!' : '🃏 A new card!', body, { onClose: () => { cardsOpen = false; } }); draw();
+}
+const CARD_CSS = `
+@property --sh { syntax: '<number>'; inherits: true; initial-value: .35; }
+.hc { width: 360px; height: 504px; position: relative; border-radius: 20px; overflow: hidden; font-family: Spectral, Georgia, serif; isolation: isolate; text-align: left; color: #3a2a14; line-height: 1.2; animation: hcSh 4.5s linear infinite; }
+.hc * { box-sizing: border-box; }
+.hc-frame { position: absolute; inset: 0; background: linear-gradient(135deg, #7d8794, #e9eef3 22%, #4d5560 40%, #e9eef3 58%, #7d8794 76%, #c4ccd6); }
+.hc.t1 .hc-frame { background: linear-gradient(135deg, #8a4a22, #f0b48a 22%, #5a2e12 40%, #f0b48a 58%, #8a4a22 76%, #c87a48); }
+.hc.holo .hc-frame { background: linear-gradient(120deg, #ff9ec7, #ffd98a 16%, #fff6b0 28%, #a8f0c0 42%, #8fdcff 56%, #b9a8ff 70%, #ffa8e0 84%, #ffd98a); }
+.hc.gold .hc-frame { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,250,210,.35) 0 3deg, transparent 3deg 9deg), linear-gradient(135deg, #8a6508, #fff3b0 18%, #d9a72a 34%, #fff8d0 50%, #b8860b 66%, #ffe98a 82%, #8a6508); }
+.hc-spk { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.hc-foil { position: absolute; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: soft-light; background: linear-gradient(105deg, transparent calc(var(--sh) * 160% - 70%), rgba(255,255,255,.95) calc(var(--sh) * 160% - 55%), transparent calc(var(--sh) * 160% - 40%)); }
+.hc.holo .hc-foil { mix-blend-mode: overlay; background: linear-gradient(105deg, transparent calc(var(--sh) * 160% - 75%), rgba(255,160,220,.85) calc(var(--sh) * 160% - 63%), rgba(150,225,255,.95) calc(var(--sh) * 160% - 55%), rgba(190,255,180,.85) calc(var(--sh) * 160% - 48%), rgba(255,240,160,.8) calc(var(--sh) * 160% - 42%), transparent calc(var(--sh) * 160% - 30%)); }
+.hc.gold .hc-foil { mix-blend-mode: overlay; background: linear-gradient(105deg, transparent calc(var(--sh) * 160% - 72%), rgba(255,236,150,.95) calc(var(--sh) * 160% - 56%), transparent calc(var(--sh) * 160% - 40%)); }
+.hc-in { position: absolute; inset: 9px; border-radius: 13px; background: linear-gradient(180deg, #fffaf0, #f6ead0 60%, #efdcb5); padding: 10px 12px 8px; z-index: 1; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), inset 0 0 0 2px rgba(120,90,30,.25); }
+.hc.gold .hc-in { background: linear-gradient(180deg, #fff8dc, #fbe7a6 55%, #f0cf6e); box-shadow: inset 0 0 0 1.5px #fff6c8, inset 0 0 0 3px #c99a1c, inset 0 0 0 5px #fff2b0; }
+.hc-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+.hc-nm { font-family: 'Cormorant SC', serif; font-size: 30px; line-height: .95; color: var(--c); font-weight: 700; letter-spacing: .02em; }
+.hc-rk { font: 700 11px Manrope, sans-serif; color: #6b5532; letter-spacing: .06em; text-transform: uppercase; margin-top: 3px; }
+.hc-lau { font: 800 24px 'Baloo 2', sans-serif; color: #7a1414; line-height: 1.1; white-space: nowrap; }
+.hc-tier { font: 700 15px 'Cormorant SC', serif; letter-spacing: .16em; padding-top: 4px; color: #59626e; } .hc.t1 .hc-tier { color: #8a4a22; } .hc.t3 .hc-tier { color: #a8780a; }
+.hc-art { position: relative; height: 150px; margin-top: 8px; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 58%, #fff3c4 0, color-mix(in srgb, var(--c) 70%, #fff3c4) 38%, var(--c) 78%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: inset 0 0 0 2px #d9b45a, inset 0 0 18px rgba(0,0,0,.35); }
+.hc-art.big { height: 190px; }
+.hc.arch .hc-art { background: radial-gradient(circle at 50% 58%, #fff3c4 0, #e8c45a 30%, #3a2a10 78%, #0f0d0b); }
+.hc-rays { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.16) 0 6deg, transparent 6deg 16deg); }
+.hc-md { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); filter: drop-shadow(0 6px 8px rgba(0,0,0,.4)); z-index: 2; }
+.hc-medal { display: block; }
+.hc-gl { position: absolute; width: calc(7px * var(--s)); height: calc(7px * var(--s)); z-index: 3; opacity: calc(.25 + .75 * var(--ph)); animation: hcTw 1.7s ease-in-out infinite alternate; animation-delay: calc(var(--ph) * -1.7s);
+  background: radial-gradient(circle, #fff 0 18%, transparent 20%), linear-gradient(0deg, transparent 44%, #fff 48% 52%, transparent 56%), linear-gradient(90deg, transparent 44%, #fff 48% 52%, transparent 56%); filter: drop-shadow(0 0 2px #fff6c0); }
+.hc-gl.gg { filter: drop-shadow(0 0 2px #f0c040) drop-shadow(0 0 1px #fff); }
+.hc-rbw { position: absolute; left: -6px; right: -6px; bottom: 8px; z-index: 4; text-align: center; }
+.hc-rb { position: relative; overflow: hidden; display: inline-block; font: 700 13px 'Cormorant SC', serif; letter-spacing: .14em; padding: 4px 18px 3px; border-radius: 4px; border-top: 1px solid #fff3c0; border-bottom: 1px solid #fff3c0; }
+.hc-rb.gold { font-size: 15px; padding: 5px 22px 4px; color: #5a1010; background: linear-gradient(180deg, #fff6c8, #f6d66a 30%, #e0ad2a 60%, #fbe08a); box-shadow: 0 2px 0 #7a5a08, 0 0 12px 2px rgba(255,236,150,.9), inset 0 1px 0 #fff; }
+.hc-rb.gold:after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent calc(var(--sh) * 200% - 80%), rgba(255,255,255,.95) calc(var(--sh) * 200% - 62%), transparent calc(var(--sh) * 200% - 44%)); mix-blend-mode: soft-light; }
+.hc-rb.m1 { background: linear-gradient(180deg, #e9a77a, #9a5428); color: #fff1dc; box-shadow: 0 2px 0 #5a2e12, inset 0 1px 0 rgba(255,255,255,.4); border-color: #f6cfae; }
+.hc-rb.m2 { background: linear-gradient(180deg, #f4f7fa, #a7afb9); color: #2e343c; box-shadow: 0 2px 0 #5d636b, inset 0 1px 0 #fff; border-color: #fff; }
+.hc-rb.m3 { background: linear-gradient(180deg, #fff6c8, #e0ad2a); color: #4a2a06; box-shadow: 0 2px 0 #7a5a08, inset 0 1px 0 #fff; }
+.hc-rb.obs { font-size: 15px; padding: 5px 22px 4px; background: linear-gradient(180deg, #3a3530, #0f0d0b); color: #f6d66a; box-shadow: 0 2px 0 #000, 0 0 12px 2px rgba(255,214,90,.6), inset 0 1px 0 rgba(255,255,255,.2); border-color: #f6d66a; }
+.hc-rg { position: absolute; inset: 0; pointer-events: none; } .hc-rg .hc-gl { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #ffd84a); }
+.hc-decl { margin: 6px 2px 0; display: flex; align-items: center; justify-content: center; font-style: italic; font-size: 12.5px; line-height: 1.3; color: #4a3820; text-align: center; min-height: 33px; }
+.hc-bn { margin-top: 8px; text-align: center; font: 700 24px 'Cormorant SC', serif; color: #3a2a14; letter-spacing: .04em; line-height: 1; }
+.hc-coins { display: flex; justify-content: space-between; margin-top: 8px; }
+.hc-coin { width: 40px; text-align: center; } .hc-dl { display: block; font: 800 9px Manrope, sans-serif; color: #8a6a24; letter-spacing: .1em; }
+.hc-face { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative; margin-top: 1px; }
+.hc-face b { position: relative; z-index: 2; font: 800 13px Manrope, sans-serif; }
+.hc-coin.gold .hc-face { background: repeating-conic-gradient(#b8860b 0 4deg, #f3cf55 4deg 8deg); box-shadow: 0 2px 0 #7a5606, 0 3px 4px rgba(0,0,0,.3); }
+.hc-coin.gold .hc-face:before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff7cf, #f2c94c 38%, #d49d1e 70%, #a8740a); box-shadow: inset 0 0 0 1.5px #b07d0e, inset 0 0 0 3px #f8dc7a, inset 0 -2px 3px rgba(122,86,6,.5); }
+.hc-coin.gold .hc-face b { color: #6b4a00; text-shadow: 0 1px 0 #fff3b0; }
+.hc-coin.silver .hc-face { background: repeating-conic-gradient(#8a919a 0 4deg, #dfe5ec 4deg 8deg); box-shadow: 0 2px 0 #5d636b, 0 3px 4px rgba(0,0,0,.25); }
+.hc-coin.silver .hc-face:before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff, #d6dce3 40%, #a7afb9 75%, #7f8790); box-shadow: inset 0 0 0 1.5px #8a919a, inset 0 0 0 3px #eef2f6; }
+.hc-coin.silver .hc-face b { color: #424850; text-shadow: 0 1px 0 #fff; }
+.hc-coin.none .hc-face { border: 2px dashed rgba(138,106,36,.4); background: rgba(138,106,36,.07); }
+.hc-coin.best .hc-face { transform: scale(1.14); } .hc-coin.best .hc-face:after { content: '✦'; position: absolute; top: -7px; right: -5px; color: #e0a800; font-size: 13px; text-shadow: 0 0 4px #fff; z-index: 3; }
+.hc-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 9px; }
+.hc-stats div { background: rgba(255,255,255,.7); border: 1px solid #e2cf9f; border-radius: 8px; padding: 2px 3px; text-align: center; }
+.hc-stats i { display: block; font: 700 8.5px Manrope, sans-serif; color: #8a6a24; font-style: normal; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.hc-stats b { font: 800 14px Manrope, sans-serif; color: #3a2a14; white-space: nowrap; }
+.hc-bads { display: flex; gap: 5px; justify-content: center; margin-top: 9px; height: 42px; align-items: center; } .hc-bads small { font: 600 11px Manrope, sans-serif; color: #8a6a24; }
+.hc-fam { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; margin-top: 8px; padding-top: 6px; border-top: 1px dotted #c9a24a; font: 700 10px Manrope, sans-serif; color: #6b5532; }
+.hc-fam span { padding: 2px 7px; border-radius: 10px; background: rgba(120,90,30,.08); } .hc-fam .me { background: var(--c); color: #fff; }
+.hc.arch .hc-fam { margin-top: 12px; }
+.hc-tiers { display: flex; justify-content: space-around; margin-top: 8px; padding-top: 7px; border-top: 1px dotted #c9a24a; }
+.hc-tr { text-align: center; width: 96px; opacity: .45; } .hc-tr.got { opacity: 1; } .hc-tr .hc-medal { margin: 0 auto; }
+.hc-tr b { display: block; font: 700 13px 'Cormorant SC', serif; color: #3a2a14; letter-spacing: .1em; } .hc-tr i { display: block; font: 600 10px Manrope, sans-serif; font-style: normal; color: #6b5532; }
+.hc-ft { position: absolute; left: 12px; right: 12px; bottom: 6px; display: flex; justify-content: space-between; font: 700 8.5px Manrope, sans-serif; letter-spacing: .14em; color: #9a8350; }
+@keyframes hcSh { from { --sh: -.1; } to { --sh: 1.25; } }
+@keyframes hcTw { from { opacity: .15; } to { opacity: 1; } }
+.hc.still, .hc.still * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .hc, .hc * { animation: none !important; } }
+`;
+document.head.appendChild(h('style', { id: 'card-css' }, CARD_CSS));
 
 // ───────────────────────── 👟 Steps (Chris, Dec 7, 2026: "a walking input for making 10,000 steps … 10L with an extra point for each 1,000 over")
 // Typed in from the phone's own step count: a web app can't read Health Connect or Apple Health. One `steps` record per person per day, synced.
@@ -3968,6 +4282,7 @@ function maybeTour(id) {
 const NEWS = [
   { v: 1, who: 'pup', dot: 'progress', title: 'badges & the weekly Primus', go: ['progress', '.badge-case', '🏅 See my badges'], cards: newsPup1 },
   { v: 1, who: 'proctor', dot: 'progress', title: 'badges, steps & the weekly Primus', go: ['progress', '.badge-case', '🏅 See my badges'], cards: newsAdult1 },
+  { v: 2, who: 'all', dot: 'progress', title: 'cards & your binder', go: ['progress', '.cards-card', '🃏 See my cards'], cards: newsCards2 },
 ];
 function newsFor(id) { const w = isPup(id) ? 'pup' : 'proctor'; return NEWS.filter(n => n.who === w || n.who === 'all').slice(-1)[0] || null; }
 const newsMedals = arr => h('div', { class: 'news-medals' }, arr);
@@ -4021,6 +4336,24 @@ function newsAdult1(id) {
         h('li', null, '📷 Photos of a Peloton screen are read more carefully, and you check every number before it\'s saved'),
         h('li', null, '📊 Fuel\'s Insights now run Monday to Sunday, like the Pack'),
         h('li', null, '🆕 A dot on a tab marks where something new is'))),
+  ];
+}
+// v2 (Dec 10, 2026): cards and the binder, for everyone
+function newsCards2(id) {
+  const kid = isPup(id), mine = cardsOf(id), P = BADGE.primus.tiers, newest = mine[0];
+  return [
+    tourCard(newest ? h('div', { class: 'news-card' }, cardMini(newest)) : newsMedals([badgeMedal(BADGE.primus, 3, 72)]), kid ? 'New: Cards!' : 'New: Cards and a binder',
+      h('p', null, 'Win the week as ', h('b', null, 'Primus'), ' and a shiny ', h('b', null, 'rainbow card'), ' is dealt to you on Sunday night. It shows your week: the coins for each day, your minutes, your badges and where everyone finished.'),
+      h('p', null, 'Every ', h('b', null, 'badge level'), ' you reach gets a card too: bronze, silver, or ', h('b', null, 'super gold'), ' for Gold.'),
+      h('p', { class: 'news-now' }, mine.length ? (kid ? 'You already have ' : 'You have ') + mine.length + (mine.length === 1 ? ' card' : ' cards') + '!' : 'Your first card is waiting to be earned.')),
+    tourCard('🃏', 'Your binder',
+      h('p', null, 'Find it on the ', h('b', null, 'Progress'), ' tab. Three pages: ', h('b', null, '♛ Primus'), ' (every week\'s winner), ', h('b', null, '🏅 Badges'), ' (yours, plus the next ones to chase) and ', h('b', null, '🐺 The Pack'), ' (everyone\'s cards).'),
+      h('p', null, 'Your cards shine; other people\'s show grey. Tap a card to see it big and ', h('b', null, 'share it'), ' as a picture.'), h('p', null, 'Open anyone\'s Pack card to look through their binder.')),
+    tourCard(newsMedals([badgeMedal(BADGE.primus, 3, 72)]), 'The rare one: Arch Primus',
+      h('p', null, 'Every ', h('b', null, 'Sunday night'), ' the app checks who has the most Laurels this year. If it\'s someone new since last Sunday, they get the ', h('b', null, 'Arch Primus card'), '.'),
+      h('p', null, 'So a big weekend can win it, or win it back!'),
+      h('p', null, 'The Primus badge is harder now: ', h('b', null, 'Bronze'), ' at ' + P[0] + ' week won (kept by anyone who has it), ', h('b', null, 'Silver'), ' at ' + P[1] + ', ', h('b', null, 'Gold'), ' at ' + P[2] + '.'),
+      h('p', null, 'Cards are keepsakes. They don\'t add Laurels.')),
   ];
 }
 let newsOpen = false;
@@ -4104,6 +4437,7 @@ function openCodex() {
   sec('🏅 Badges', 'Badges show what you\'ve done. They\'re kept for good and don\'t add Laurels. Each one has three levels: Bronze, then Silver, then Gold (Gold wears a ✦ and takes most of a year). When someone earns one it shows in the Chronicle, so the pack can cheer it. Yours are on Progress; open anyone\'s Pack card to see theirs.');
   body.appendChild(h('div', { class: 'cx-badges' }, BADGES.filter(b => !b.only || b.only === (isPup(me()) ? 'pup' : 'proctor') || !isPup(me())).map(b => h('div', { class: 'cx-bdg' }, badgeMedal(b, 3, 44),
     h('div', null, h('b', null, b.name + (b.only === 'pup' && !isPup(me()) ? ' (Pups)' : b.only === 'proctor' && !isPup(me()) ? ' (parents)' : '')), h('small', null, b.what + ' Bronze ' + b.tiers[0].toLocaleString() + ' · Silver ' + b.tiers[1].toLocaleString() + ' · Gold ' + b.tiers[2].toLocaleString() + ' ' + b.unit + '.'))))));
+  sec('🃏 Cards', 'Cards are keepsakes, not points. Win a week as the Primus and a rainbow Primus card is dealt to you Sunday night (a tie deals one to each winner). Reach a badge level and you get that badge\'s card; Gold is the super-gold card. Every Sunday night, if someone new leads the whole year, they get the rare Arch Primus card. Your binder is on Progress: Primus, Badges, and The Pack (everyone\'s cards; yours shine). Tap any card of yours to share it as a picture.');
   sec('The race', 'Every Active Day moves the pack one step; every activity done together adds one more. Hit a holiday checkpoint on time and everyone earns a bonus.');
   sec('Practice Week (' + fmtShort(PRACTICE.start) + '–' + fmtShort(PRACTICE.end).replace(/^\w+ /, '') + ')', 'Points counted for practice, then everything reset on ' + fmtShort(SEASONS[0].start) + ' when The Passage began.');
   const closeCx = openModal('📜 The Codex: how the Pack works', body);
@@ -4343,6 +4677,7 @@ async function boot() {
   render();
   if (Sync.on()) { await Sync.pull(); afterSync(); }
   setTimeout(maybeNews, 1000);
+  setTimeout(maybeCards, 1100);
   setTimeout(laterSplash, 1200);
   setTimeout(ruleTip, 1500);
   document.getElementById('gear').addEventListener('click', openSettings);
@@ -4423,7 +4758,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.8 · Dec 9, 2026';
+const APP_VERSION = 'v2.9 · Dec 10, 2026';
 boot();
 
 </script>
