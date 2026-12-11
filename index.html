@@ -261,6 +261,9 @@ body.pup .log-big { font-family: var(--fp); font-weight: 800; letter-spacing: 0;
 .wrow button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; }
 .wrow small { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
 .w-last { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 2px 2px 8px; border-bottom: 1px dotted var(--line); }
+.w-start { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); margin-top: -2px; padding: 0 2px 6px; border-bottom: 1px dotted var(--line); }
+.w-start b { font-weight: 700; color: var(--ink); } .w-start b.dn { color: #2e7d4f; }
+.w-last:has(+ .w-start) { border-bottom: 0; padding-bottom: 4px; }
 .w-last span { font-size: 13px; color: var(--muted); } .w-last b { font-size: 18px; color: var(--ink); } .w-last small { grid-column: auto; font-size: 12px; color: var(--muted); }
 .fab { position: fixed; right: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 40; min-height: 52px; padding: 0 20px; border-radius: 999px; background: var(--accent); color: #fff; font-family: var(--fh); font-weight: 700; font-size: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
 body.pup .fab { font-family: var(--fp); font-weight: 800; }
@@ -2905,7 +2908,12 @@ function weighRow() {
   const ago = last ? daysBetween(last.date, today) : 0, diff = last && prev ? Math.round((last.lbs - prev.lbs) * 10) / 10 : null;
   const lastLine = last ? h('div', { class: 'w-last' }, h('span', null, todayW ? 'Before today' : 'Last weigh-in'), h('b', null, last.lbs.toFixed(1) + ' lb'),
     h('small', null, fmtDow(last.date) + ' · ' + (ago === 1 ? 'yesterday' : ago + ' days ago') + (diff !== null ? ' · ' + (diff > 0 ? '+' : diff < 0 ? '−' : '±') + Math.abs(diff).toFixed(1) + ' from ' + fmtShort(prev.date) : ''))) : null;
-  return h('div', { class: 'wrow' }, lastLine, h('span', null, '⚖️ Weigh-in'), inp, h('button', { type: 'button', onclick: save }, todayW ? 'Update' : 'Save'),
+  // Where it started (Chris, Dec 10, 2026: "original weight and % change to date"): the first weigh-in on this phone, and the latest against it
+  const allW = weighins().filter(w => w.lbs > 0).sort((x, y) => x.date < y.date ? -1 : 1), first = allW[0], now = allW[allW.length - 1];
+  const pct = first && now && now.date > first.date ? Math.round((now.lbs - first.lbs) / first.lbs * 1000) / 10 : null;
+  const startLine = pct !== null ? h('div', { class: 'w-start' }, h('span', null, 'Started ' + first.lbs.toFixed(1) + ' lb · ' + fmtShort(first.date)),
+    h('b', { class: pct < 0 ? 'dn' : pct > 0 ? 'up' : '' }, (pct > 0 ? '+' : pct < 0 ? '−' : '±') + Math.abs(pct).toFixed(1) + '% to date')) : null;
+  return h('div', { class: 'wrow' }, lastLine, startLine, h('span', null, '⚖️ Weigh-in'), inp, h('button', { type: 'button', onclick: save }, todayW ? 'Update' : 'Save'),
     h('small', null, todayW ? '✓ Logged today. Laurels come from the weekly trend, so daily swings never cost you.' : 'Optional and private. Once a week earns +' + RULES.weighIn + '; the trend line does the rest.'));
 }
 function bannerInsights(id) {

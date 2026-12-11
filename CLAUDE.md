@@ -37,7 +37,7 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
   - **Goal weight** (Chris, Nov 26, 2026): set in pounds in Settings → My weight goal and stored only on the phone (`pack_goal_lb`, `goalLb()`).
     - The member record syncs just the % from the season's starting weight (`goalPctFor` / `syncGoalPct`). The % stepper stays as a fallback when no pounds goal is set.
     - The Pack is the one place to set it: Fuel reads `pack_goal_lb` for its protein target and shows its own box as "set in the Howler Pack".
-  - **The weigh-in card shows the last weigh-in** (Chris, Dec 10, 2026: "for reference"): `.w-last` in `weighRow`, the latest earlier weigh-in with its date, how long ago and the change from the one before ("Before today" once today's is logged). Read from this phone only; parents only.
+  - **The weigh-in card shows the last weigh-in** (Chris, Dec 10, 2026: "for reference"): `.w-last` in `weighRow`, the latest earlier weigh-in with its date, how long ago and the change from the one before ("Before today" once today's is logged). Under it, `.w-start` ("original weight and % change to date"): the first weigh-in ever on this phone and the latest against it, as a %. Read from this phone only; parents only.
   - Never put pounds in a synced record, a label or an AI prompt about someone else.
 - **Kids:** no weight, food or body talk anywhere on a Pup's screen, card or coach prompt. That includes a parent's Pack card viewed by a Pup (the progress block is skipped) and the Codex (Pups see "Growth points" only). `fixes-test` sweeps both.
 - **Secrets:** the Gist token (`pack_gist_token`) and Claude key (`pack_anthropic_key`, falling back to Fuel's `fuel_anthropic_key`) live only in localStorage. Never commit a key or token.
