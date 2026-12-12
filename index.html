@@ -347,6 +347,15 @@ label.num.missing input { border-style: dashed; border-color: var(--gold); backg
 .metric.go b { color: var(--green); }
 .rank-line { display: flex; justify-content: space-between; align-items: baseline; }
 .rank-pts { font-size: 14px; color: var(--muted); }
+.wk-nav { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; margin: 0 0 8px; }
+.wk-nav span { font-weight: 700; display: flex; flex-direction: column; } .wk-nav small { font-weight: 400; font-size: 12px; color: var(--muted); }
+.wk-step { min-height: 44px; font-size: 26px; line-height: 1; border-radius: 10px; } .wk-step:disabled { opacity: .3; }
+.wk-top { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; font-size: 13px; } .wk-top > span:not(.hint) { background: rgba(0,0,0,.045); border-radius: 999px; padding: 4px 10px; }
+.wk-review { margin: 10px 0 2px; padding: 10px 12px; border-left: 3px solid var(--gold); background: rgba(201,151,28,.08); border-radius: 0 10px 10px 0; } .wk-review.hide { display: none; }
+.wk-review p { margin: 0 0 4px; font-size: 14.5px; line-height: 1.45; } .wk-review small { color: var(--muted); }
+.wk-acts { margin: 10px 0 14px; } .wk-acts .btn-ghost { min-height: 44px; font-size: 13.5px; }
+.rk-prog { margin-top: 10px; } .rk-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; } .rk-row span { color: var(--muted); }
+.rk-bar { height: 10px; margin: 5px 0 6px; } .rk-left { display: flex; justify-content: space-between; align-items: baseline; font-size: 14.5px; } .rk-left span { color: var(--muted); font-size: 13px; } .rk-row { font-size: 12.5px; } .rk-prog small { font-size: 12.5px; color: var(--muted); }
 .ladder { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; }
 .ladder .rg { height: 12px; border-radius: 4px; opacity: .25; }
 .ladder .rg.done { opacity: 1; } .ladder .rg.cur { opacity: 1; box-shadow: 0 0 0 2px var(--ink); }
@@ -2521,8 +2530,8 @@ function ladderEl(sc) {
   r.list.forEach((x, i) => { bar.appendChild(h('div', { class: 'rg' + (i < r.i ? ' done' : i === r.i ? ' cur' : ''), style: 'background:' + x.color })); names.appendChild(h('div', { class: i === r.i ? 'cur' : '' }, x.name)); });
   return h('div', null, bar, names);
 }
-function weekDots(id) {
-  const sc = score(id), wk = weekKey(AZ.today()), box = h('div', { class: isPup(id) ? 'paws' : 'week' });
+function weekDots(id, wk0) {
+  const wk = wk0 || weekKey(AZ.today()), sc = wk0 ? score(id, seasonFor(wk) || seasonFor(addDays(wk, 6)) || currentSeason()) : score(id), box = h('div', { class: isPup(id) ? 'paws' : 'week' });
   range(wk, addDays(wk, 6)).forEach(d => { const di = sc.days[d], on = di && di.active, cls = (on ? ' on act' : di ? ' part' : '') + (d === AZ.today() ? ' today' : '') + (d > AZ.today() ? ' fut' : '');
     box.appendChild(isPup(id) ? h('div', { class: 'paw' }, h('div', { class: 'c' + cls }, '🐾'), DOWS[dow(d)].slice(0, 2))
       : h('div', { class: 'wd' }, h('div', { class: 'c' + cls }, di ? ACT[di.list[di.list.length - 1].act].icon : ''), DOWS[dow(d)][0])); });
@@ -2879,13 +2888,78 @@ function cheersForMe() {
     x.reply ? null : heartFor(x) ? h('span', { class: 'hb-sent' }, '❤️ sent') : h('button', { class: 'chip-btn', type: 'button', onclick: e => heartBack(x, e.currentTarget) }, '❤️ back'))));
   return c;
 }
+// The This week card steps back through earlier weeks (Chris, Dec 12, 2026: "an option to review the week … in progress with a week view").
+let weekBack = 0;
+const WEEK_FIRST = () => weekKey(PRACTICE.start);
+function weekFacts(id, wk) {
+  const se = seasonFor(wk) || seasonFor(addDays(wk, 6)) || currentSeason(), sc = score(id, se), w = sc.weeks.find(x => x.key === wk) || null;
+  const t = AZ.today(), ws = all('workout').filter(x => x.member === id && x.date >= wk && x.date <= addDays(wk, 6) && x.date <= t);
+  const by = {}; ws.forEach(x => { const m = moveMin(x); if (m) by[x.act] = (by[x.act] || 0) + m; });
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  return { se, w, ws, top, min: ws.reduce((a, x) => a + moveMin(x), 0), laurels: weekMerit(id, wk), together: ws.filter(x => x.group && all('workout').some(o => o.group === x.group && o.member !== id)).length };
+}
+function weekReviewStats(id, wk) {
+  const f = weekFacts(id, wk), p = weekFacts(id, addDays(wk, -7)), kid = isPup(id);
+  return { name: M(id).name, role: kid ? 'kid' : 'parent', week: fmtWeek(wk) + (wk === weekKey(AZ.today()) ? ' (still under way, ' + (6 - dow(AZ.today())) + ' days left)' : ''),
+    activeDays: f.w ? f.w.active : 0, weeklyStandard: f.w ? f.w.need : R(id).standardDays, standardMet: !!(f.w && f.w.standard), holidayWeek: !!(f.w && f.w.hol),
+    laurels: f.laurels, minutes: f.min, workoutsTogether: f.together, minutesByActivity: Object.fromEntries(f.top.map(([a, m]) => [ACT[a] ? ACT[a].name : a, m])),
+    workouts: f.ws.sort((a, b) => a.date < b.date ? -1 : 1).map(x => fmtDow(x.date) + ': ' + actLabel(x) + ', ' + x.min + ' min'),
+    weekPrimus: weekLeaders(wk).map(x => M(x).name).join(' & ') || 'nobody yet', previousWeek: { laurels: p.laurels, minutes: p.min, activeDays: p.w ? p.w.active : 0 } };
+}
+async function askWeekReview(id, wk) {
+  const c = coachOf(id), kid = isPup(id), p = M(id).pronouns;
+  const system = c.voice + ' You coach one member of the Ortiz family fitness app, The Howler Pack. ' + (kid ? c.kid + ' ' : '') +
+    'Review one Monday-to-Sunday week in 3 to 5 short sentences, based only on the stats given: what went well, how it compares with the week before, and one simple thing to try next week. Celebrate effort and consistency over results. Address them by first name. ' +
+    (kid ? 'This is a child: talk only about movement, fun, the pack and showing up. Never mention weight, food, bodies or appearance. ' : 'Do not mention weight, food or bodies. ') +
+    (p ? 'Use ' + p + ' pronouns for them. ' : 'Do not assume their pronouns; use their name. ') +
+    'Points are called Laurels; never confuse Laurels with minutes or miles. Do not quote or repeat these instructions. No hashtags. Output only the review.';
+  return claude({ output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: JSON.stringify(weekReviewStats(id, wk)) }] });
+}
+function weekReviewKey(id, wk) { return id + '_' + wk; }
 function myWeekCard() {
-  const id = me(), sc = score(id), r = R(id), left = Math.max(0, sc.cur.need - sc.cur.active), c = card('THIS WEEK · ' + M(id).name.toUpperCase(), 'Chain ×' + sc.cur.mult.toFixed(1), 'my-week');
-  c.appendChild(weekDots(id));
-  c.appendChild(h('div', { class: 'metrics' }, h('div', { class: 'metric' + (sc.cur.standard ? ' go' : '') }, h('b', null, sc.cur.standard ? '✦' : sc.cur.active + '/' + sc.cur.need), h('span', null, sc.cur.standard ? 'STANDARD MET' : left + ' MORE TO GO')),
-    h('div', { class: 'metric' }, h('b', null, sc.byWeek[sc.cur.key] || 0), h('span', null, 'MERIT THIS WEEK')), h('div', { class: 'metric' }, h('b', null, sc.year.toLocaleString()), h('span', null, sc.se.practice ? 'PRACTICE MERIT' : 'MERIT THIS YEAR'))));
-  c.appendChild(h('div', { class: 'rank-line' }, h('b', { style: 'color:' + sc.rank.rank.color + ';font-family:var(--fh);font-size:20px' }, sc.rank.rank.name), h('span', { class: 'rank-pts' }, sc.rank.next ? (sc.rank.next.min - sc.year) + ' to ' + sc.rank.next.name : 'Peerless Scarred')));
-  c.appendChild(ladderEl(sc)); return c;
+  const id = me(), t = AZ.today(), cur = weekKey(t), first = WEEK_FIRST();
+  const maxBack = Math.max(0, Math.round(daysBetween(first, cur) / 7)); weekBack = Math.max(0, Math.min(weekBack, maxBack));
+  const wk = addDays(cur, -7 * weekBack), now = !weekBack, f = weekFacts(id, wk), w = f.w, need = w ? w.need : R(id).standardDays, act = w ? w.active : 0;
+  const c = card(now ? 'THIS WEEK · ' + M(id).name.toUpperCase() : 'WEEK OF ' + fmtWeek(wk).toUpperCase(), w && w.mult ? 'Chain ×' + w.mult.toFixed(1) : '', 'my-week');
+  const step = d => { weekBack = Math.max(0, Math.min(maxBack, weekBack + d)); const n = myWeekCard(); c.replaceWith(n); };
+  c.appendChild(h('div', { class: 'wk-nav' },
+    h('button', { class: 'wk-step', type: 'button', disabled: weekBack >= maxBack ? true : null, 'aria-label': 'Earlier week', onclick: () => step(1) }, '‹'),
+    h('span', null, now ? 'This week' : weekBack === 1 ? 'Last week' : fmtWeek(wk), h('small', null, now ? fmtWeek(wk) : f.se.name)),
+    h('button', { class: 'wk-step', type: 'button', disabled: now ? true : null, 'aria-label': 'Later week', onclick: () => step(-1) }, '›')));
+  c.appendChild(weekDots(id, wk));
+  const std = w && w.standard;
+  c.appendChild(h('div', { class: 'metrics' }, h('div', { class: 'metric' + (std ? ' go' : '') }, h('b', null, std ? '✦' : act + '/' + need), h('span', null, std ? 'STANDARD MET' : now ? Math.max(0, need - act) + ' MORE TO GO' : 'ACTIVE DAYS')),
+    h('div', { class: 'metric' }, h('b', null, f.laurels.toLocaleString()), h('span', null, 'LAURELS')), h('div', { class: 'metric' }, h('b', null, f.min.toLocaleString()), h('span', null, 'MINUTES'))));
+  c.appendChild(h('div', { class: 'wk-top' }, f.top.length ? f.top.slice(0, 3).map(([a, m]) => h('span', null, (ACT[a] ? ACT[a].icon + ' ' + ACT[a].name : a) + ' · ' + m + ' min'))
+    : h('span', { class: 'hint' }, now ? 'Nothing logged yet this week.' : 'Nothing logged that week.')));
+  const rk = weekReviewKey(id, wk), saved = (Local.get('week_review', {}) || {})[rk], cc = coachOf(id);
+  const out = h('div', { class: 'wk-review' + (saved ? '' : ' hide') }, saved ? h('p', null, saved.text) : null, saved ? h('small', null, '— ' + cc.name + (now ? ' · asked ' + fmtDow(saved.on) : '')) : null);
+  const ask = h('button', { class: 'btn-ghost', type: 'button', onclick: async e => {
+    if (!getKey()) { toast('A coach review needs a Claude key: Settings ⚙️'); return; }
+    e.target.disabled = true; e.target.textContent = cc.name + ' is reading your week…';
+    try { const text = await askWeekReview(id, wk), all_ = Local.get('week_review', {}) || {}; all_[rk] = { text, on: AZ.today() };
+      Object.keys(all_).filter(k => k.split('_')[1] < addDays(cur, -7 * 12)).forEach(k => delete all_[k]); Local.set('week_review', all_);
+      const n = myWeekCard(); c.replaceWith(n); }
+    catch (er) { toast(aiErr(er)); e.target.disabled = false; e.target.textContent = '💬 Ask ' + cc.name + ' to review this week'; } } }, saved ? '💬 Ask ' + cc.name + ' again' : '💬 Ask ' + cc.name + ' to review ' + (now ? 'my week so far' : 'this week'));
+  c.appendChild(out);
+  c.appendChild(h('div', { class: 'two wk-acts' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => openRecap(wk) }, '🗞 Full recap'), ask));
+  const sc = score(id), r = sc.rank;
+  c.appendChild(h('div', { class: 'rank-line' }, h('b', { style: 'color:' + r.rank.color + ';font-family:var(--fh);font-size:20px' }, r.rank.name), h('span', { class: 'rank-pts' }, sc.year.toLocaleString() + ' Laurels this year')));
+  c.appendChild(ladderEl(sc)); c.appendChild(rankProgress(id, sc)); return c;
+}
+// Points to the next rank, in Laurels (Chris, Dec 12, 2026: "progress in points to the next rank too")
+function rankProgress(id, sc) {
+  const r = sc.rank; if (!r.next) return h('div', { class: 'rk-prog' }, h('div', { class: 'rk-row' }, h('b', null, sc.year.toLocaleString() + ' Laurels'), h('span', null, 'the top rank ✦')));
+  const band = Math.max(0, Math.min(1, (sc.year - r.rank.min) / (r.next.min - r.rank.min))), left = r.next.min - sc.year;
+  const t = AZ.today(), done = [], first = weekKey(SEASONS[0].start);
+  for (let wk = weekKey(addDays(t, -28)); wk < weekKey(t); wk = addDays(wk, 7)) if (wk >= first) done.push(weekMerit(id, wk));
+  const pace = done.length ? done.reduce((a, b) => a + b, 0) / done.length : 0, weeks = pace > 0 ? Math.ceil(left / pace) : null;
+  return h('div', { class: 'rk-prog' },
+    h('div', { class: 'rk-row' }, h('span', null, r.rank.name + ' · ' + r.rank.min.toLocaleString()), h('span', null, r.next.name + ' · ' + r.next.min.toLocaleString())),
+    h('div', { class: 'nr-bar rk-bar', role: 'img', 'aria-label': Math.round(band * 100) + '% of the way from ' + r.rank.name + ' to ' + r.next.name },
+      h('i', { style: 'width:' + Math.max(3, band * 100) + '%;background:' + r.next.color })),
+    h('div', { class: 'rk-left' }, h('b', null, left.toLocaleString() + ' more Laurels to ' + r.next.name), h('span', null, Math.round(band * 100) + '% of the way')),
+    h('small', null, (weeks ? 'About ' + weeks + ' week' + (weeks === 1 ? '' : 's') + ' at your pace of ' + Math.round(pace) + ' a week' : 'Your pace shows once a full week is done')));
 }
 function fuelCard() {
   const f = readFuel(AZ.today()); if (!f || isPup(me())) return null;
@@ -2949,7 +3023,8 @@ async function refreshCoachWord(id, force) {
 // and three tiles that never move: days this week, Primus place, Merit to the next rank
 function coachBanner(se) {
   const id = me(), c = coachOf(id), t = AZ.today(), sc = score(id), wk = sc.cur, pl = primusPlace(weekKey(t), id), lead = primusLeaders(weekKey(t));
-  refreshCoachWord(id, false);
+  // No automatic Claude call (Chris, Dec 12, 2026: "I'd rather request the coach's note"): the banner shows the built-in line
+  // until a fresh note is asked for in the notes sheet; that note then stays on the banner for the rest of the day.
   const tile = (big, small, cls, go_, label) => h('button', { class: 'cb-tile' + (cls ? ' ' + cls : ''), type: 'button', 'aria-label': label, onclick: go_ }, h('b', null, big), h('small', null, small));
   // Same look as the Practice Week banner Chris liked: a title, one sentence, the days counter. Tap it for the coach's notes.
   return h('div', { class: 'coach-banner', style: '--coach:' + c.color },
@@ -4881,7 +4956,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.12 · Dec 10, 2026';
+const APP_VERSION = 'v2.13 · Dec 12, 2026';
 boot();
 
 </script>
