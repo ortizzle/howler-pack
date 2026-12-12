@@ -288,7 +288,26 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .pr-av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--fh); font-weight: 700; font-size: 17px; } .pr-av.likes { background: #fbe3e0; font-size: 16px; }
 .pr-t { font-size: 14.5px; line-height: 1.35; } .pr-t small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .pr-new { display: inline-block; font: 800 9px/1 system-ui, sans-serif; letter-spacing: .06em; background: #c9971c; color: #fff; border-radius: 99px; padding: 2px 5px; margin-right: 5px; vertical-align: 1px; }
-.pr-hint { text-align: center; font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
+.pr-hint { text-align: center; font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+.pr-likes { display: block; width: 100%; min-height: 44px; text-align: left; font-size: 13.5px; color: var(--muted); padding: 6px 2px; }
+.pr-more { margin-top: 4px; }
+/* Chat bubbles in the sender's Color (Home feed and the Chronicle) */
+.bub { display: grid; grid-template-columns: 30px 1fr; gap: 8px; margin: 10px 0; }
+.bub.me { grid-template-columns: 1fr 30px; } .bub.me .bub-av { order: 2; } .bub.me .bub-b { border-radius: 18px 18px 4px 18px; }
+.bub-av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--c); font-family: var(--fh); font-weight: 700; font-size: 15px; align-self: end; }
+.bub-b { position: relative; background: color-mix(in srgb, var(--c) 13%, #fffdf7); border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 18px 18px 18px 4px; padding: 8px 11px 8px; min-width: 0; }
+.bub-b.new { box-shadow: 0 0 0 2px #f2c94c, 0 0 12px rgba(242,190,60,.6); }
+.bub-new { position: absolute; top: -8px; right: 10px; background: #c9971c; color: #fff; font: 800 9.5px/1 system-ui, sans-serif; letter-spacing: .05em; padding: 3px 6px; border-radius: 99px; }
+.bub-who { display: flex; align-items: center; font-weight: 700; color: color-mix(in srgb, var(--c) 80%, #000); font-size: 12.5px; } .bub-del { margin-left: auto; min-height: 32px; min-width: 32px; }
+.bub-q { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; } .bub.big .bub-q { font-size: 17px; } .bub.big .bub-av { width: 34px; height: 34px; font-size: 17px; } .bub.big { grid-template-columns: 34px 1fr; }
+.bub-ab { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.bub-rx { display: flex; gap: 5px; margin-top: 7px; } .bub-rx.got { font-size: 12.5px; color: var(--muted); display: block; }
+.bub-r { flex: 1; min-height: 44px; border-radius: 99px; background: rgba(255,255,255,.8); border: 1px solid var(--line); font-size: 15px; padding: 0 4px; }
+.bub-r.on { background: #fde3e1; border-color: #e8a29b; box-shadow: inset 0 0 0 1px #e8a29b; }
+.bub-acts { display: flex; gap: 6px; margin-top: 6px; } .bub-a { flex: 1; min-height: 44px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 13.5px; }
+.cz { display: flex; align-items: center; gap: 8px; background: #fff6dc; border: 1px solid #e5c76b; border-radius: 12px; padding: 6px 8px 6px 10px; }
+.cz-i { font-size: 22px; } .cz-t { flex: 1; font-size: 13.5px; line-height: 1.25; min-width: 0; } .cz-t b { display: block; font-family: var(--fh); font-size: 14.5px; letter-spacing: .06em; color: #9a1010; } .cz-t small { color: var(--muted); font-size: 12.5px; }
+.cz-b { min-height: 44px; border-radius: 10px; padding: 0 10px; font-size: 13px; background: #fff; border: 1px solid var(--line); white-space: nowrap; } .cz-b.pri { background: var(--accent); color: #fff; border: 0; }
 .hcs-open { width: 100%; min-height: 44px; font-size: 13.5px; margin-top: 2px; }
 .log-big { width: 100%; min-height: 58px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-family: var(--fh); font-weight: 700; font-size: 22px; letter-spacing: .05em; box-shadow: 0 6px 18px rgba(154,16,16,.25); }
 body.pup .log-big { font-family: var(--fp); font-weight: 800; letter-spacing: 0; box-shadow: 0 6px 18px rgba(176,96,30,.25); }
@@ -1760,6 +1779,31 @@ function addComment(p, text) {
   put({ id: rid('cm'), type: 'comment', post: p.id, to: p.member, tos: postTo(p), from: me(), date: AZ.today(), createdAt: Date.now(), emoji: '💬', text, about: postLabel(p), aboutDate: p.date }); render();
   toast('💬 Sent' + (counts ? (left > 0 ? ' · +' + Math.min(RULES.comment, left) + ' Laurels' : ' (today\'s praise Laurels are used up)') : ''));
 }
+// ───── Reactions and bubbles (Chris, Dec 12, 2026: "A with reactions … laurels are only given for proactive and positive responses, not to reactions")
+// A reaction is ❤️ 🔥 💪 😂 on someone's comment or worded cheer: one per person per comment, tap again to take it back. `react` records, worth no Laurels.
+const REACTS = ['❤️', '🔥', '💪', '😂'];
+function reactsOn(x) { return all('react').filter(r => r.on === x.id); }
+function myReact(x) { return rec('rx_' + x.id + '_' + me()); }
+function reactRec(x, e) { return { id: 'rx_' + x.id + '_' + me(), type: 'react', on: x.id, post: x.post || cheerPost(x), to: x.from, from: me(), emoji: e, date: AZ.today(), createdAt: Date.now() }; }
+function setReact(x, e) { const cur = myReact(x); if (cur && cur.emoji === e) del(cur.id); else put(reactRec(x, e)); render(); }
+// The post a comment or cheer sits on, through a shared family post's aliases
+function postIdFor(x) { const pid = x.post || cheerPost(x), p = chronoPosts(21).find(q => q.id === pid || (q.aliases || []).includes(pid)); return p ? p.id : pid; }
+function openPostFor(x, reply) { const pid = postIdFor(x); goChronicle({ who: 'all', open: reply ? pid : null }); CHRON.scrollTo = pid; render();
+  if (reply) setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 120); }
+// One chat bubble in the sender's Color: Home's feed and the Chronicle share it
+function bubble(x, o) { o = o || {}; const mine = x.from === me(), rs = reactsOn(x), my = myReact(x);
+  const text = x.type === 'cheer' ? (x.emoji || '') + (x.text ? ' ' + x.text.trim() : '') : String(x.text || '').trim();
+  let rx = null;
+  if (mine) { if (rs.length) rx = h('div', { class: 'bub-rx got' }, rs.map(r => r.emoji + ' ' + (r.from === me() ? 'You' : M(r.from) ? M(r.from).name : '')).join(' · ')); }
+  else rx = h('div', { class: 'bub-rx' }, REACTS.map(e => { const n = rs.filter(r => r.emoji === e).length, on = !!(my && my.emoji === e);
+    return h('button', { class: 'bub-r' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), 'aria-label': 'React ' + e + (n ? ' · ' + n : ''), title: rs.filter(r => r.emoji === e).map(r => M(r.from) ? M(r.from).name : '').join(', '), onclick: () => setReact(x, e) }, e + (n > (on ? 1 : 0) ? ' ' + n : '')); }));
+  return h('div', { class: 'bub' + (mine ? ' me' : '') + (o.big ? ' big' : ''), style: '--c:' + houseColor(x.from) },
+    h('span', { class: 'bub-av', 'aria-hidden': 'true' }, (M(x.from) ? M(x.from).name : '?')[0]),
+    h('div', { class: 'bub-b' + (o.fresh ? ' new' : '') }, o.fresh ? h('span', { class: 'bub-new' }, 'NEW') : null,
+      h('div', { class: 'bub-who' }, h('span', null, mine ? 'You' : M(x.from).name), o.onDel && mine ? h('button', { class: 'icon-btn bub-del', type: 'button', 'aria-label': 'Delete this', onclick: o.onDel }, '✕') : null),
+      h('div', { class: 'bub-q' }, text), o.about ? h('div', { class: 'bub-ab' }, o.about) : null, rx,
+      o.acts ? h('div', { class: 'bub-acts' }, o.acts) : null));
+}
 let CHRON = { who: 'all', open: null, more: 0, fresh: null };
 function goChronicle(opts) { CHRON = Object.assign({ who: 'all', open: null, more: 0, fresh: null }, opts || {}); go('chronicle'); }
 function postCard(p) {
@@ -1790,8 +1834,7 @@ function postCard(p) {
     c.appendChild(h('div', { class: 'post-likers' }, Object.keys(tally).map((k, i) => { const [f, e] = k.split('|'); return (i ? ' · ' : '') + e + (tally[k] > 1 ? ' ×' + tally[k] : '') + ' ' + M(f).name; }).join(''))); }
   const showAll = CHRON.all && CHRON.all.has(p.id), shown = showAll ? talk : talk.slice(-3);
   if (talk.length > shown.length) c.appendChild(h('button', { class: 'linklike', type: 'button', onclick: () => { CHRON.all = CHRON.all || new Set(); CHRON.all.add(p.id); render(); } }, 'Show all ' + talk.length + ' comments'));
-  shown.forEach(x => c.appendChild(h('div', { class: 'post-comment' }, h('b', { style: 'color:' + houseColor(x.from) }, M(x.from).name), ' ', x.type === 'cheer' ? x.emoji + (x.text ? ' ' + x.text : '') : x.text,
-    x.from === me() ? h('button', { class: 'icon-btn post-del', type: 'button', 'aria-label': 'Delete this', onclick: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } }, '✕') : null)));
+  shown.forEach(x => c.appendChild(bubble(x, { fresh: CHRON.fresh && CHRON.fresh.has(x.id), onDel: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } })));
   if (CHRON.open === p.id) {
     const inp = h('input', { class: 'txt post-input', type: 'text', maxlength: '200', placeholder: mine ? 'Say thanks…' : 'Say something kind…', 'aria-label': 'Comment' });
     const send = () => { addComment(p, inp.value); CHRON.open = null; render(); };
@@ -1804,7 +1847,7 @@ function postCard(p) {
 function renderChronicle(main) {
   const fresh = unseenCheers(); if (fresh.length) { CHRON.fresh = new Set(fresh.map(x => x.post || cheerPost(x))); markCheersSeen(); setTimeout(() => document.querySelectorAll('.tab-badge').forEach(b => b.remove()), 0); }
   const top = card('📜 THE CHRONICLE', 'the pack\'s days, together');
-  top.appendChild(h('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Like or comment on anyone\'s day: ❤️ +' + RULES.like + ' Laurel, 💬 +' + RULES.comment + ' (up to ' + RULES.praiseDailyMax + ' a day). ' + (praiseLeftToday() ? praiseLeftToday() + ' left today.' : 'You\'ve earned today\'s praise Laurels. Likes and comments still count for the pack!')));
+  top.appendChild(h('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Like or comment on anyone\'s day: ❤️ +' + RULES.like + ' Laurel, 💬 +' + RULES.comment + ' (up to ' + RULES.praiseDailyMax + ' a day). Reacting to a comment is free. ' + (praiseLeftToday() ? praiseLeftToday() + ' left today.' : 'You\'ve earned today\'s praise Laurels. Likes and comments still count for the pack!')));
   top.appendChild(h('div', { class: 'chips ex-scroll' }, [['all', 'Everyone']].concat(memberIds().map(id => [id, id === me() ? 'Me' : M(id).name])).map(([k, l]) => h('button', { class: 'chip-btn' + (CHRON.who === k ? ' on' : ''), type: 'button', onclick: () => { CHRON.who = k; CHRON.more = 0; render(); } }, l))));
   main.appendChild(top);
   const posts = chronoPosts(21).filter(p => CHRON.who === 'all' || postTo(p).includes(CHRON.who)), n = 15 + CHRON.more;
@@ -2904,14 +2947,19 @@ function cheerRow(x, back) {
     back && !x.reply ? (heartFor(x) ? h('span', { class: 'hb-sent' }, '❤️ sent') : h('button', { class: 'chip-btn', type: 'button', onclick: e => heartBack(x, e.currentTarget) }, '❤️ back'))
       : !x.reply && x.from === me() && heartFor(x) ? h('span', { class: 'hb-sent' }, '❤️ from ' + M(x.to).name) : null);
 }
+// New cheers, condensed to one line (Chris, Dec 12, 2026): who sent them, ❤️ back to all, Got it. The words themselves are in the feed below.
 function newCheersCard() {
   const list = unseenCheers(); if (!list.length) return null;
-  const c = h('div', { class: 'card new-cheers' }, h('div', { class: 'card-t' }, h('span', null, '📣 ' + (list.length === 1 ? 'A NEW CHEER!' : list.length + ' NEW CHEERS!')),
-    h('button', { class: 'chip-btn', type: 'button', onclick: () => { markCheersSeen(); render(); } }, 'Got it ✓')));
-  list.slice(0, 4).forEach(x => c.appendChild(cheerRow(x, true)));
-  c.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => goChronicle() }, list.length > 4 ? 'See all ' + list.length + ' in the Chronicle' : '📜 Open the Chronicle'));
-  return c;
+  const who = [...new Set(list.map(x => x.from))].filter(M), todo = list.filter(x => !x.reply && x.type !== 'like' && ((x.type === 'comment' || x.text) ? !myReact(x) : !heartFor(x)));
+  return h('div', { class: 'cz' }, h('span', { class: 'cz-i', 'aria-hidden': 'true' }, '📣'),
+    h('span', { class: 'cz-t' }, h('b', null, list.length === 1 ? 'A NEW CHEER' : list.length + ' NEW CHEERS'), h('small', null, 'from ' + nameList(who))),
+    todo.length ? h('button', { class: 'cz-b pri', type: 'button', onclick: () => backToAll(todo) }, '❤️ back to all') : null,
+    h('button', { class: 'cz-b', type: 'button', onclick: () => { markCheersSeen(); render(); } }, 'Got it'));
 }
+// ❤️ on every new comment and worded cheer, a ❤️ back on emoji cheers. Free, like every reaction and ❤️ back.
+function backToAll(list) { const made = [], to = new Set();
+  list.forEach(x => { to.add(x.from); if (x.type === 'comment' || x.text) { const r = reactRec(x, '❤️'); put(r); made.push(r.id); } else made.push(cheer(x.from, '❤️', '', true, null, x)); });
+  markCheersSeen(); render(); toast('❤️ sent to ' + nameList([...to]), 'Undo', () => { made.forEach(id => del(id)); render(); }); }
 // The Cheers tile on a Pack card: your cheers (with ❤️ back), or someone else's plus a quick way to cheer them
 function openCheersFor(id) {
   const mine = id === me(), list = all('cheer').filter(c => c.to === id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), body = h('div', { class: 'log-body' });
@@ -3211,20 +3259,19 @@ function praiseFor(id) {
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 function praiseAbout(c) { return c.about ? 'on your ' + c.about.replace(/^\S+\s/, '') + (c.aboutDate ? ' · ' + fmtDow(c.aboutDate) : '') : c.date ? fmtDow(c.date) : ''; }
+let praiseMore = false;
 function praiseFeed(id) {
   const all_ = praiseFor(id), words = all_.filter(c => c.text && c.text.trim()), rest = all_.filter(c => !(c.text && c.text.trim()));
   if (!all_.length) return null;
-  const fresh = new Set(unseenCheers().map(c => c.id));
-  const open = c => { if (c.post) { goChronicle({ who: 'all' }); CHRON.scrollTo = c.post; render(); } else goChronicle(); };
+  const fresh = new Set(unseenCheers().map(c => c.id)), shown = praiseMore ? words : words.slice(0, 3);
   const box = h('div', { class: 'praise' }, h('div', { class: 'pr-sec' }, '💬 WHAT THE PACK SAID ABOUT YOU' + (words.length ? ' · ' + words.length : '')));
-  const list = h('div', { class: 'pr-list' }, words.map(c => h('button', { class: 'pr-it', type: 'button', 'aria-label': M(c.from).name + ' said: ' + c.text + '. Open it in the Chronicle', onclick: () => open(c) },
-    h('span', { class: 'pr-av', style: 'background:' + houseColor(c.from), 'aria-hidden': 'true' }, M(c.from).name[0]),
-    h('span', { class: 'pr-t' }, h('span', null, h('b', null, M(c.from).name + ' '), '“' + c.text.trim() + '”'), h('small', null, (fresh.has(c.id) ? h('span', { class: 'pr-new' }, 'NEW') : null), praiseAbout(c))))));
+  shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: fresh.has(c.id), about: praiseAbout(c), acts: [
+    h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, true) }, '💬 Reply'),
+    h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, false) }, '👀 See it')] })));
+  if (words.length > 3) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseMore), onclick: () => { praiseMore = !praiseMore; render(); } }, praiseMore ? '▴ Show less' : '▾ Show ' + (words.length - 3) + ' more'));
   if (rest.length) { const who = [...new Set(rest.map(c => c.from))], em = [...new Set(rest.map(c => c.emoji || '❤️'))].slice(0, 4).join('');
-    list.appendChild(h('button', { class: 'pr-it', type: 'button', onclick: () => goChronicle() }, h('span', { class: 'pr-av likes', 'aria-hidden': 'true' }, '❤️'),
-      h('span', { class: 'pr-t' }, h('span', null, em + ' ' + rest.length + (rest.length === 1 ? ' like or cheer' : ' likes and cheers')), h('small', null, 'from ' + nameList(who) + ' · last 3 weeks')))); }
-  box.appendChild(list);
-  if (words.length > 4) box.appendChild(h('p', { class: 'pr-hint' }, 'Scroll for more · tap one to open it in the Chronicle'));
+    box.appendChild(h('button', { class: 'pr-likes', type: 'button', onclick: () => goChronicle() }, em + ' ' + rest.length + (rest.length === 1 ? ' like or cheer' : ' likes and cheers') + ' from ' + nameList(who) + ' · last 3 weeks ›')); }
+  if (words.length) box.appendChild(h('p', { class: 'pr-hint' }, 'Reactions are free · Laurels are for praise you start'));
   return box;
 }
 function needsCard(items) {
@@ -4750,7 +4797,7 @@ function openCodex() {
     ['Together: 2+ of you log the same activity', '+' + RULES.together + ' (2/day)'],
     ['🏔 Family quest, special outing: everyone listed does it together by the date (only some of you: +' + QUEST.eventSome + ' each)', '+' + QUEST.eventAll + ' each'],
     ['🏔 Family quest, team total: the family\'s minutes reach the target by the date', '+' + QUEST.total + ' each'],
-    ['📜 Chronicle: ❤️ like someone\'s day or milestone · 💬 comment (a few real words). The person you praise doesn\'t earn; you do. Nothing for your own posts.', '+' + RULES.like + ' · +' + RULES.comment + ' (' + RULES.praiseDailyMax + '/day)'],
+    ['📜 Chronicle: ❤️ like someone\'s day or milestone · 💬 comment (a few real words). The person you praise doesn\'t earn; you do. Nothing for your own posts, replies or reactions (❤️ 🔥 💪 😂 on a comment).', '+' + RULES.like + ' · +' + RULES.comment + ' (' + RULES.praiseDailyMax + '/day)'],
     ['🎯 Monthly goal · Season goal. December and The Passage share one set of goals, which earn no Laurels (for pride only) so no one pulls ahead on goals; paying goals start in January. A goal counts when its target is at least ' + Math.round(RULES.goalFloor * 100) + '% of your usual pace (the editor shows the number).', '+' + P.goalMonth + ' · +' + P.goalSeason],
     ['💪 Comeback week: meet the Standard the week after you missed it', '+' + RULES.comeback],
     ['Race checkpoint on time · Reaching the destination (everyone)', '+' + RULES.raceCheckpoint + ' · +' + RULES.raceFinish]]);
@@ -5093,7 +5140,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.15 · Dec 12, 2026';
+const APP_VERSION = 'v2.16 · Dec 12, 2026';
 boot();
 
 </script>
