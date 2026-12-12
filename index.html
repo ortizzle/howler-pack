@@ -280,14 +280,6 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 @media (prefers-reduced-motion: reduce) { .home-cards .hc-slot.glow { animation: none; } }
 .hcs-new { position: absolute; top: -6px; right: -6px; z-index: 3; background: #c9971c; color: #fff; font: 800 9.5px/1 system-ui, sans-serif; letter-spacing: .06em; padding: 3px 5px; border-radius: 99px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .hcs-shelf { padding: 12px 10px 14px; margin: -4px -10px 0; }
-.praise { margin-top: 10px; } .zone.needs > .praise:first-of-type:nth-child(2) { margin-top: 0; }
-.pr-sec { font-family: var(--fh); letter-spacing: .1em; font-size: 14px; color: var(--muted); border-top: 1px solid rgba(201,162,39,.5); padding-top: 10px; }
-.zone.needs > .card-t + .praise .pr-sec { border-top: 0; padding-top: 0; }
-.pr-list { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; margin-top: 4px; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); padding-bottom: 14px; }
-.pr-it { display: grid; grid-template-columns: 34px 1fr; gap: 10px; width: 100%; min-height: 52px; padding: 8px 2px; border-bottom: 1px dotted var(--line); text-align: left; align-items: start; }
-.pr-av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--fh); font-weight: 700; font-size: 17px; } .pr-av.likes { background: #fbe3e0; font-size: 16px; }
-.pr-t { font-size: 14.5px; line-height: 1.35; } .pr-t small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
-.pr-new { display: inline-block; font: 800 9px/1 system-ui, sans-serif; letter-spacing: .06em; background: #c9971c; color: #fff; border-radius: 99px; padding: 2px 5px; margin-right: 5px; vertical-align: 1px; }
 .pr-hint { text-align: center; font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
 .pr-likes { display: block; width: 100%; min-height: 44px; text-align: left; font-size: 13.5px; color: var(--muted); padding: 6px 2px; }
 .pr-more { margin-top: 4px; }
@@ -305,8 +297,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .bub-r { flex: 1; min-height: 44px; border-radius: 99px; background: rgba(255,255,255,.8); border: 1px solid var(--line); font-size: 15px; padding: 0 4px; }
 .bub-r.on { background: #fde3e1; border-color: #e8a29b; box-shadow: inset 0 0 0 1px #e8a29b; }
 .bub-acts { display: flex; gap: 6px; margin-top: 6px; } .bub-a { flex: 1; min-height: 44px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 13.5px; }
-.cz { display: flex; align-items: center; gap: 8px; background: #fff6dc; border: 1px solid #e5c76b; border-radius: 12px; padding: 6px 8px 6px 10px; }
-.cz-i { font-size: 22px; } .cz-t { flex: 1; font-size: 13.5px; line-height: 1.25; min-width: 0; } .cz-t b { display: block; font-family: var(--fh); font-size: 14.5px; letter-spacing: .06em; color: #9a1010; } .cz-t small { color: var(--muted); font-size: 12.5px; }
+.praise .card-t { align-items: center; } .praise .card-t .cz-b { text-transform: none; letter-spacing: 0; font-family: var(--fb); font-size: 13.5px; }
 .cz-b { min-height: 44px; border-radius: 10px; padding: 0 10px; font-size: 13px; background: #fff; border: 1px solid var(--line); white-space: nowrap; } .cz-b.pri { background: var(--accent); color: #fff; border: 0; }
 .hcs-open { width: 100%; min-height: 44px; font-size: 13.5px; margin-top: 2px; }
 .log-big { width: 100%; min-height: 58px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-family: var(--fh); font-weight: 700; font-size: 22px; letter-spacing: .05em; box-shadow: 0 6px 18px rgba(154,16,16,.25); }
@@ -2947,15 +2938,6 @@ function cheerRow(x, back) {
     back && !x.reply ? (heartFor(x) ? h('span', { class: 'hb-sent' }, '❤️ sent') : h('button', { class: 'chip-btn', type: 'button', onclick: e => heartBack(x, e.currentTarget) }, '❤️ back'))
       : !x.reply && x.from === me() && heartFor(x) ? h('span', { class: 'hb-sent' }, '❤️ from ' + M(x.to).name) : null);
 }
-// New cheers, condensed to one line (Chris, Dec 12, 2026): who sent them, ❤️ back to all, Got it. The words themselves are in the feed below.
-function newCheersCard() {
-  const list = unseenCheers(); if (!list.length) return null;
-  const who = [...new Set(list.map(x => x.from))].filter(M), todo = list.filter(x => !x.reply && x.type !== 'like' && ((x.type === 'comment' || x.text) ? !myReact(x) : !heartFor(x)));
-  return h('div', { class: 'cz' }, h('span', { class: 'cz-i', 'aria-hidden': 'true' }, '📣'),
-    h('span', { class: 'cz-t' }, h('b', null, list.length === 1 ? 'A NEW CHEER' : list.length + ' NEW CHEERS'), h('small', null, 'from ' + nameList(who))),
-    todo.length ? h('button', { class: 'cz-b pri', type: 'button', onclick: () => backToAll(todo) }, '❤️ back to all') : null,
-    h('button', { class: 'cz-b', type: 'button', onclick: () => { markCheersSeen(); render(); } }, 'Got it'));
-}
 // ❤️ on every new comment and worded cheer, a ❤️ back on emoji cheers. Free, like every reaction and ❤️ back.
 function backToAll(list) { const made = [], to = new Set();
   list.forEach(x => { to.add(x.from); if (x.type === 'comment' || x.text) { const r = reactRec(x, '❤️'); put(r); made.push(r.id); } else made.push(cheer(x.from, '❤️', '', true, null, x)); });
@@ -3185,8 +3167,9 @@ function renderToday(main) {
   main.appendChild(homeLog(id, pup));
   syncQuestAwards();
   // Everything that wants an answer, in one card. Time-sensitive first; one-time setup (Color, coach) last.
-  const needs = [newCheersCard(), newForYou(), tkdPrompt(), ...stripePrompt(), ...classPrompts(), stepsPrompt(), ...challengeInvites(), ideaPrompt(), questCard(), recapCard(), colorPrompt(), coachPrompt(), goalNudge()].filter(Boolean);
-  if (needs.length || praiseFor(id).length) main.appendChild(needsCard(needs));
+  const needs = [newForYou(), tkdPrompt(), ...stripePrompt(), ...classPrompts(), stepsPrompt(), ...challengeInvites(), ideaPrompt(), questCard(), recapCard(), colorPrompt(), coachPrompt(), goalNudge()].filter(Boolean);
+  if (needs.length) main.appendChild(needsCard(needs));
+  const pc = praiseCard(id); if (pc) main.appendChild(pc);
   main.appendChild(homeCards(id));
   if (practice() || preseason()) main.appendChild(coachCard(id));   // after Practice Week the coach lives in the banner
 }
@@ -3259,13 +3242,20 @@ function praiseFor(id) {
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 function praiseAbout(c) { return c.about ? 'on your ' + c.about.replace(/^\S+\s/, '') + (c.aboutDate ? ' · ' + fmtDow(c.aboutDate) : '') : c.date ? fmtDow(c.date) : ''; }
-let praiseMore = false;
-function praiseFeed(id) {
-  const all_ = praiseFor(id), words = all_.filter(c => c.text && c.text.trim()), rest = all_.filter(c => !(c.text && c.text.trim()));
-  if (!all_.length) return null;
-  const fresh = new Set(unseenCheers().map(c => c.id)), shown = praiseMore ? words : words.slice(0, 3);
-  const box = h('div', { class: 'praise' }, h('div', { class: 'pr-sec' }, '💬 WHAT THE PACK SAID ABOUT YOU' + (words.length ? ' · ' + words.length : '')));
-  shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: fresh.has(c.id), about: praiseAbout(c), acts: [
+// 💬 What the pack said: its own card under Needs you (Chris, Dec 12, 2026, option 2: Needs you is to-dos only).
+// New ones keep their NEW tag for this visit; they're marked seen a few seconds after Home shows them (after the big cheer card has had its turn).
+let praiseMore = false, praiseFresh = new Set(), praiseMarkT = 0;
+function noteFresh() { const u = unseenCheers(); u.forEach(c => praiseFresh.add(c.id));
+  if (u.length && !praiseMarkT && !PREVIEW) praiseMarkT = setTimeout(() => { praiseMarkT = 0; markCheersSeen(); document.querySelectorAll('.tab-badge').forEach(b => b.remove()); }, 2500); }
+function praiseCard(id) {
+  const all_ = praiseFor(id); if (!all_.length) return null;
+  noteFresh();
+  const words = all_.filter(c => c.text && c.text.trim()), rest = all_.filter(c => !(c.text && c.text.trim())), shown = praiseMore ? words : words.slice(0, 3);
+  const todo = all_.filter(x => praiseFresh.has(x.id) && x.type !== 'like' && ((x.type === 'comment' || x.text) ? !myReact(x) : !heartFor(x)));
+  const nNew = all_.filter(x => praiseFresh.has(x.id)).length;
+  const box = h('div', { class: 'card praise' }, h('div', { class: 'card-t' }, h('span', null, '💬 WHAT THE PACK SAID'),
+    todo.length ? h('button', { class: 'cz-b pri', type: 'button', onclick: () => backToAll(todo) }, '❤️ back to all') : h('span', { class: 'r' }, nNew ? nNew + ' new' : words.length ? words.length + (words.length === 1 ? ' comment' : ' comments') : '')));
+  shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: praiseFresh.has(c.id), about: praiseAbout(c), acts: [
     h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, true) }, '💬 Reply'),
     h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, false) }, '👀 See it')] })));
   if (words.length > 3) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseMore), onclick: () => { praiseMore = !praiseMore; render(); } }, praiseMore ? '▴ Show less' : '▾ Show ' + (words.length - 3) + ' more'));
@@ -3275,11 +3265,9 @@ function praiseFeed(id) {
   return box;
 }
 function needsCard(items) {
-  const feed = praiseFeed(me());
-  const c = h('div', { class: 'zone needs' }, h('div', { class: 'card-t' }, h('span', null, feed ? '🔔 NEEDS YOU & CHEERS' : '🔔 NEEDS YOU'), h('span', { class: 'r' }, items.length ? items.length + (items.length === 1 ? ' thing' : ' things') : 'all done ✓')));
+  const c = h('div', { class: 'zone needs' }, h('div', { class: 'card-t' }, h('span', null, '🔔 NEEDS YOU'), h('span', { class: 'r' }, items.length + (items.length === 1 ? ' thing' : ' things'))));
   items.forEach((x, i) => { const wrap = h('div', { class: 'need' }, x); if (i >= 2 && !needsOpen) wrap.hidden = true; c.appendChild(wrap); });
   if (items.length > 2) c.appendChild(h('button', { class: 'needs-more', type: 'button', 'aria-expanded': needsOpen ? 'true' : 'false', onclick: () => { needsOpen = !needsOpen; render(); } }, needsOpen ? '▴ Show less' : '▾ Show ' + (items.length - 2) + ' more'));
-  if (feed) c.appendChild(feed);
   return c;
 }
 function challengeInvites() {
@@ -5140,7 +5128,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.16 · Dec 12, 2026';
+const APP_VERSION = 'v2.17 · Dec 12, 2026';
 boot();
 
 </script>
