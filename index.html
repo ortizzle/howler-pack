@@ -1690,7 +1690,8 @@ async function askCoach(id) {
 
 // ───────────────────────── Cheers (support, never trash talk)
 const CHEER_EMOJI = ['🔥', '👏', '💪', '🐺', '❤️'];
-const CHEER_PRESETS = ['Way to show up!', 'Proud of you!', 'That streak though!', 'You made it look easy.', 'Thanks for walking the dogs!'];
+// No ready-made comment chips (Chris, Dec 12, 2026: "I'd prefer some real comments and feedback"): an empty box with a nudge to say what you noticed
+const NOTICE_HINT = 'What did you notice? The pace, the hill, the early start…';
 // A cheer can point at one of their workouts (Chris, Nov 27, 2026: "clear what is being praised"): workout = that person's own copy, about = a short label kept even if the workout is later removed.
 function workoutAbout(w) { return (ACT[w.act] ? ACT[w.act].icon + ' ' : '') + actLabel(w) + ' · ' + w.min + ' min'; }
 function cheer(to, emoji, text, reply, w, orig) { const id = rid('c'); put({ id, type: 'cheer', from: me(), to, date: AZ.today(), emoji, text: (text || '').slice(0, 140), createdAt: Date.now(), reply: reply ? true : null,
@@ -1836,11 +1837,10 @@ function postCard(p) {
   if (talk.length > shown.length) c.appendChild(h('button', { class: 'linklike', type: 'button', onclick: () => { CHRON.all = CHRON.all || new Set(); CHRON.all.add(p.id); render(); } }, 'Show all ' + talk.length + ' comments'));
   shown.forEach(x => c.appendChild(bubble(x, { fresh: CHRON.fresh && CHRON.fresh.has(x.id), onDel: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } })));
   if (CHRON.open === p.id) {
-    const inp = h('input', { class: 'txt post-input', type: 'text', maxlength: '200', placeholder: mine ? 'Say thanks…' : 'Say something kind…', 'aria-label': 'Comment' });
+    const inp = h('input', { class: 'txt post-input', type: 'text', maxlength: '200', placeholder: mine ? 'Say thanks…' : NOTICE_HINT, 'aria-label': 'Comment' });
     const send = () => { addComment(p, inp.value); CHRON.open = null; render(); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
-    c.appendChild(h('div', { class: 'post-compose' }, mine ? null : h('div', { class: 'chips' }, CHEER_PRESETS.slice(0, 4).map(s => h('button', { class: 'chip-btn', type: 'button', onclick: () => { inp.value = s; inp.focus(); } }, s))),
-      h('div', { class: 'ai-row' }, inp, h('button', { class: 'chip-btn', type: 'button', onclick: send }, 'Send'))));
+    c.appendChild(h('div', { class: 'post-compose' }, h('div', { class: 'ai-row' }, inp, h('button', { class: 'chip-btn', type: 'button', onclick: send }, 'Send'))));
   }
   return c;
 }
@@ -4538,9 +4538,9 @@ function openCheerNote(to, pick) {
   const drawW = () => { clear(wsel); opts.forEach(w => wsel.appendChild(h('button', { class: 'chip-btn' + (about && about.id === w.id ? ' on' : ''), type: 'button', 'aria-pressed': String(!!(about && about.id === w.id)), onclick: () => { about = w; drawW(); } }, workoutAbout(w) + ' · ' + (w.date === AZ.today() ? 'today' : DOWS[dow(w.date)]))));
     wsel.appendChild(h('button', { class: 'chip-btn' + (!about ? ' on' : ''), type: 'button', 'aria-pressed': String(!about), onclick: () => { about = null; drawW(); } }, '🐺 Just cheering ' + M(to).name + ' on')); };
   if (opts.length) { body.appendChild(h('div', { class: 'lbl-sm' }, 'What are you cheering?')); drawW(); body.appendChild(wsel); }
-  const inp = h('input', { class: 'txt', type: 'text', maxlength: '140', placeholder: 'Say something kind…' }); let emoji = '👏';
+  const inp = h('input', { class: 'txt', type: 'text', maxlength: '140', placeholder: NOTICE_HINT, 'aria-label': 'Your note' }); let emoji = '👏';
   const emo = h('div', { class: 'chips' }); const drawE = () => { clear(emo); CHEER_EMOJI.forEach(e => emo.appendChild(h('button', { class: 'chip-btn' + (e === emoji ? ' on' : ''), type: 'button', onclick: () => { emoji = e; drawE(); } }, e))); }; drawE();
-  body.appendChild(emo); body.appendChild(h('div', { class: 'chips', style: 'margin-top:10px' }, CHEER_PRESETS.map(t => h('button', { class: 'chip-btn', type: 'button', onclick: () => { inp.value = t; } }, t))));
+  body.appendChild(emo);
   body.appendChild(h('div', { style: 'margin-top:10px' }, inp));
   body.appendChild(h('button', { class: 'btn-primary', type: 'button', style: 'margin-top:12px', onclick: () => { close(); sendCheer(to, emoji, inp.value.trim(), emoji + ' Cheer sent to ' + M(to).name + (about ? ' for their ' + actLabel(about) : ''), about) } }, 'Send cheer'));
   const close = openModal('Cheer ' + M(to).name, body);
