@@ -271,6 +271,11 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .hl-calc { display: block; width: 100%; min-height: 44px; font-size: 13.5px; color: var(--accent); text-align: center; }
 .hcs-shelf { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; } .hcs-shelf::-webkit-scrollbar { display: none; }
 .home-cards .hc-slot { width: 66px; height: 92px; flex: none; } .home-cards .hc-mini { transform: scale(.1778); left: 1px; top: 1px; }
+.home-cards .hc-slot.glow { box-shadow: 0 0 0 2px #f2c94c, 0 0 14px 3px rgba(242,190,60,.75); animation: hcsGlow 1.8s ease-in-out infinite; }
+@keyframes hcsGlow { 50% { box-shadow: 0 0 0 2px #ffe08a, 0 0 22px 7px rgba(242,190,60,.95); } }
+@media (prefers-reduced-motion: reduce) { .home-cards .hc-slot.glow { animation: none; } }
+.hcs-new { position: absolute; top: -6px; right: -6px; z-index: 3; background: #c9971c; color: #fff; font: 800 9.5px/1 system-ui, sans-serif; letter-spacing: .06em; padding: 3px 5px; border-radius: 99px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.hcs-shelf { padding: 12px 10px 14px; margin: -4px -10px 0; }
 .hcs-open { width: 100%; min-height: 44px; font-size: 13.5px; margin-top: 2px; }
 .log-big { width: 100%; min-height: 58px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-family: var(--fh); font-weight: 700; font-size: 22px; letter-spacing: .05em; box-shadow: 0 6px 18px rgba(154,16,16,.25); }
 body.pup .log-big { font-family: var(--fp); font-weight: 800; letter-spacing: 0; box-shadow: 0 6px 18px rgba(176,96,30,.25); }
@@ -3161,10 +3166,21 @@ function homeRace() {
   c.appendChild(h('p', { class: 'hr-foot' }, h('b', null, mine), ' Tap a name for their week, day by day.', LL.length ? h('small', null, 'Last week: ' + nameList(LL) + ' · ' + weekMerit(LL[0], lw).toLocaleString()) : null));
   return c;
 }
+// Which of your cards you've opened from the shelf, per person on this phone. The first look marks everything already there.
+function shelfSeen(id, mine) {
+  const all_ = Local.get('shelf_seen', {}) || {};
+  if (!all_[id]) { all_[id] = Object.fromEntries(mine.map(x => [x.cid, 1])); Local.set('shelf_seen', all_); }
+  return all_[id];
+}
+function markShelf(id, cid) { const all_ = Local.get('shelf_seen', {}) || {}; all_[id] = Object.assign(all_[id] || {}, { [cid]: 1 }); Local.set('shelf_seen', all_); }
 // Your own cards as a shelf of little cards (tap one to see it), and the way into everyone's binders
 function homeCards(id) {
-  const mine = cardsOf(id), c = card('🃏 MY CARDS', mine.length + (mine.length === 1 ? ' card' : ' cards'), 'home-cards');
-  if (mine.length) c.appendChild(h('div', { class: 'hcs-shelf' }, mine.slice(0, 8).map((x, i) => h('button', { class: 'hc-slot', type: 'button', 'aria-label': 'Your card: ' + cardTitle(x), onclick: () => openCard(mine, i) }, cardMini(x)))));
+  const mine = cardsOf(id), seen = shelfSeen(id, mine), fresh = mine.filter(x => !seen[x.cid]).length;
+  const c = card('🃏 MY CARDS', (fresh ? fresh + ' new · ' : '') + mine.length + (mine.length === 1 ? ' card' : ' cards'), 'home-cards');
+  // A card dealt since you last opened it glows on the shelf (Chris, Dec 12, 2026) until you tap it
+  if (mine.length) c.appendChild(h('div', { class: 'hcs-shelf' }, mine.slice(0, 8).map((x, i) => { const isNew = !seen[x.cid];
+    const bt = h('button', { class: 'hc-slot' + (isNew ? ' glow' : ''), type: 'button', 'aria-label': (isNew ? 'New card: ' : 'Your card: ') + cardTitle(x), onclick: () => { markShelf(id, x.cid); bt.classList.remove('glow'); openCard(mine, i); } }, cardMini(x), isNew ? h('span', { class: 'hcs-new', 'aria-hidden': 'true' }, 'NEW') : null);
+    return bt; })));
   else c.appendChild(h('p', { class: 'hint' }, 'Win a week as the Primus, or reach a badge level, and a card is dealt here.'));
   c.appendChild(h('button', { class: 'btn-ghost hcs-open', type: 'button', onclick: () => openBinder(id, mine.length ? 'primus' : 'badges') }, '🃏 Open the binders · yours and the pack\'s ›'));
   return c;
