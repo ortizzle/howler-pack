@@ -252,8 +252,12 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .cb-tiles:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr; }
 .home-race .card-t { align-items: center; } .hr-share { min-width: 44px; min-height: 44px; font-size: 20px; border-radius: 10px; margin: -10px -6px -10px 0; }
 .hr-when { font-size: 13px; color: var(--muted); margin: -4px 0 4px; }
-.hr-row { display: grid; grid-template-columns: 22px 1fr 112px; gap: 8px; align-items: center; width: 100%; min-height: 58px; padding: 7px 4px; border-bottom: 1px dotted var(--line); text-align: left; border-radius: 8px; }
-.hr-row:last-of-type { border-bottom: 0; } .hr-row.me { background: rgba(201,162,39,.08); }
+.hr-row { display: grid; grid-template-columns: 22px 1fr 118px; gap: 8px; align-items: center; width: 100%; min-height: 64px; margin: 6px 0; padding: 7px 6px 7px 8px; text-align: left;
+  border-left: 6px solid var(--c); border-radius: 4px 10px 10px 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 8%, transparent), transparent 62%); }
+.hr-row.me { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 12%, transparent), rgba(201,162,39,.08) 62%); }
+.hr-arch { display: inline-block; font: 700 9.5px/1 system-ui, sans-serif; letter-spacing: .06em; background: #c9a227; color: #fff; border-radius: 99px; padding: 3px 6px; margin-left: 6px; vertical-align: 3px; }
+.hr-yr { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.hr-nm { overflow: visible; }
 .hr-pl { font-family: var(--fh); font-size: 18px; color: var(--muted); text-align: center; } .hr-row.lead .hr-pl { color: var(--gold); font-size: 20px; }
 .hr-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .hr-nm { font-family: var(--fh); font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hr-days { display: flex; align-items: center; gap: 8px; } .hr-days small { font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -276,6 +280,15 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 @media (prefers-reduced-motion: reduce) { .home-cards .hc-slot.glow { animation: none; } }
 .hcs-new { position: absolute; top: -6px; right: -6px; z-index: 3; background: #c9971c; color: #fff; font: 800 9.5px/1 system-ui, sans-serif; letter-spacing: .06em; padding: 3px 5px; border-radius: 99px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .hcs-shelf { padding: 12px 10px 14px; margin: -4px -10px 0; }
+.praise { margin-top: 10px; } .zone.needs > .praise:first-of-type:nth-child(2) { margin-top: 0; }
+.pr-sec { font-family: var(--fh); letter-spacing: .1em; font-size: 14px; color: var(--muted); border-top: 1px solid rgba(201,162,39,.5); padding-top: 10px; }
+.zone.needs > .card-t + .praise .pr-sec { border-top: 0; padding-top: 0; }
+.pr-list { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; margin-top: 4px; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); padding-bottom: 14px; }
+.pr-it { display: grid; grid-template-columns: 34px 1fr; gap: 10px; width: 100%; min-height: 52px; padding: 8px 2px; border-bottom: 1px dotted var(--line); text-align: left; align-items: start; }
+.pr-av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--fh); font-weight: 700; font-size: 17px; } .pr-av.likes { background: #fbe3e0; font-size: 16px; }
+.pr-t { font-size: 14.5px; line-height: 1.35; } .pr-t small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.pr-new { display: inline-block; font: 800 9px/1 system-ui, sans-serif; letter-spacing: .06em; background: #c9971c; color: #fff; border-radius: 99px; padding: 2px 5px; margin-right: 5px; vertical-align: 1px; }
+.pr-hint { text-align: center; font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
 .hcs-open { width: 100%; min-height: 44px; font-size: 13.5px; margin-top: 2px; }
 .log-big { width: 100%; min-height: 58px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-family: var(--fh); font-weight: 700; font-size: 22px; letter-spacing: .05em; box-shadow: 0 6px 18px rgba(154,16,16,.25); }
 body.pup .log-big { font-family: var(--fp); font-weight: 800; letter-spacing: 0; box-shadow: 0 6px 18px rgba(176,96,30,.25); }
@@ -3125,7 +3138,7 @@ function renderToday(main) {
   syncQuestAwards();
   // Everything that wants an answer, in one card. Time-sensitive first; one-time setup (Color, coach) last.
   const needs = [newCheersCard(), newForYou(), tkdPrompt(), ...stripePrompt(), ...classPrompts(), stepsPrompt(), ...challengeInvites(), ideaPrompt(), questCard(), recapCard(), colorPrompt(), coachPrompt(), goalNudge()].filter(Boolean);
-  if (needs.length) main.appendChild(needsCard(needs));
+  if (needs.length || praiseFor(id).length) main.appendChild(needsCard(needs));
   main.appendChild(homeCards(id));
   if (practice() || preseason()) main.appendChild(coachCard(id));   // after Practice Week the coach lives in the banner
 }
@@ -3152,16 +3165,20 @@ function homeRace() {
   if (preseason()) return primusCard();
   const t = AZ.today(), wk = weekKey(t), ps = weekScores(wk), top = weekLeaders(wk), best = ps.length ? ps[0].score : 0, id = me(), g = weekGap(id);
   const left = daysBetween(t, addDays(wk, 6)), lw = addDays(wk, -7), LL = weekLeaders(lw);
+  // Each row wears its Color as a bracket on the left, and the year sits small under the week (Chris, Dec 12, 2026: race 1 of 3)
+  const arch = primusLeaders(), yr = Object.fromEntries(memberIds().map(i => [i, score(i).year])), yPlace = i => 1 + memberIds().filter(j => yr[j] > yr[i]).length;
   const c = h('div', { class: 'card home-race' }, h('div', { class: 'card-t' }, h('span', null, '♛ RACE FOR PRIMUS'),
     h('button', { class: 'hr-share', type: 'button', 'aria-label': 'Share the race as a picture', onclick: openRaceShare }, '📤')));
   c.appendChild(h('div', { class: 'hr-when' }, left ? left + (left === 1 ? ' day' : ' days') + ' left · Sunday night decides' : 'Last day · tonight decides'));
   ps.forEach(x => { const L = top.includes(x.id), W = ptWeek(x.id, 0), pl = 1 + ps.filter(y => y.score > x.score).length, same = ps.filter(y => y.score === x.score).length > 1;
-    c.appendChild(h('button', { class: 'hr-row' + (L ? ' lead' : '') + (x.id === id ? ' me' : ''), type: 'button', 'aria-label': M(x.id).name + ': ' + x.score + ' Laurels this week, ' + W.have + ' of ' + W.need + ' Active Days. Tap for their week, day by day.', onclick: () => openMeritBreakdown(x.id, 'week') },
+    const isArch = arch.includes(x.id);
+    c.appendChild(h('button', { class: 'hr-row' + (L ? ' lead' : '') + (x.id === id ? ' me' : ''), type: 'button', style: '--c:' + houseColor(x.id), 'aria-label': M(x.id).name + ': ' + x.score + ' Laurels this week, ' + W.have + ' of ' + W.need + ' Active Days, ' + yr[x.id] + ' this year' + (isArch ? ', the Arch Primus' : '') + '. Tap for their week, day by day.', onclick: () => openMeritBreakdown(x.id, 'week') },
       h('span', { class: 'hr-pl' }, L ? '♛' : (same ? '=' : '') + pl),
-      h('span', { class: 'hr-who' }, h('span', { class: 'hr-nm', style: 'color:' + houseColor(x.id) }, M(x.id).name + (x.id === id ? ' (you)' : '')),
+      h('span', { class: 'hr-who' }, h('span', { class: 'hr-nm', style: 'color:' + houseColor(x.id) }, M(x.id).name + (x.id === id ? ' (you)' : ''), isArch ? h('span', { class: 'hr-arch', title: 'Arch Primus: the most Laurels this year' }, '♛ ARCH') : null),
         h('span', { class: 'hr-days' }, h('span', { class: 'hr-dots' }, W.days.map(d => h('i', { class: (d.info && d.info.active ? 'on' : d.future ? 'later' : d.info ? 'part' : '') + (d.d === t ? ' today' : '') }))),
           h('small', null, W.have >= W.need ? '✦ Standard met' : W.have + ' of ' + W.need + ' days'))),
-      h('span', { class: 'hr-v' }, h('b', null, x.score.toLocaleString()), h('span', { class: 'hr-bar' }, h('i', { style: 'width:' + Math.max(3, Math.round(x.score / Math.max(1, best) * 100)) + '%;background:' + houseColor(x.id) }))))); });
+      h('span', { class: 'hr-v' }, h('b', null, x.score.toLocaleString()), h('span', { class: 'hr-bar' }, h('i', { style: 'width:' + Math.max(3, Math.round(x.score / Math.max(1, best) * 100)) + '%;background:' + houseColor(x.id) })),
+        h('small', { class: 'hr-yr' }, yr[x.id].toLocaleString() + ' this year · ' + ordinal(yPlace(x.id)))))); });
   const mine = g.kind === 'lead' ? 'You lead by ' + g.lead.toLocaleString() + '.' : g.kind === 'tied' ? 'You share the top. One more Laurel takes it.' : g.kind === 'behind' ? 'You need ' + g.gap.toLocaleString() + ' to take it.' : 'Your first Laurels take it.';
   c.appendChild(h('p', { class: 'hr-foot' }, h('b', null, mine), ' Tap a name for their week, day by day.', LL.length ? h('small', null, 'Last week: ' + nameList(LL) + ' · ' + weekMerit(LL[0], lw).toLocaleString()) : null));
   return c;
@@ -3186,10 +3203,36 @@ function homeCards(id) {
   return c;
 }
 let needsOpen = false, weekTab = null;
+// Needs you & cheers (Chris, Dec 12, 2026: "a feed … all the positive comments … about us from the workouts", feed 1 of 2):
+// the to-dos first, then every kind word the pack left you in the last 3 weeks as a scrolling list. Likes and emoji cheers fold into one line.
+function praiseFor(id) {
+  const since = addDays(AZ.today(), -21);
+  return all('cheer').concat(all('like'), all('comment')).filter(c => (c.tos || [c.to]).includes(id) && c.from !== id && !c.reply && (c.date || '') >= since && M(c.from))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+function praiseAbout(c) { return c.about ? 'on your ' + c.about.replace(/^\S+\s/, '') + (c.aboutDate ? ' · ' + fmtDow(c.aboutDate) : '') : c.date ? fmtDow(c.date) : ''; }
+function praiseFeed(id) {
+  const all_ = praiseFor(id), words = all_.filter(c => c.text && c.text.trim()), rest = all_.filter(c => !(c.text && c.text.trim()));
+  if (!all_.length) return null;
+  const fresh = new Set(unseenCheers().map(c => c.id));
+  const open = c => { if (c.post) { goChronicle({ who: 'all' }); CHRON.scrollTo = c.post; render(); } else goChronicle(); };
+  const box = h('div', { class: 'praise' }, h('div', { class: 'pr-sec' }, '💬 WHAT THE PACK SAID ABOUT YOU' + (words.length ? ' · ' + words.length : '')));
+  const list = h('div', { class: 'pr-list' }, words.map(c => h('button', { class: 'pr-it', type: 'button', 'aria-label': M(c.from).name + ' said: ' + c.text + '. Open it in the Chronicle', onclick: () => open(c) },
+    h('span', { class: 'pr-av', style: 'background:' + houseColor(c.from), 'aria-hidden': 'true' }, M(c.from).name[0]),
+    h('span', { class: 'pr-t' }, h('span', null, h('b', null, M(c.from).name + ' '), '“' + c.text.trim() + '”'), h('small', null, (fresh.has(c.id) ? h('span', { class: 'pr-new' }, 'NEW') : null), praiseAbout(c))))));
+  if (rest.length) { const who = [...new Set(rest.map(c => c.from))], em = [...new Set(rest.map(c => c.emoji || '❤️'))].slice(0, 4).join('');
+    list.appendChild(h('button', { class: 'pr-it', type: 'button', onclick: () => goChronicle() }, h('span', { class: 'pr-av likes', 'aria-hidden': 'true' }, '❤️'),
+      h('span', { class: 'pr-t' }, h('span', null, em + ' ' + rest.length + (rest.length === 1 ? ' like or cheer' : ' likes and cheers')), h('small', null, 'from ' + nameList(who) + ' · last 3 weeks')))); }
+  box.appendChild(list);
+  if (words.length > 4) box.appendChild(h('p', { class: 'pr-hint' }, 'Scroll for more · tap one to open it in the Chronicle'));
+  return box;
+}
 function needsCard(items) {
-  const c = h('div', { class: 'zone needs' }, h('div', { class: 'card-t' }, h('span', null, '🔔 NEEDS YOU'), h('span', { class: 'r' }, items.length + (items.length === 1 ? ' thing' : ' things'))));
+  const feed = praiseFeed(me());
+  const c = h('div', { class: 'zone needs' }, h('div', { class: 'card-t' }, h('span', null, feed ? '🔔 NEEDS YOU & CHEERS' : '🔔 NEEDS YOU'), h('span', { class: 'r' }, items.length ? items.length + (items.length === 1 ? ' thing' : ' things') : 'all done ✓')));
   items.forEach((x, i) => { const wrap = h('div', { class: 'need' }, x); if (i >= 2 && !needsOpen) wrap.hidden = true; c.appendChild(wrap); });
   if (items.length > 2) c.appendChild(h('button', { class: 'needs-more', type: 'button', 'aria-expanded': needsOpen ? 'true' : 'false', onclick: () => { needsOpen = !needsOpen; render(); } }, needsOpen ? '▴ Show less' : '▾ Show ' + (items.length - 2) + ' more'));
+  if (feed) c.appendChild(feed);
   return c;
 }
 function challengeInvites() {
@@ -5050,7 +5093,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.14 · Dec 12, 2026';
+const APP_VERSION = 'v2.15 · Dec 12, 2026';
 boot();
 
 </script>
