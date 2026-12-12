@@ -281,6 +281,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .hcs-new { position: absolute; top: -6px; right: -6px; z-index: 3; background: #c9971c; color: #fff; font: 800 9.5px/1 system-ui, sans-serif; letter-spacing: .06em; padding: 3px 5px; border-radius: 99px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .hcs-shelf { padding: 12px 10px 14px; margin: -4px -10px 0; }
 .pr-hint { text-align: center; font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+.pr-week { margin-top: 8px; } .pr-week .lbl-sm { margin-bottom: 2px; } .pr-week .lbl-sm + .cheer-row { border-top: 0; }
 .pr-likes { display: block; width: 100%; min-height: 44px; text-align: left; font-size: 13.5px; color: var(--muted); padding: 6px 2px; }
 .pr-more { margin-top: 4px; }
 /* Chat bubbles in the sender's Color (Home feed and the Chronicle) */
@@ -3169,8 +3170,8 @@ function renderToday(main) {
   // Everything that wants an answer, in one card. Time-sensitive first; one-time setup (Color, coach) last.
   const needs = [newForYou(), tkdPrompt(), ...stripePrompt(), ...classPrompts(), stepsPrompt(), ...challengeInvites(), ideaPrompt(), questCard(), recapCard(), colorPrompt(), coachPrompt(), goalNudge()].filter(Boolean);
   if (needs.length) main.appendChild(needsCard(needs));
-  const pc = praiseCard(id); if (pc) main.appendChild(pc);
   main.appendChild(homeCards(id));
+  const pc = praiseCard(id); if (pc) main.appendChild(pc);   // under My cards (Chris, Dec 12, 2026)
   if (practice() || preseason()) main.appendChild(coachCard(id));   // after Practice Week the coach lives in the banner
 }
 function homeLog(id, pup) {
@@ -3247,21 +3248,26 @@ function praiseAbout(c) { return c.about ? 'on your ' + c.about.replace(/^\S+\s/
 let praiseMore = false, praiseFresh = new Set(), praiseMarkT = 0;
 function noteFresh() { const u = unseenCheers(); u.forEach(c => praiseFresh.add(c.id));
   if (u.length && !praiseMarkT && !PREVIEW) praiseMarkT = setTimeout(() => { praiseMarkT = 0; markCheersSeen(); document.querySelectorAll('.tab-badge').forEach(b => b.remove()); }, 2500); }
+// Only new comments are bubbles; the rest of the last 7 days is the usual cheer list (Chris, Dec 12, 2026). Older ones live in the Chronicle.
+let praiseListMore = false;
 function praiseCard(id) {
   const all_ = praiseFor(id); if (!all_.length) return null;
   noteFresh();
-  const words = all_.filter(c => c.text && c.text.trim()), rest = all_.filter(c => !(c.text && c.text.trim())), shown = praiseMore ? words : words.slice(0, 3);
-  const todo = all_.filter(x => praiseFresh.has(x.id) && x.type !== 'like' && ((x.type === 'comment' || x.text) ? !myReact(x) : !heartFor(x)));
+  const since = addDays(AZ.today(), -6), isWords = c => !!(c.text && c.text.trim());
+  const bubbles = all_.filter(c => praiseFresh.has(c.id) && isWords(c)), shown = praiseMore ? bubbles : bubbles.slice(0, 3);
+  const list = all_.filter(c => !bubbles.includes(c) && (praiseFresh.has(c.id) || (c.date || '') >= since)), listShown = praiseListMore ? list : list.slice(0, 5);
+  if (!bubbles.length && !list.length) return null;
+  const todo = all_.filter(x => praiseFresh.has(x.id) && x.type !== 'like' && (isWords(x) ? !myReact(x) : !heartFor(x)));
   const nNew = all_.filter(x => praiseFresh.has(x.id)).length;
   const box = h('div', { class: 'card praise' }, h('div', { class: 'card-t' }, h('span', null, '💬 WHAT THE PACK SAID'),
-    todo.length ? h('button', { class: 'cz-b pri', type: 'button', onclick: () => backToAll(todo) }, '❤️ back to all') : h('span', { class: 'r' }, nNew ? nNew + ' new' : words.length ? words.length + (words.length === 1 ? ' comment' : ' comments') : '')));
-  shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: praiseFresh.has(c.id), about: praiseAbout(c), acts: [
+    todo.length ? h('button', { class: 'cz-b pri', type: 'button', onclick: () => backToAll(todo) }, '❤️ back to all') : h('span', { class: 'r' }, nNew ? nNew + ' new' : 'this week')));
+  shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: true, about: praiseAbout(c), acts: [
     h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, true) }, '💬 Reply'),
     h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, false) }, '👀 See it')] })));
-  if (words.length > 3) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseMore), onclick: () => { praiseMore = !praiseMore; render(); } }, praiseMore ? '▴ Show less' : '▾ Show ' + (words.length - 3) + ' more'));
-  if (rest.length) { const who = [...new Set(rest.map(c => c.from))], em = [...new Set(rest.map(c => c.emoji || '❤️'))].slice(0, 4).join('');
-    box.appendChild(h('button', { class: 'pr-likes', type: 'button', onclick: () => goChronicle() }, em + ' ' + rest.length + (rest.length === 1 ? ' like or cheer' : ' likes and cheers') + ' from ' + nameList(who) + ' · last 3 weeks ›')); }
-  if (words.length) box.appendChild(h('p', { class: 'pr-hint' }, 'Reactions are free · Laurels are for praise you start'));
+  if (bubbles.length > 3) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseMore), onclick: () => { praiseMore = !praiseMore; render(); } }, praiseMore ? '▴ Show less' : '▾ Show ' + (bubbles.length - 3) + ' more new'));
+  if (list.length) { const l = h('div', { class: 'pr-week' }, bubbles.length ? h('div', { class: 'lbl-sm' }, 'Earlier this week') : null); listShown.forEach(c => l.appendChild(cheerRow(c, true))); box.appendChild(l); }
+  if (list.length > 5) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseListMore), onclick: () => { praiseListMore = !praiseListMore; render(); } }, praiseListMore ? '▴ Show less' : '▾ Show ' + (list.length - 5) + ' more'));
+  if (bubbles.length) box.appendChild(h('p', { class: 'pr-hint' }, 'Reactions are free · Laurels are for praise you start'));
   return box;
 }
 function needsCard(items) {
