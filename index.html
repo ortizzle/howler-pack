@@ -249,6 +249,29 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .icon-btn { width: 44px; height: 44px; border-radius: 10px; color: var(--muted); font-size: 16px; flex: 0 0 auto; }
 /* logging */
 .logbox { margin-top: 16px; }
+.cb-tiles:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr; }
+.home-race .card-t { align-items: center; } .hr-share { min-width: 44px; min-height: 44px; font-size: 20px; border-radius: 10px; margin: -10px -6px -10px 0; }
+.hr-when { font-size: 13px; color: var(--muted); margin: -4px 0 4px; }
+.hr-row { display: grid; grid-template-columns: 22px 1fr 112px; gap: 8px; align-items: center; width: 100%; min-height: 58px; padding: 7px 4px; border-bottom: 1px dotted var(--line); text-align: left; border-radius: 8px; }
+.hr-row:last-of-type { border-bottom: 0; } .hr-row.me { background: rgba(201,162,39,.08); }
+.hr-pl { font-family: var(--fh); font-size: 18px; color: var(--muted); text-align: center; } .hr-row.lead .hr-pl { color: var(--gold); font-size: 20px; }
+.hr-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .hr-nm { font-family: var(--fh); font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-days { display: flex; align-items: center; gap: 8px; } .hr-days small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.hr-dots { display: inline-flex; gap: 3px; } .hr-dots i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #bfae8a; }
+.hr-dots i.on { background: var(--green); border-color: var(--green); } .hr-dots i.part { background: #e7c9a0; border-color: #c99a5a; } .hr-dots i.later { opacity: .4; } .hr-dots i.today { box-shadow: 0 0 0 1.5px var(--gold); }
+.hr-v { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; } .hr-v b { font-size: 21px; line-height: 1; }
+.hr-bar { width: 100%; height: 8px; border-radius: 99px; background: var(--panel2); overflow: hidden; display: block; } .hr-bar i { display: block; height: 100%; border-radius: 99px; }
+.hr-foot { font-size: 13.5px; margin: 8px 2px 0; } .hr-foot small { display: block; color: var(--muted); margin-top: 3px; }
+.hl-row { display: grid; grid-template-columns: 1fr 72px; gap: 8px; } .hl-row.pup { grid-template-columns: 1fr; }
+.hl-cam { border-radius: 14px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 26px; min-height: 58px; }
+.hl-cam small { font-size: 11.5px; color: var(--muted); }
+.hl-again { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.hl-chip { min-height: 50px; border-radius: 12px; border: 1px dashed var(--line); background: rgba(255,255,255,.45); display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13.5px; padding: 4px 6px; line-height: 1.15; }
+.hl-chip .ic { font-size: 19px; } .hl-ct { display: flex; flex-direction: column; text-align: left; min-width: 0; } .hl-ct b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hl-ct small { font-size: 11.5px; color: var(--muted); }
+.hl-calc { display: block; width: 100%; min-height: 44px; font-size: 13.5px; color: var(--accent); text-align: center; }
+.hcs-shelf { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; } .hcs-shelf::-webkit-scrollbar { display: none; }
+.home-cards .hc-slot { width: 66px; height: 92px; flex: none; } .home-cards .hc-mini { transform: scale(.1778); left: 1px; top: 1px; }
+.hcs-open { width: 100%; min-height: 44px; font-size: 13.5px; margin-top: 2px; }
 .log-big { width: 100%; min-height: 58px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-family: var(--fh); font-weight: 700; font-size: 22px; letter-spacing: .05em; box-shadow: 0 6px 18px rgba(154,16,16,.25); }
 body.pup .log-big { font-family: var(--fp); font-weight: 800; letter-spacing: 0; box-shadow: 0 6px 18px rgba(176,96,30,.25); }
 .usuals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
@@ -3014,6 +3037,7 @@ function bannerInsights(id) {
 function ordinal(n) { return n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'); }
 let bannerIdx = 0;
 // The coach's word for the day: a fresh Claude message once a day when there's a key (saved on the phone), else the built-in line
+function coachAsked(id) { const s = Local.get('coach_day', {}); return s.date === AZ.today() && s.id === id && s.text ? s.text : null; }
 function coachWord(id) { const s = Local.get('coach_day', {}); return s.date === AZ.today() && s.id === id && s.text ? s.text : coachLine(id); }
 async function refreshCoachWord(id, force) {
   const s = Local.get('coach_day', {}); if (!getKey() || PREVIEW || (!force && s.date === AZ.today() && s.id === id) || refreshCoachWord.busy) return;
@@ -3029,11 +3053,10 @@ function coachBanner(se) {
   // Same look as the Practice Week banner Chris liked: a title, one sentence, the days counter. Tap it for the coach's notes.
   return h('div', { class: 'coach-banner', style: '--coach:' + c.color },
     h('button', { class: 'season-banner cb-classic', type: 'button', 'aria-label': c.name + '\'s notes and insights', onclick: () => openCoachNotes(id) },
-      h('div', null, h('b', null, se.name + ' · ' + se.sub), h('small', { class: 'cb-word' }, coachWord(id)), h('span', { class: 'cb-head' }, h('span', { class: 'cb-av' }, c.icon), h('b', null, '— ' + c.name), h('span', { class: 'cb-more' }, 'notes ›'))),
+      h('div', null, h('b', null, se.name + ' · ' + se.sub), h('small', { class: 'cb-word' }, coachAsked(id) || coachTip(id)), h('span', { class: 'cb-head' }, h('span', { class: 'cb-av' }, c.icon), h('b', null, '— ' + c.name), h('span', { class: 'cb-more' }, 'notes ›'))),
       h('div', { class: 'left' }, daysBetween(t, se.end), h('small', null, 'days left'))),
     h('div', { class: 'cb-tiles' },
-      tile(wk.standard ? '✦' : wk.active + '/' + wk.need, wk.standard ? 'Standard met' + (wk.hol ? ' 🎄' : '') : 'days this week' + (wk.hol ? ' 🎄' : ''), wk.standard ? 'go' : '', () => jumpTo('progress', '.my-week'), 'My week: open it on Progress'),
-      tile(lead.includes(id) ? '♛' : ordinal(pl), lead.includes(id) ? 'Arch Primus' : 'for Arch Primus', '', () => { weekTab = 'primus'; jumpTo('today', '.week-tabs'); }, 'Arch Primus: open the Primus tab'),
+      tile(lead.includes(id) ? '♛' : ordinal(pl), lead.includes(id) ? 'Arch Primus · the year' : 'for Arch Primus · the year', '', () => jumpTo('pack', '.pack-section'), 'Arch Primus: the year standings on the Pack tab'),
       goalTile(id, tile)));
 }
 function goalTile(id, tile) {
@@ -3048,9 +3071,27 @@ function jumpTo(tab, sel) {
   setTimeout(() => { const el = document.querySelector(sel); if (!el) return; scrollTo({ top: el.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200); }, 60);
 }
 // 💬: the coach's note, every insight, and (with a key) a fresh message
+// The banner's line (Chris, Dec 12, 2026: "something specific for the user about where they are and what they need to be doing …
+// That doesn't require tokens"): the weekly Primus first when it's within reach, then the Standard, then today's Active Day.
+const NUMW = ['zero', 'One', 'Two', 'Three'];
+function coachTip(id) {
+  if (preseason() || practice()) return coachLine(id);
+  const t = AZ.today(), wk = weekKey(t), sc = score(id), w = sc.cur, left = 6 - dow(t), n1 = M(id).name, R0 = R(id), g = weekGap(id, wk);
+  const todayActive = !!(sc.days[t] && sc.days[t].active), need = Math.max(0, w.need - w.active);
+  const one = Math.round(previewGain(id, { act: 'walk', min: R0.activeMin }) || 0), wkt = R0.activeMin + '-minute workout';
+  let a = '', b = '';
+  if (g.kind === 'lead') a = n1 + ', you hold the Primus by ' + g.lead.toLocaleString() + '.' + (left ? ' One more Active Day keeps the pack behind you.' : ' Hold on through tonight.');
+  else if (g.kind === 'tied') a = n1 + ', you share the Primus with ' + nameList(g.with) + '. One ' + wkt + ' takes it alone.';
+  else if (g.kind === 'behind' && one > 0) { const n = Math.ceil(g.gap / one);
+    a = n1 + ', you\'re ' + g.gap.toLocaleString() + ' Laurels from the Primus. ' + (n <= 3 && n <= left + 1 ? (n === 1 ? 'One ' + wkt + ' could take it (+' + one + ').' : NUMW[n] + ' ' + wkt + 's could get you there.') : 'Every workout this week closes the gap on ' + nameList(g.leader) + '.'); }
+  else if (g.kind === 'open') a = n1 + ', nobody has a Laurel yet this week. Your first workout takes the Primus.';
+  if (!w.standard && need) b = need + ' more Active Day' + (need === 1 ? '' : 's') + ' for the Standard (+' + R0.standard + ')' + (todayActive ? '.' : ': ' + R0.activeMin + ' minutes today makes one.');
+  else if (w.standard) b = 'Standard met' + (w.hol ? ' 🎄' : '') + '. Everything else this week is bonus.';
+  return (a + ' ' + b).trim() || coachLine(id);
+}
 function openCoachNotes(id) {
   const c = coachOf(id), body = h('div', { class: 'log-body coach-notes' });
-  body.appendChild(h('p', { class: 'cb-word' }, coachWord(id)));
+  body.appendChild(h('p', { class: 'cb-word' }, coachAsked(id) || coachTip(id)));
   bannerInsights(id).forEach(x => body.appendChild(h('div', { class: 'cn-row' }, h('span', null, x[0]), h('p', null, x[1]))));
   body.appendChild(getKey() ? h('button', { class: 'btn-primary', type: 'button', style: 'margin-top:12px', onclick: e => { e.target.textContent = c.name + ' is thinking…'; e.target.disabled = true; close(); refreshCoachWord(id, true); } }, '💬 Ask ' + c.name + ' for a fresh note')
     : h('p', { class: 'hint', style: 'margin-top:12px' }, 'Live coaching needs a Claude key: Settings ⚙️. Until then ' + c.name + ' uses built-in notes.'));
@@ -3068,29 +3109,65 @@ function seasonBanner() {
     h('div', { class: 'left' }, daysBetween(t, se.end), h('small', null, 'days left')));
 }
 
+// Home (Chris, Dec 12, 2026, a mix of mock-ups A, B and C): the coach's tip (A), the race for Primus with everyone's
+// Active Days as dots (A + B), logging with your three most-repeated workouts and a photo button (C), Needs you,
+// and your own cards as a shelf (C). The Pack cards, the race, quests and challenges live on the Pack tab.
 function renderToday(main) {
   const id = me(), pup = isPup(id);
   main.appendChild(seasonBanner());
-  main.appendChild(packSection(false));
-  const lc = h('div', { class: 'logbox' });
-  lc.appendChild(h('button', { class: 'log-big', type: 'button', onclick: () => pup ? openPupChooser() : openLog() }, h('img', { src: 'icon-192.png', alt: '', width: '46', height: '46' }), h('span', null, pup ? 'I moved!' : 'Log a workout')));
-  if (!pup) {
-    const us = h('div', { class: 'usuals' });
-    const tops = topUsuals(id);
-    tops.forEach(u => us.appendChild(h('button', { class: 'usual', type: 'button', onclick: () => quickUsual(u) }, h('span', { class: 'ic' }, ACT[u.act].icon),
-      h('span', null, (u.act === 'dogwalk' ? dogs().map(x => x.name).join(' & ') : ACT[u.act].name + (u.cls ? ' ' + ACT[u.act].types.find(x => x.id === u.cls).name : '')) + ' ' + u.min + 'm', h('small', null, u.auto ? 'logged ' + u.n + '× lately' : 'your usual')))));
-    if (tops.length) lc.appendChild(us);
-    lc.appendChild(h('div', { class: 'tools-row' }, h('button', { class: 'ai-btn calc-btn', type: 'button', onclick: () => openCalc() }, h('span', { class: 'tb-ic', 'aria-hidden': 'true' }, '⏱️'), h('span', null, 'Got a few minutes?')),
-      h('button', { class: 'ai-btn', type: 'button', onclick: () => openLog({ pickPhoto: true }) }, h('span', { class: 'tb-ic', 'aria-hidden': 'true' }, '📷'), h('span', null, 'Log from a photo'))));
-  }
-  main.appendChild(lc);
+  main.appendChild(homeRace());
+  main.appendChild(homeLog(id, pup));
   syncQuestAwards();
-  // Zone 3: everything that wants an answer, in one card. Time-sensitive first; one-time setup (Color, coach) last.
+  // Everything that wants an answer, in one card. Time-sensitive first; one-time setup (Color, coach) last.
   const needs = [newCheersCard(), newForYou(), tkdPrompt(), ...stripePrompt(), ...classPrompts(), stepsPrompt(), ...challengeInvites(), ideaPrompt(), questCard(), recapCard(), colorPrompt(), coachPrompt(), goalNudge()].filter(Boolean);
   if (needs.length) main.appendChild(needsCard(needs));
-  // Zone 4: this week in one tabbed card
-  main.appendChild(weekTabs());
+  main.appendChild(homeCards(id));
   if (practice() || preseason()) main.appendChild(coachCard(id));   // after Practice Week the coach lives in the banner
+}
+function homeLog(id, pup) {
+  const lc = h('div', { class: 'logbox home-log' });
+  lc.appendChild(h('div', { class: 'hl-row' + (pup ? ' pup' : '') },
+    h('button', { class: 'log-big', type: 'button', onclick: () => pup ? openPupChooser() : openLog() }, h('img', { src: 'icon-192.png', alt: '', width: '46', height: '46' }), h('span', null, pup ? 'I moved!' : 'Log a workout')),
+    pup ? null : h('button', { class: 'hl-cam', type: 'button', 'aria-label': 'Log from a photo or screenshot', onclick: () => openLog({ pickPhoto: true }) }, h('span', { 'aria-hidden': 'true' }, '📷'), h('small', null, 'Photo'))));
+  // Your three most-repeated workouts, most repeated first; tapping one opens the log sheet filled in (never a blind log)
+  const tops = topUsuals(id).slice(0, 3);
+  if (tops.length) lc.appendChild(h('div', { class: 'hl-again' }, tops.map(u => h('button', { class: 'hl-chip', type: 'button', 'aria-label': 'Log ' + usualName(u) + ' ' + u.min + ' minutes again', onclick: () => quickUsual(u) },
+    h('span', { class: 'ic', 'aria-hidden': 'true' }, ACT[u.act].icon), h('span', { class: 'hl-ct' }, h('b', null, usualName(u, true)), h('small', null, '↻ ' + u.min + ' min'))))));
+  lc.appendChild(h('button', { class: 'hl-calc', type: 'button', onclick: () => openCalc() }, '⏱ Got a few minutes? See what a workout is worth ›'));
+  return lc;
+}
+function usualName(u, short) {
+  if (u.act === 'dogwalk') return short ? 'Dog walk' : dogs().map(x => x.name).join(' & ');
+  const t = u.cls && ACT[u.act].types ? ACT[u.act].types.find(x => x.id === u.cls) : null;
+  return short ? (t && /^(tread|bike)$/.test(u.act) ? t.name : ACT[u.act].name) : ACT[u.act].name + (t ? ' ' + t.name : '');
+}
+// The race for Primus, first on Home: week Laurels as bars, everyone's Active Days as dots under their name (the road to the
+// Standard), tap a name for their week, day by day (workouts and points).
+function homeRace() {
+  if (preseason()) return primusCard();
+  const t = AZ.today(), wk = weekKey(t), ps = weekScores(wk), top = weekLeaders(wk), best = ps.length ? ps[0].score : 0, id = me(), g = weekGap(id);
+  const left = daysBetween(t, addDays(wk, 6)), lw = addDays(wk, -7), LL = weekLeaders(lw);
+  const c = h('div', { class: 'card home-race' }, h('div', { class: 'card-t' }, h('span', null, '♛ RACE FOR PRIMUS'),
+    h('button', { class: 'hr-share', type: 'button', 'aria-label': 'Share the race as a picture', onclick: openRaceShare }, '📤')));
+  c.appendChild(h('div', { class: 'hr-when' }, left ? left + (left === 1 ? ' day' : ' days') + ' left · Sunday night decides' : 'Last day · tonight decides'));
+  ps.forEach(x => { const L = top.includes(x.id), W = ptWeek(x.id, 0), pl = 1 + ps.filter(y => y.score > x.score).length, same = ps.filter(y => y.score === x.score).length > 1;
+    c.appendChild(h('button', { class: 'hr-row' + (L ? ' lead' : '') + (x.id === id ? ' me' : ''), type: 'button', 'aria-label': M(x.id).name + ': ' + x.score + ' Laurels this week, ' + W.have + ' of ' + W.need + ' Active Days. Tap for their week, day by day.', onclick: () => openMeritBreakdown(x.id, 'week') },
+      h('span', { class: 'hr-pl' }, L ? '♛' : (same ? '=' : '') + pl),
+      h('span', { class: 'hr-who' }, h('span', { class: 'hr-nm', style: 'color:' + houseColor(x.id) }, M(x.id).name + (x.id === id ? ' (you)' : '')),
+        h('span', { class: 'hr-days' }, h('span', { class: 'hr-dots' }, W.days.map(d => h('i', { class: (d.info && d.info.active ? 'on' : d.future ? 'later' : d.info ? 'part' : '') + (d.d === t ? ' today' : '') }))),
+          h('small', null, W.have >= W.need ? '✦ Standard met' : W.have + ' of ' + W.need + ' days'))),
+      h('span', { class: 'hr-v' }, h('b', null, x.score.toLocaleString()), h('span', { class: 'hr-bar' }, h('i', { style: 'width:' + Math.max(3, Math.round(x.score / Math.max(1, best) * 100)) + '%;background:' + houseColor(x.id) }))))); });
+  const mine = g.kind === 'lead' ? 'You lead by ' + g.lead.toLocaleString() + '.' : g.kind === 'tied' ? 'You share the top. One more Laurel takes it.' : g.kind === 'behind' ? 'You need ' + g.gap.toLocaleString() + ' to take it.' : 'Your first Laurels take it.';
+  c.appendChild(h('p', { class: 'hr-foot' }, h('b', null, mine), ' Tap a name for their week, day by day.', LL.length ? h('small', null, 'Last week: ' + nameList(LL) + ' · ' + weekMerit(LL[0], lw).toLocaleString()) : null));
+  return c;
+}
+// Your own cards as a shelf of little cards (tap one to see it), and the way into everyone's binders
+function homeCards(id) {
+  const mine = cardsOf(id), c = card('🃏 MY CARDS', mine.length + (mine.length === 1 ? ' card' : ' cards'), 'home-cards');
+  if (mine.length) c.appendChild(h('div', { class: 'hcs-shelf' }, mine.slice(0, 8).map((x, i) => h('button', { class: 'hc-slot', type: 'button', 'aria-label': 'Your card: ' + cardTitle(x), onclick: () => openCard(mine, i) }, cardMini(x)))));
+  else c.appendChild(h('p', { class: 'hint' }, 'Win a week as the Primus, or reach a badge level, and a card is dealt here.'));
+  c.appendChild(h('button', { class: 'btn-ghost hcs-open', type: 'button', onclick: () => openBinder(id, mine.length ? 'primus' : 'badges') }, '🃏 Open the binders · yours and the pack\'s ›'));
+  return c;
 }
 let needsOpen = false, weekTab = null;
 function needsCard(items) {
@@ -3102,7 +3179,7 @@ function needsCard(items) {
 function challengeInvites() {
   const id = me(); return challengesFor(weekKey(AZ.today()), id).filter(x => x.status === 'open' && x.to === id).map(x => h('div', { class: 'ch-row' }, h('p', null, '⚔️ ' + M(x.from).name + ' challenged you: ' + CH_METRICS[x.metric].label + ' this week!'),
     h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { put(Object.assign({}, x, { status: 'no' })); render(); } }, 'Not this week'),
-      h('button', { class: 'btn-primary', type: 'button', onclick: () => { put(Object.assign({}, x, { status: 'on' })); weekTab = 'ch'; render(); toast('⚔️ Challenge on!'); } }, 'Accept'))));
+      h('button', { class: 'btn-primary', type: 'button', onclick: () => { put(Object.assign({}, x, { status: 'on' })); render(); toast('⚔️ Challenge on! Follow it on the Pack tab.'); } }, 'Accept'))));
 }
 function weekTabs() {
   const tabs = (preseason() ? [] : [['primus', '♛ Primus']]).concat([['race', '🏁 Race'], ['ch', '⚔️ Challenges']]);
@@ -4389,6 +4466,7 @@ function renderPack(main) {
   main.appendChild(packBanner());
   main.appendChild(packSection(true));
   main.appendChild(raceCard(true));
+  main.appendChild(challengeCard(false));
   main.appendChild(questPackCard());
   main.appendChild(h('button', { class: 'btn-primary', type: 'button', style: 'margin:0 0 12px', onclick: () => goChronicle() }, '📜 Open the Chronicle: like & comment on the pack\'s days'));
   const lw = addDays(weekKey(AZ.today()), -7);
@@ -4956,7 +5034,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.13 · Dec 12, 2026';
+const APP_VERSION = 'v2.14 · Dec 12, 2026';
 boot();
 
 </script>
