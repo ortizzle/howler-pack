@@ -264,6 +264,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .hr-dots { display: inline-flex; gap: 3px; } .hr-dots i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #bfae8a; }
 .hr-dots i.on { background: var(--green); border-color: var(--green); } .hr-dots i.part { background: #e7c9a0; border-color: #c99a5a; } .hr-dots i.later { opacity: .4; } .hr-dots i.today { box-shadow: 0 0 0 1.5px var(--gold); }
 .hr-v { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; } .hr-v b { font-size: 21px; line-height: 1; }
+.hr-top { display: flex; align-items: baseline; gap: 6px; } .hr-gap { font: 700 12.5px/1 system-ui, sans-serif; color: #a8322a; background: #fbe6e2; border-radius: 99px; padding: 3px 6px; } .hr-gap.lead { color: #2e6b32; background: #e3f1df; } .hr-gap.tie { color: #8a6a12; background: #f7ecc8; }
 .hr-bar { width: 100%; height: 8px; border-radius: 99px; background: var(--panel2); overflow: hidden; display: block; } .hr-bar i { display: block; height: 100%; border-radius: 99px; }
 .hr-foot { font-size: 13.5px; margin: 8px 2px 0; } .hr-foot small { display: block; color: var(--muted); margin-top: 3px; }
 .hl-row { display: grid; grid-template-columns: 1fr 72px; gap: 8px; } .hl-row.pup { grid-template-columns: 1fr; }
@@ -3209,12 +3210,16 @@ function homeRace() {
       h('span', { class: 'hr-who' }, h('span', { class: 'hr-nm', style: 'color:' + houseColor(x.id) }, M(x.id).name + (x.id === id ? ' (you)' : ''), isArch ? h('span', { class: 'hr-arch', title: 'Arch Primus: the most Laurels this year' }, '♛ ARCH') : null),
         h('span', { class: 'hr-days' }, h('span', { class: 'hr-dots' }, W.days.map(d => h('i', { class: (d.info && d.info.active ? 'on' : d.future ? 'later' : d.info ? 'part' : '') + (d.d === t ? ' today' : '') }))),
           h('small', null, W.have >= W.need ? '✦ Standard met' : W.have + ' of ' + W.need + ' days'))),
-      h('span', { class: 'hr-v' }, h('b', null, x.score.toLocaleString()), h('span', { class: 'hr-bar' }, h('i', { style: 'width:' + Math.max(3, Math.round(x.score / Math.max(1, best) * 100)) + '%;background:' + houseColor(x.id) })),
+      h('span', { class: 'hr-v' }, h('span', { class: 'hr-top' }, raceGapTag(x, ps, L), h('b', null, x.score.toLocaleString())), h('span', { class: 'hr-bar' }, h('i', { style: 'width:' + Math.max(3, Math.round(x.score / Math.max(1, best) * 100)) + '%;background:' + houseColor(x.id) })),
         h('small', { class: 'hr-yr' }, yr[x.id].toLocaleString() + ' this year · ' + ordinal(yPlace(x.id)))))); });
   const mine = g.kind === 'lead' ? 'You lead by ' + g.lead.toLocaleString() + '.' : g.kind === 'tied' ? 'You share the top. One more Laurel takes it.' : g.kind === 'behind' ? 'You need ' + g.gap.toLocaleString() + ' to take it.' : 'Your first Laurels take it.';
   c.appendChild(h('p', { class: 'hr-foot' }, h('b', null, mine), ' Tap a name for their week, day by day.', LL.length ? h('small', null, 'Last week: ' + nameList(LL) + ' · ' + weekMerit(LL[0], lw).toLocaleString()) : null));
   return c;
 }
+// The gap on each race row, like the shared race picture (Chris, Dec 13, 2026): the leader's lead, everyone else's −N behind
+function raceGapTag(x, ps, L) { const best = ps.length ? ps[0].score : 0; if (!best) return null;
+  if (L) { const second = ps.find(y => y.score < best); return ps.filter(y => y.score === best).length > 1 ? h('span', { class: 'hr-gap tie' }, 'tied') : h('span', { class: 'hr-gap lead' }, '+' + (best - (second ? second.score : 0)).toLocaleString()); }
+  return h('span', { class: 'hr-gap' }, '−' + (best - x.score).toLocaleString()); }
 // Which of your cards you've opened from the shelf, per person on this phone. The first look marks everything already there.
 function shelfSeen(id, mine) {
   const all_ = Local.get('shelf_seen', {}) || {};
