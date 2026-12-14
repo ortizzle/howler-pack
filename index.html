@@ -266,6 +266,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .hr-v { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; } .hr-v b { font-size: 21px; line-height: 1; }
 .hr-top { display: flex; align-items: baseline; gap: 6px; } .hr-gap { font: 700 12.5px/1 system-ui, sans-serif; color: #a8322a; background: #fbe6e2; border-radius: 99px; padding: 3px 6px; } .hr-gap.lead { color: #2e6b32; background: #e3f1df; } .hr-gap.tie { color: #8a6a12; background: #f7ecc8; }
 .hr-bar { width: 100%; height: 8px; border-radius: 99px; background: var(--panel2); overflow: hidden; display: block; } .hr-bar i { display: block; height: 100%; border-radius: 99px; }
+.hr-seg { margin: 2px 0 6px; }
 .hr-final { color: #8a5a12 !important; font-weight: 600; }
 .hr-foot { font-size: 13.5px; margin: 8px 2px 0; } .hr-foot small { display: block; color: var(--muted); margin-top: 3px; }
 .hl-row { display: grid; grid-template-columns: 1fr 72px; gap: 8px; } .hl-row.pup { grid-template-columns: 1fr; }
@@ -3209,24 +3210,32 @@ function usualName(u, short) {
 }
 // The race for Primus, first on Home: week Laurels as bars, everyone's Active Days as dots under their name (the road to the
 // Standard), tap a name for their week, day by day (workouts and points).
+// This week | Last week (Chris, Dec 14, 2026: "an easier way to see last week's points for everyone"); not persisted
+let raceBack = 0;
 function homeRace() {
   if (preseason()) return primusCard();
-  const t = AZ.today(), wk = weekKey(t), ps = weekScores(wk), top = weekLeaders(wk), best = ps.length ? ps[0].score : 0, id = me(), g = weekGap(id);
-  const left = daysBetween(t, addDays(wk, 6)), lw = addDays(wk, -7), LL = weekLeaders(lw);
+  const t = AZ.today(), wk0 = weekKey(t), canBack = addDays(wk0, -7) >= SEASONS[0].start; if (!canBack) raceBack = 0;
+  const past = raceBack === 1, wk = past ? addDays(wk0, -7) : wk0, ps = weekScores(wk), top = weekLeaders(wk), best = ps.length ? ps[0].score : 0, id = me(), g = weekGap(id, wk);
+  const left = daysBetween(t, addDays(wk, 6)), lw = addDays(wk0, -7), LL = weekLeaders(lw);
   // Each row wears its Color as a bracket on the left, and the year sits small under the week (Chris, Dec 12, 2026: race 1 of 3)
   const arch = primusLeaders(), yr = Object.fromEntries(memberIds().map(i => [i, score(i).year])), yPlace = i => 1 + memberIds().filter(j => yr[j] > yr[i]).length;
   const c = h('div', { class: 'card home-race' }, h('div', { class: 'card-t' }, h('span', null, '♛ RACE FOR PRIMUS'),
-    h('button', { class: 'hr-share', type: 'button', 'aria-label': 'Share the race as a picture', onclick: openRaceShare }, '📤')));
-  c.appendChild(h('div', { class: 'hr-when' }, left ? left + (left === 1 ? ' day' : ' days') + ' left · Sunday night decides' : 'Last day · tonight decides'));
-  ps.forEach(x => { const L = top.includes(x.id), W = ptWeek(x.id, 0), pl = 1 + ps.filter(y => y.score > x.score).length, same = ps.filter(y => y.score === x.score).length > 1;
+    past ? null : h('button', { class: 'hr-share', type: 'button', 'aria-label': 'Share the race as a picture', onclick: openRaceShare }, '📤')));
+  if (canBack) c.appendChild(h('div', { class: 'seg hr-seg', role: 'tablist' }, [['This week', 0], ['Last week', 1]].map(([l, v]) => h('button', { class: 'seg-b' + (raceBack === v ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(raceBack === v), onclick: () => { raceBack = v; render(); } }, l))));
+  c.appendChild(h('div', { class: 'hr-when' }, past ? fmtWeek(wk) + (weekFinal(wk) ? ' · final' : ' · final at noon today') : left ? left + (left === 1 ? ' day' : ' days') + ' left · Sunday night decides' : 'Last day · tonight decides'));
+  ps.forEach(x => { const L = top.includes(x.id), W = ptWeek(x.id, raceBack), pl = 1 + ps.filter(y => y.score > x.score).length, same = ps.filter(y => y.score === x.score).length > 1;
     const isArch = arch.includes(x.id);
-    c.appendChild(h('button', { class: 'hr-row' + (L ? ' lead' : '') + (x.id === id ? ' me' : ''), type: 'button', style: '--c:' + houseColor(x.id), 'aria-label': M(x.id).name + ': ' + x.score + ' Laurels this week, ' + W.have + ' of ' + W.need + ' Active Days, ' + yr[x.id] + ' this year' + (isArch ? ', the Arch Primus' : '') + '. Tap for their week, day by day.', onclick: () => openMeritBreakdown(x.id, 'week') },
+    c.appendChild(h('button', { class: 'hr-row' + (L ? ' lead' : '') + (x.id === id ? ' me' : ''), type: 'button', style: '--c:' + houseColor(x.id), 'aria-label': M(x.id).name + ': ' + x.score + ' Laurels this week, ' + W.have + ' of ' + W.need + ' Active Days, ' + yr[x.id] + ' this year' + (isArch ? ', the Arch Primus' : '') + '. Tap for their week, day by day.', onclick: () => past ? openPoints(x.id, { day: addDays(wk, 6) }) : openMeritBreakdown(x.id, 'week') },
       h('span', { class: 'hr-pl' }, L ? '♛' : (same ? '=' : '') + pl),
       h('span', { class: 'hr-who' }, h('span', { class: 'hr-nm', style: 'color:' + houseColor(x.id) }, M(x.id).name + (x.id === id ? ' (you)' : ''), isArch ? h('span', { class: 'hr-arch', title: 'Arch Primus: the most Laurels this year' }, '♛ ARCH') : null),
         h('span', { class: 'hr-days' }, h('span', { class: 'hr-dots' }, W.days.map(d => h('i', { class: (d.info && d.info.active ? 'on' : d.future ? 'later' : d.info ? 'part' : '') + (d.d === t ? ' today' : '') }))),
           h('small', null, W.have >= W.need ? '✦ Standard met' : W.have + ' of ' + W.need + ' days'))),
       h('span', { class: 'hr-v' }, h('span', { class: 'hr-top' }, raceGapTag(x, ps, L), h('b', null, x.score.toLocaleString())), h('span', { class: 'hr-bar' }, h('i', { style: 'width:' + Math.max(3, Math.round(x.score / Math.max(1, best) * 100)) + '%;background:' + houseColor(x.id) })),
         h('small', { class: 'hr-yr' }, yr[x.id].toLocaleString() + ' this year · ' + ordinal(yPlace(x.id)))))); });
+  if (past) { const fin = weekFinal(wk), mineP = ps.find(x => x.id === id);
+    c.appendChild(h('p', { class: 'hr-foot' }, h('b', null, top.length ? (fin ? '♛ ' : 'Leading: ') + nameList(top) + (top.length > 1 ? (fin ? ' shared the Primus' : ' are tied') : (fin ? ' was the Primus' : '')) + ' with ' + best.toLocaleString() + ' Laurels.' : 'No Laurels that week.'),
+      ' Tap a name for their week, day by day.', !fin ? h('small', { class: 'hr-final' }, '⏳ Final at noon. Add any Sunday steps or workouts before then.') : mineP && !top.includes(id) ? h('small', null, 'You finished ' + ordinal(1 + ps.filter(y => y.score > mineP.score).length) + ' with ' + mineP.score.toLocaleString() + '.') : null));
+    return c; }
   const mine = g.kind === 'lead' ? 'You lead by ' + g.lead.toLocaleString() + '.' : g.kind === 'tied' ? 'You share the top. One more Laurel takes it.' : g.kind === 'behind' ? 'You need ' + g.gap.toLocaleString() + ' to take it.' : 'Your first Laurels take it.';
   c.appendChild(h('p', { class: 'hr-foot' }, h('b', null, mine), ' Tap a name for their week, day by day.', !weekFinal(lw) ? h('small', { class: 'hr-final' }, '⏳ Last week is final at noon. Add any Sunday steps or workouts before then.' + (LL.length ? ' Leading: ' + nameList(LL) + ' · ' + weekScores(lw)[0].score.toLocaleString() : '')) : LL.length ? h('small', null, 'Last week: ' + nameList(LL) + ' · ' + weekScores(lw)[0].score.toLocaleString()) : null));
   return c;
