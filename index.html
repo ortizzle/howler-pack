@@ -126,6 +126,17 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .sword-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px 10px 10px 3px; }
 .sword-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
 .sword-meta b { font-family: var(--fh); font-size: 15px; }
+.card-chain { display: flex; align-items: center; gap: 6px; margin: -2px 0 8px; padding: 4px 8px; border-radius: 8px; background: rgba(153,120,32,.06); font-size: 12px; color: var(--muted, #7a6a4f); min-width: 0; }
+.card-chain .cs-ic { font-size: 13px; opacity: .55; }
+.card-chain.has .cs-ic { opacity: 1; }
+.card-chain .cs-links { flex: none; max-width: 52%; height: auto; }
+.card-chain .cs-links rect { fill: none; stroke-width: 2.4; }
+.card-chain .cs-links .off { stroke: #c9b98f; opacity: .45; }
+.card-chain .cs-links .on { stroke: #b8892a; }
+.card-chain .cs-links .fresh { stroke: #d8a93a; filter: drop-shadow(0 0 2px rgba(216,169,58,.9)); }
+.card-chain { flex-wrap: wrap; row-gap: 2px; }
+.card-chain .cs-t { flex: 1 1 140px; min-width: 0; line-height: 1.25; }
+.card-chain.has .cs-t { color: #8a6514; font-weight: 600; }
 .card-stat-row { display: flex; margin-bottom: 12px; background: rgba(153,120,32,.05); border-radius: 6px; overflow: hidden; }
 .card-stat-cell { flex: 1; text-align: center; padding: 8px 4px; border-right: 1px solid var(--line); }
 .card-stat-cell:last-child { border-right: 0; }
@@ -960,7 +971,7 @@ const RULES = {
   // Pups' growth points balance the parents' private weight-progress points; best week yet applies to everyone
   // (Pups: most minutes; Praetorians: most effort, so a harder week beats a longer easy one)
   growth: { bestWeek: 25, longest: 25, stripe: 25, belt: 100, pb: 25, pbWeeklyMax: 2 },
-  chainStep: 0.10, chainMax: 5, together: 5, togetherDailyMax: 2, cheer: 2, cheerDailyMax: 5, like: 1, comment: 3, praiseDailyMax: 10,
+  chainPts: 10, chainMax: 15, together: 5, togetherDailyMax: 2, cheer: 2, cheerDailyMax: 5, like: 1, comment: 3, praiseDailyMax: 10,
   weighIn: 5, stepPct: 0.5, stepPts: 25, weeklyPctCap: 1.0, milestones: [[5, 100], [10, 150], [15, 200]],
   primus: 25, raceFinish: 50, raceCheckpoint: 25, hold: 100,
   // Comeback week (Chris, Dec 1, 2026): meet the Standard the week after missing it. Getting back on track matters more than a perfect record.
@@ -1201,14 +1212,13 @@ function score(id, se) {
       ds.forEach(d => { const di = dm[d];
         if (di && di.active) { active++; add(d, 'consistency', 'Active Day', r.activeDay); base += r.activeDay;
           if (active === need) { std = true; add(d, 'consistency', 'Weekly Standard met', r.standard); base += r.standard;
+            if (chain) add(d, 'consistency', 'Chain bonus · ' + (chain + 1) + ' weeks in a row', RULES.chainPts * chain);   // flat, so a heavy week earns no more of it than a steady one
             if (missed) add(d, 'bonus', 'Comeback week · back to the Standard', RULES.comeback); } }
         else if (di) {   // short of an Active Day: the +15 builds minute by minute (¾ point a minute), so there's no cliff at 20 minutes
           const frac = Math.min(1, Math.max(di.min / r.activeMin, !pup ? di.metMin / r.activeMetMin : 0)), pts = Math.round(r.activeDay * frac);
           if (pts > 0) { add(d, 'consistency', 'Showing up · ' + di.min + ' of ' + r.activeMin + ' min', pts); base += pts; } }
         if (di) base += di.eff; });
-      const mult = 1 + RULES.chainStep * chain, bonus = Math.round(base * (mult - 1));
-      add(complete ? (wEnd < se.end ? wEnd : se.end) : end, 'consistency', 'Chain bonus ×' + mult.toFixed(1), bonus);
-      weeks.push({ key: wk, end: wEnd, complete, active, standard: std, mult, chainIn: chain, need, hol, comeback: missed });
+      weeks.push({ key: wk, end: wEnd, complete, active, standard: std, chainIn: chain, chainPts: std ? RULES.chainPts * chain : 0, need, hol, comeback: missed });
       if (complete) missed = !std;
       if (complete) chain = std ? Math.min(chain + 1, RULES.chainMax) : hol ? chain : Math.max(chain - 1, 0);   // holiday weeks never cost a link
     }
@@ -1254,7 +1264,7 @@ function score(id, se) {
     let total = 0; const byWeek = {}, cats = { consistency: 0, effort: 0, progress: 0, together: 0, bonus: 0 };
     ledger.forEach(e => { total += e.pts; byWeek[weekKey(e.date)] = (byWeek[weekKey(e.date)] || 0) + e.pts; cats[e.cat] = (cats[e.cat] || 0) + e.pts; });
     ledger.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
-    const cur = weeks[weeks.length - 1] || { key: weekKey(today), active: 0, standard: false, mult: 1, chainIn: 0, complete: false, need: stdDays(id, weekKey(today)), hol: holidayFor(weekKey(today)) };
+    const cur = weeks[weeks.length - 1] || { key: weekKey(today), active: 0, standard: false, chainIn: 0, chainPts: 0, complete: false, need: stdDays(id, weekKey(today)), hol: holidayFor(weekKey(today)) };
     // Rank builds all year: this season plus every earlier season since Dec 1 (Practice Week stands alone)
     const year = se.practice ? total : SEASONS.filter(x => x.start < se.start).reduce((a, x) => a + score(id, x).total, 0) + total;
     return { id, se, total, year, ledger, weeks, cur, chain: cur.chainIn, byWeek, cats, days: dm, rank: rankOf(year) };
@@ -1336,7 +1346,7 @@ function ptIcon(e) { const l = e.label;
 function ptLabel(e, id, hideWt) { const l = e.label, you = id === me(), kidView = isPup(me());
   if (e.cat === 'progress' && hideWt && !/^Best effort week/.test(l) && !(l === 'Weekly weigh-in' && !kidView)) return 'Progress milestone';
   if (l === 'Active Day') return 'Active Day: ' + (you ? 'you' : M(id).name) + ' moved ' + R(id).activeMin + '+ minutes';
-  if (/^Chain bonus ×([\d.]+)/.test(l)) return 'Chain bonus ×' + l.match(/×([\d.]+)/)[1] + ': the Standard met weeks in a row';
+  if (/^Chain bonus · (\d+)/.test(l)) return 'Chain bonus: the Standard met ' + l.match(/· (\d+)/)[1] + ' weeks in a row';
   if (l === 'Weekly Standard met') return 'Weekly Standard met: ' + R(id).standardDays + ' Active Days';
   if (/^Together with /.test(l)) { const n = l.slice(14).split(' & '); return 'Moved together with ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' & ' + n[n.length - 1] : n[0]); }
   if (e.cat === 'effort') return l.replace(/ · [\d.]+ MET/, kidView ? '' : '$&').replace(/ \(added by \w+\)$/, '');
@@ -1947,7 +1957,7 @@ function celebRows(id, diff, w) {
     if (x.cat === 'effort' || /^Showing up/.test(x.label)) return;
     if (x.label === 'Active Day') rows.push({ ic: '📅', t: 'Active Day', sub: (sNeg ? Math.round(x.raw) + ', minus the ' + Math.round(-sNeg) + ' you had for showing up' : r.activeMin + '+ minutes moved ' + (w && w.date && w.date !== AZ.today() ? 'on ' + fmtDow(w.date) : 'today')), raw: x.raw + sNeg });
     else if (x.label === 'Weekly Standard met') { MIL.push('std'); rows.push({ ic: '✦', t: 'The Standard', sub: 'Active Day ' + stdDays(id, weekKey(x.date)) + ' of ' + stdDays(id, weekKey(x.date)) + (weekKey(x.date) < weekKey(AZ.today()) ? ' that week' : ' this week'), raw: x.raw, hi: true }); }
-    else if (/^Chain bonus/.test(x.label)) rows.push({ ic: '🔗', t: 'Chain bonus', sub: x.label.replace(/^Chain bonus /, '') + (weekKey(x.date) < weekKey(AZ.today()) ? ' on that week\'s points' : ' on this week\'s points'), raw: x.raw });
+    else if (/^Chain bonus/.test(x.label)) rows.push({ ic: '🔗', t: 'Chain bonus', sub: x.label.replace(/^Chain bonus · /, 'the Standard, '), raw: x.raw });
     else if (/^Together with/.test(x.label)) rows.push({ ic: '🤝', t: 'Together', sub: pup ? 'You moved with ' + x.label.replace(/^Together with /, '') : x.label, raw: x.raw });
     else if (/^Comeback/.test(x.label)) { MIL.push('comeback'); rows.push({ ic: '💪', t: 'Comeback week', sub: 'Back to the Standard', raw: x.raw, hi: true }); }
     else if (/^Longest outing/.test(x.label)) { MIL.push('long'); rows.push({ ic: '🏅', t: 'Longest outing yet', sub: x.label.replace(/^Longest outing yet · /, ''), raw: x.raw, hi: true }); }
@@ -2013,7 +2023,7 @@ function celebrateLog(s, g, w, ids, undo) {
     empty: 'Today\'s points are maxed out. Every minute still counts toward your week.', after, undo });
 }
 // Points that land after the fact (chain, best week, goals, quests, the race): one splash on the next open.
-const LATER_SKIP = /^(👟|Active Day|Weekly Standard met|Showing up|Together with|Liked |Commented on |Cheered |♛ Primus)|weigh|trend/i;   // weigh-in points are earned (and shown) at the weigh-in
+const LATER_SKIP = /^(👟|Active Day|Weekly Standard met|Chain bonus|Showing up|Together with|Liked |Commented on |Cheered |♛ Primus)|weigh|trend/i;   // weigh-in points are earned (and shown) at the weigh-in
 function laterSplash() {
   const id = me(); const tst = Store.get('celebrate_test', false); if (!id || ((PREVIEW || navigator.webdriver) && !tst) || document.querySelector('.modal-back')) return;
   const t = AZ.today(), ses = [currentSeason(), seasonFor(addDays(t, -7))].filter((x, i, a) => x && a.indexOf(x) === i), map = ledgerMap(id, ses);
@@ -2710,6 +2720,20 @@ function swordBar(sc) {
   return h('div', { class: 'sword' }, h('div', { class: 'sword-track' }, h('div', { class: 'sword-fill', style: 'width:' + Math.max(3, pct * 100) + '%;background:linear-gradient(90deg,' + stops + ');background-size:' + (100 / Math.max(.03, pct)) + '% 100%' })),
     h('div', { class: 'sword-meta' }, h('span', null, h('b', { style: 'color:' + r.rank.color }, r.rank.name), ' · ' + fmtPct(Math.min(1, standingPct(sc))) + ' to Peerless'), h('span', null, r.next ? (r.next.min - sc.year) + ' Laurels to ' + r.next.name : 'Peerless Scarred')));
 }
+// The chain on a person card: a link for every week in a row they met the Standard (up to RULES.chainMax), this week's
+// link glowing once the Standard is met, empty links for the rest, and what it pays (flat +chainPts a link).
+function chainStrip(sc) {
+  const max = RULES.chainMax, have = sc.chain, cur = sc.cur, forged = Math.min(max, have + (cur.standard ? 1 : 0)), mine = sc.id === me(), nm = mine ? 'you' : M(sc.id).name;
+  const W = 14 * max + 8, svg = s('svg', { class: 'cs-links', viewBox: '0 0 ' + W + ' 16', width: W, height: 16, 'aria-hidden': 'true' });
+  for (let i = 0; i < max; i++) { const on = i < forged, fresh = on && cur.standard && i === forged - 1 && have < max;
+    svg.appendChild(s('rect', { x: 2 + i * 14, y: i % 2 ? 4 : 3, width: 18, height: i % 2 ? 8 : 10, rx: i % 2 ? 4 : 5, class: on ? (fresh ? 'on fresh' : 'on') : 'off' })); }
+  const pay = RULES.chainPts * have, txt = cur.standard
+    ? (have ? forged + ' in a row ✦ +' + pay + ' this week' : 'First link ✦ +' + RULES.chainPts + ' next week')
+    : have ? have + ' in a row · the Standard pays +' + pay
+    : cur.hol ? 'Holiday week: links can\'t be lost' : 'Meet the Standard to start a chain';
+  return h('div', { class: 'card-chain' + (forged ? ' has' : ''), role: 'img', 'aria-label': 'Chain: ' + have + ' week' + (have === 1 ? '' : 's') + ' in a row for ' + nm + '. ' + txt },
+    h('span', { class: 'cs-ic' }, '🔗'), svg, h('span', { class: 'cs-t' }, txt));
+}
 function playerCard(sc, isPrimus, place, stand) {
   const id = sc.id, m = M(id), mine = id === me(), last = lastActive(id), quiet = last ? daysBetween(last, AZ.today()) : 99, color = houseColor(id);
   stand = stand || { place: 1, tied: false, pct: standingPct(sc) };
@@ -2728,13 +2752,14 @@ function playerCard(sc, isPrimus, place, stand) {
       h('div', { class: 'card-qstat' + (mine ? ' pts' : ''), title: mine ? 'Tap to see your points day by day' : null }, h('div', { class: 'card-qstat-val standing' + (stand.place === 1 && stand.pct > 0 ? ' first' : '') }, sc.year.toLocaleString()), h('div', { class: 'card-qstat-label' }, 'Laurels · ' + (stand.tied ? '=' : '') + ordinal(stand.place) + (mine ? ' ›' : ''))),
       nextRankStat(sc)),
     h('div', { class: 'card-chevron', 'aria-hidden': 'true' }, '▼')));
+  cardEl.appendChild(chainStrip(sc));
   const side = cardSide[id] || 'stats', inner = h('div', { class: 'card-detail-inner' });
   inner.appendChild(h('button', { class: 'mb-open', type: 'button', onclick: () => openMeritBreakdown(id) }, '🧾 See how ' + (mine ? 'you' : m.name) + ' earned ' + (mine ? 'your' : 'their') + ' Laurels, day by day ›'));
   inner.appendChild(h('div', { class: 'card-tab-row' }, [['stats', '⚔ Stats'], ['annals', '📜 The Annals']].map(t => h('button', { class: 'card-tab' + (side === t[0] ? ' active' : ''), type: 'button', onclick: () => { cardSide[id] = t[0]; render(); } }, t[1]))));
   if (side === 'stats') {
     inner.appendChild(swordBar(sc));
     const se = sc.se, mins = workoutsOf(id, se.start, AZ.today()).reduce((a, w) => a + moveMin(w), 0), ad = Object.keys(sc.days).filter(d => sc.days[d].active).length;
-    inner.appendChild(h('div', { class: 'card-stat-row' }, [[ad, 'Active days'], [mins.toLocaleString(), 'Minutes'], [sc.chain ? '🔥'.repeat(sc.chain) : '0', 'Chain'], [all('cheer').concat(all('like'), all('comment')).filter(c => c.to === id && c.from !== id && !c.reply).length, 'Cheers', () => goChronicle({ who: id })]]
+    inner.appendChild(h('div', { class: 'card-stat-row' }, [[ad, 'Active days'], [mins.toLocaleString(), 'Minutes'], [sc.chain + ' 🔗', 'Chain'], [all('cheer').concat(all('like'), all('comment')).filter(c => c.to === id && c.from !== id && !c.reply).length, 'Cheers', () => goChronicle({ who: id })]]
       .map(x => x[2] ? h('button', { class: 'card-stat-cell tappable', type: 'button', 'aria-label': x[1] + ': ' + x[0] + ' (open)', onclick: x[2] }, h('span', { class: 'card-stat-val' }, x[0]), h('span', { class: 'card-stat-lbl' }, x[1] + ' ›')) : h('div', { class: 'card-stat-cell' }, h('span', { class: 'card-stat-val' }, x[0]), h('span', { class: 'card-stat-lbl' }, x[1])))));
     if (m.role !== 'pup' && isPup(me())) {
       // a Pup looking at a parent's card: no weight talk at all (CLAUDE.md kids rule)
@@ -3009,7 +3034,7 @@ function myWeekCard() {
   const id = me(), t = AZ.today(), cur = weekKey(t), first = WEEK_FIRST();
   const maxBack = Math.max(0, Math.round(daysBetween(first, cur) / 7)); weekBack = Math.max(0, Math.min(weekBack, maxBack));
   const wk = addDays(cur, -7 * weekBack), now = !weekBack, f = weekFacts(id, wk), w = f.w, need = w ? w.need : R(id).standardDays, act = w ? w.active : 0;
-  const c = card(now ? 'THIS WEEK · ' + M(id).name.toUpperCase() : 'WEEK OF ' + fmtWeek(wk).toUpperCase(), w && w.mult ? 'Chain ×' + w.mult.toFixed(1) : '', 'my-week');
+  const c = card(now ? 'THIS WEEK · ' + M(id).name.toUpperCase() : 'WEEK OF ' + fmtWeek(wk).toUpperCase(), w && w.chainIn ? '🔗 Chain ' + w.chainIn : '', 'my-week');
   const step = d => { weekBack = Math.max(0, Math.min(maxBack, weekBack + d)); const n = myWeekCard(); c.replaceWith(n); };
   c.appendChild(h('div', { class: 'wk-nav' },
     h('button', { class: 'wk-step', type: 'button', disabled: weekBack >= maxBack ? true : null, 'aria-label': 'Earlier week', onclick: () => step(1) }, '‹'),
@@ -3096,7 +3121,7 @@ function bannerInsights(id) {
   const ps = primusScores(weekKey(today)), pl = primusPlace(weekKey(today), id), lead = primusLeaders(weekKey(today));
   if (ps.length > 1) { const wl = weekLeaders(), wg = weekGap(id); out.push(['♛', wl.length === 1 && wl[0] === id ? 'You\'re the Primus this week. Hold it to Sunday!' : wl.includes(id) ? 'You share the Primus this week. One more workout takes it outright.' : wl.length ? 'Primus this week: ' + nameList(wl) + '. ' + wg.gap.toLocaleString() + ' Laurels to pass ' + (wl.length > 1 ? 'them' : M(wl[0]).name) + '.' : 'The Primus is open this week: any workout leads.']); }
   if (ps.length > 1) out.push(['♛', lead.length === 1 && lead[0] === id ? 'You\'re the Arch Primus: most Laurels this year. Keep moving to hold it!' : lead.includes(id) ? 'You share the Arch Primus. One more workout takes it outright.' : 'Arch Primus: you\'re ' + ordinal(pl) + '. ' + primusGap(id).gap.toLocaleString() + ' Laurels to pass ' + lead.map(x => M(x).name).join(' & ') + '.']);
-  if (sc.chain) out.push(['🔗', 'Chain ×' + (1 + RULES.chainStep * sc.chain).toFixed(1) + '. Meet this week\'s Standard to grow it.']);
+  if (sc.chain) out.push(['🔗', 'Chain of ' + sc.chain + (sc.cur.standard ? ': +' + sc.cur.chainPts + ' this week ✦' : ': meet this week\'s Standard for +' + RULES.chainPts * sc.chain + ' and another link.')]);
   const rs = raceState(); if (rs.next) out.push(['🏁', rs.next.name + ' in ' + (rs.next.at - rs.steps) + ' Pack Steps. Moving together adds a bonus step.']);
   return out;
 }
@@ -3581,7 +3606,7 @@ function scorecards(id, se) {
     sc.ledger.filter(e => weekKey(e.date) === wk.key).forEach(e => parts[e.cat] = (parts[e.cat] || 0) + e.pts);
     const seg = h('div', { class: 'seg' }); Object.keys(parts).forEach(k => seg.appendChild(h('i', { style: 'flex:' + (parts[k] || .001) + ';background:' + CAT_COLORS[k] })));
     c.appendChild(h('div', { class: 'wkrow' }, h('div', null, h('b', null, fmtShort(wk.key)), h('div', { class: 'meta' }, wk.complete ? 'final' : 'in progress')),
-      h('div', null, seg, h('div', { class: 'meta' }, wk.active + ' active days · ' + (wk.standard ? '✦ Standard' : 'no Standard') + ' · ×' + wk.mult.toFixed(1))), h('div', { class: 'pts' }, sc.byWeek[wk.key] || 0)));
+      h('div', null, seg, h('div', { class: 'meta' }, wk.active + ' active days · ' + (wk.standard ? '✦ Standard' : 'no Standard') + (wk.chainPts ? ' · 🔗 +' + wk.chainPts : ''))), h('div', { class: 'pts' }, sc.byWeek[wk.key] || 0)));
   });
   c.appendChild(h('div', { class: 'legend' }, Object.keys(CAT_LABEL).map(k => h('span', null, h('i', { style: 'background:' + CAT_COLORS[k] }), CAT_LABEL[k]))));
   return c;
@@ -4812,7 +4837,7 @@ function openCodex() {
   table([['Active Day: Pups ' + K.activeMin + '+ minutes of movement; Praetorians ' + P.activeMin + '+ minutes, or a hard shorter workout (' + P.activeMetMin + ' MET-minutes, about 20 minutes of running). Shorter days earn part of it, about ¾ point a minute. Stretching tops up other movement (up to as many minutes as you moved) but never makes one alone; meditation does not count toward it', '+' + P.activeDay],
     ['Weekly Standard (Mon–Sun): Pups ' + K.standardDays + ' Active Days, Praetorians ' + P.standardDays + ' (' + P.standardDays * P.activeMin + ' minutes a week, the adult guideline)', '+' + P.standard],
     ...HOLIDAYS.map(x => [x.icon + ' Holiday weeks, ' + x.name + ' (' + fmtShort(x.from) + '–' + fmtShort(x.to) + '): the Standard is ' + x.days + ' days, and missing it doesn\'t cost a chain link', x.days + ' days']),
-    ['Chain: each week in a row you meet your Standard adds ' + Math.round(RULES.chainStep * 100) + '% to that week. A missed week drops one link.', 'up to ×' + (1 + RULES.chainStep * RULES.chainMax).toFixed(1)],
+    ['Chain: every week in a row you meet your Standard adds a link. Meet it again and each link pays +' + RULES.chainPts + ' (2 weeks in a row +' + RULES.chainPts + ', 3 weeks +' + 2 * RULES.chainPts + '…). It\'s the same for everyone, whatever your workouts. A missed week drops one link; it restarts each season.', 'up to +' + RULES.chainPts * RULES.chainMax + ' a week'],
     ['Effort, Praetorians: activity intensity (MET) × minutes ÷ ' + P.effortDiv + '. Speed, incline, watts or distance make it exact.', 'up to ' + P.effortCap + '/day'],
     ['Effort, Pups: 1 point per ' + K.minPer + ' minutes of anything (💥 Cardio workouts count 1.5×)', 'up to ' + K.minCap + '/day'],
     ...ACTIVITIES.filter(a => a.types).map(a => [a.long + ' class types (average-intensity MET): ' + a.types.map(ty => ty.name + ' ' + ty.met[1]).join(' · ') + (a.id === 'tread' ? '. Speed and incline replace the guess; a walk or hike uses the walking equation.' : '. Average watts replace the guess.') + ' Bootcamps count half machine, half floor.', '—']),
@@ -5164,7 +5189,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.18 · Dec 14, 2026';
+const APP_VERSION = 'v2.19 · Dec 14, 2026';
 boot();
 
 </script>
