@@ -372,6 +372,7 @@ label.num.missing input { border-style: dashed; border-color: var(--gold); backg
 .btn-ghost.danger { border-color: #c62828; color: #c62828; }
 .linkbtn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.oc-nav { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; } .oc-nav > button { margin: 0; flex: 1; min-width: 0; min-height: 52px; white-space: nowrap; } .oc-nav > .oc-arrow { flex: 0 0 60px; font: 700 30px/1 system-ui, sans-serif; padding: 0 0 4px; } .oc-nav > .oc-arrow:only-of-type, .oc-nav:not(:has(.hc-share, .hc-flip)) > .oc-arrow { flex: 1; }
 .ai-text { width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 12px; font-size: 16px; font-family: var(--fb); resize: vertical; }
 .ai-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; align-items: center; }
 .ai-row .btn-primary { min-height: 48px; }
@@ -4201,11 +4202,12 @@ function openCard(list, start) {
   function draw(flip) {
     const c = list[i]; clear(body).appendChild(cardFull(c, flip));
     body.appendChild(h('p', { class: 'hc-cap' }, (c.owner === me() ? 'Your card' : M(c.owner).name + '\'s card') + ' · ' + cardTitle(c) + (c.kind === 'arch' ? (c.side === 'back' ? ' · back' : ' · front') : '') + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '')));
-    const row = h('div', { class: 'two' });
-    if (list.length > 1) row.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => { i = (i + list.length - 1) % list.length; draw(); } }, '‹'));
+    // One row: ‹ [Flip] [Share] › (Chris, Dec 14, 2026: the arrows wrapped onto a second line in a two-column grid and their glyphs were tiny)
+    const row = h('div', { class: 'oc-nav' });
+    if (list.length > 1) row.appendChild(h('button', { class: 'btn-ghost oc-arrow', type: 'button', 'aria-label': 'Previous card', onclick: () => { i = (i + list.length - 1) % list.length; draw(); } }, '‹'));
     if (c.kind === 'arch') row.appendChild(h('button', { class: 'btn-ghost hc-flip', type: 'button', onclick: () => { list[i] = Object.assign({}, c, { side: c.side === 'back' ? 'front' : 'back' }); draw(true); } }, '↻ Flip'));
-    if (c.owner === me()) { const sb = h('button', { class: 'btn-primary hc-share', type: 'button', onclick: () => shareCard(list[i], sb) }, '📤 Share this card'); row.appendChild(sb); }
-    if (list.length > 1) row.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => { i = (i + 1) % list.length; draw(); } }, '›'));
+    if (c.owner === me()) { const sb = h('button', { class: 'btn-primary hc-share', type: 'button', onclick: () => shareCard(list[i], sb) }, c.kind === 'arch' ? '📤 Share' : '📤 Share this card'); row.appendChild(sb); }
+    if (list.length > 1) row.appendChild(h('button', { class: 'btn-ghost oc-arrow', type: 'button', 'aria-label': 'Next card', onclick: () => { i = (i + 1) % list.length; draw(); } }, '›'));
     if (row.childNodes.length) body.appendChild(row);
   }
   draw(); openModal('🃏 ' + (list[i].kind === 'primus' && list.length > 1 ? 'A shared crown' : cardTitle(list[i]).split(' · ')[0]), body);
