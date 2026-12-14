@@ -284,6 +284,17 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .hr-top { display: flex; align-items: baseline; gap: 6px; } .hr-gap { font: 700 12.5px/1 system-ui, sans-serif; color: #a8322a; background: #fbe6e2; border-radius: 99px; padding: 3px 6px; } .hr-gap.lead { color: #2e6b32; background: #e3f1df; } .hr-gap.tie { color: #8a6a12; background: #f7ecc8; }
 .hr-bar { width: 100%; height: 8px; border-radius: 99px; background: var(--panel2); overflow: hidden; display: block; } .hr-bar i { display: block; height: 100%; border-radius: 99px; }
 .hr-seg { margin: 2px 0 6px; }
+.fg-bar { margin: 6px 0; }
+.fg-line { margin: 6px 0; font-size: 14px; }
+.fg-set { display: grid; gap: 8px; margin-top: 8px; }
+.fg-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-size: 14px; }
+.news-chain .card-chain { margin: 6px auto; max-width: 300px; }
+.news-two { display: flex; gap: 14px; justify-content: center; }
+.news-two .news-card { margin: 0 0 6px; }
+.hr-step { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+.hr-step .hr-when { flex: 1; text-align: center; margin: 0; }
+.hr-arr { min-width: 52px; min-height: 44px; font: 700 26px/1 system-ui, sans-serif; padding: 0 0 3px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.55); color: inherit; }
+.hr-arr:disabled { opacity: .3; }
 .hr-final { color: #8a5a12 !important; font-weight: 600; }
 .hr-foot { font-size: 13.5px; margin: 8px 2px 0; } .hr-foot small { display: block; color: var(--muted); margin-top: 3px; }
 .hl-row { display: grid; grid-template-columns: 1fr 72px; gap: 8px; } .hl-row.pup { grid-template-columns: 1fr; }
@@ -846,7 +857,7 @@ const Sync = {
   merge(local, remote) {
     const out = { records: Object.assign({}, remote.records) };
     for (const id in (local.records || {})) { const a = local.records[id], b = out.records[id]; if (!b || (a.updatedAt || 0) > (b.updatedAt || 0)) out.records[id] = a; }
-    const cutoff = Date.now() - 60 * 86400000;
+    const cutoff = Date.now() - 180 * 86400000;   // tombstones kept 180 days, so a phone left unsynced all summer cannot bring deleted records back
     for (const id in out.records) { const r = out.records[id]; if (r.deleted && (r.updatedAt || 0) < cutoff) delete out.records[id]; }
     return out;
   },
@@ -3278,15 +3289,20 @@ function usualName(u, short) {
 let raceBack = 0;
 function homeRace() {
   if (preseason()) return primusCard();
-  const t = AZ.today(), wk0 = weekKey(t), canBack = addDays(wk0, -7) >= SEASONS[0].start; if (!canBack) raceBack = 0;
-  const past = raceBack === 1, wk = past ? addDays(wk0, -7) : wk0, ps = weekScores(wk), top = weekLeaders(wk), best = ps.length ? ps[0].score : 0, id = me(), g = weekGap(id, wk);
+  // This week | Last week, and from Last week ‹ › steps back through every finished week since The Passage (Chris, Dec 14, 2026)
+  const t = AZ.today(), wk0 = weekKey(t), maxBack = Math.max(0, Math.floor(daysBetween(SEASONS[0].start, wk0) / 7)), canBack = maxBack > 0; raceBack = Math.min(raceBack, maxBack);
+  const past = raceBack >= 1, wk = addDays(wk0, -7 * raceBack), ps = weekScores(wk), top = weekLeaders(wk), best = ps.length ? ps[0].score : 0, id = me(), g = weekGap(id, wk);
   const left = daysBetween(t, addDays(wk, 6)), lw = addDays(wk0, -7), LL = weekLeaders(lw);
   // Each row wears its Color as a bracket on the left, and the year sits small under the week (Chris, Dec 12, 2026: race 1 of 3)
   const arch = primusLeaders(), yr = Object.fromEntries(memberIds().map(i => [i, score(i).year])), yPlace = i => 1 + memberIds().filter(j => yr[j] > yr[i]).length;
   const c = h('div', { class: 'card home-race' }, h('div', { class: 'card-t' }, h('span', null, '♛ RACE FOR PRIMUS'),
     past ? null : h('button', { class: 'hr-share', type: 'button', 'aria-label': 'Share the race as a picture', onclick: openRaceShare }, '📤')));
-  if (canBack) c.appendChild(h('div', { class: 'seg hr-seg', role: 'tablist' }, [['This week', 0], ['Last week', 1]].map(([l, v]) => h('button', { class: 'seg-b' + (raceBack === v ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(raceBack === v), onclick: () => { raceBack = v; render(); } }, l))));
-  c.appendChild(h('div', { class: 'hr-when' }, past ? fmtWeek(wk) + (weekFinal(wk) ? ' · final' : ' · final at noon today') : left ? left + (left === 1 ? ' day' : ' days') + ' left · Sunday night decides' : 'Last day · tonight decides'));
+  if (canBack) c.appendChild(h('div', { class: 'seg hr-seg', role: 'tablist' }, [['This week', 0], ['Last week', 1]].map(([l, v]) => { const on = v ? past : !past; return h('button', { class: 'seg-b' + (on ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(on), onclick: () => { raceBack = v; render(); } }, l); })));
+  if (past) c.appendChild(h('div', { class: 'hr-step' },
+    h('button', { class: 'hr-arr', type: 'button', 'aria-label': 'The week before', disabled: raceBack >= maxBack ? true : null, onclick: () => { raceBack++; render(); } }, '‹'),
+    h('span', { class: 'hr-when' }, fmtWeek(wk) + (weekFinal(wk) ? ' · final' : ' · final at noon today') + (raceBack > 1 ? ' · ' + raceBack + ' weeks ago' : '')),
+    h('button', { class: 'hr-arr', type: 'button', 'aria-label': 'The week after', onclick: () => { raceBack--; render(); } }, '›')));
+  else c.appendChild(h('div', { class: 'hr-when' }, left ? left + (left === 1 ? ' day' : ' days') + ' left · Sunday night decides' : 'Last day · tonight decides'));
   ps.forEach(x => { const L = top.includes(x.id), W = ptWeek(x.id, raceBack), pl = 1 + ps.filter(y => y.score > x.score).length, same = ps.filter(y => y.score === x.score).length > 1;
     const isArch = arch.includes(x.id);
     c.appendChild(h('button', { class: 'hr-row' + (L ? ' lead' : '') + (x.id === id ? ' me' : ''), type: 'button', style: '--c:' + houseColor(x.id), 'aria-label': M(x.id).name + ': ' + x.score + ' Laurels this week, ' + W.have + ' of ' + W.need + ' Active Days, ' + yr[x.id] + ' this year' + (isArch ? ', the Arch Primus' : '') + '. Tap for their week, day by day.', onclick: () => past ? openPoints(x.id, { day: addDays(wk, 6) }) : openMeritBreakdown(x.id, 'week') },
@@ -3533,13 +3549,48 @@ function questRow(q, compact) {
   if (!s.done && !s.over && !compact) row.appendChild(h('button', { class: 'btn-primary', type: 'button', style: 'margin-top:8px', onclick: () => openLog({ act: A ? q.act : undefined, crew: q.kind === 'total' ? null : mem, title: q.place || '' }) }, q.kind === 'total' ? 'Log minutes' : 'We did it! Log it together'));
   return row;
 }
+// 🎯 The family goal for the month (Dec 14, 2026 review, idea 6): one shared minutes target that everyone pushes toward, a balance to
+// the weekly race. It's a Team total quest under the hood (q_fam_<yyyy-mm>, monthly: true), so it pays the same +QUEST.total to everyone
+// who moved once it's reached. A parent sets it; the suggestion is the family's last 4 weeks, scaled to the month, plus 5%.
+function famGoalId(ym) { return 'q_fam_' + ym; }
+function famGoalSuggest(win) {
+  const t = AZ.today(), a = addDays(t, -28), from = a < SEASONS[0].start ? SEASONS[0].start : a, n = Math.max(1, daysBetween(from, t));
+  const mins = all('workout').filter(w => w.date >= from && w.date < t).reduce((x, w) => x + moveMin(w), 0);
+  return Math.max(300, Math.ceil(mins / n * (daysBetween(win.a, win.b) + 1) * 1.05 / 100) * 100);
+}
+function famGoalCard() {
+  const t = AZ.today(); if (t < SEASONS[0].start) return null;
+  const ym = t.slice(0, 7), win = windowOf('month', t), q = rec(famGoalId(ym)), parent = !isPup(me()), mName = MONTHS_FULL[+ym.slice(5, 7) - 1];
+  const c = card('🎯 FAMILY GOAL · ' + mName.toUpperCase(), 'everyone\'s minutes add up', 'famgoal-card');
+  const edit = (val) => { const box = h('div', { class: 'fg-set' }), inp = h('input', { type: 'number', inputmode: 'numeric', min: 100, step: 100, value: val, 'aria-label': 'Family minutes for ' + mName });
+    box.appendChild(h('label', null, 'Family minutes for ' + mName, inp));
+    box.appendChild(h('button', { class: 'btn-primary', type: 'button', onclick: () => { const v = Math.round(+inp.value || 0); if (v < 100) { toast('Pick at least 100 minutes'); return; }
+      put(Object.assign({}, q || { id: famGoalId(ym), type: 'quest', kind: 'total', monthly: true, members: memberIds(), from: win.a, to: win.b, by: me(), createdAt: Date.now() }, { title: 'Family goal for ' + mName, target: v }));
+      render(); toast('🎯 ' + mName + '\'s family goal: ' + v.toLocaleString() + ' minutes'); } }, q ? 'Update the goal' : 'Set the goal'));
+    return box; };
+  if (!q) {
+    const sug = famGoalSuggest(win);
+    c.appendChild(h('p', { class: 'hint' }, 'One target for the whole pack: add up everyone\'s minutes this month. Reach it together and everyone who moved gets +' + QUEST.total + ' Laurels.'));
+    if (parent) { c.appendChild(h('p', { class: 'hint' }, 'Suggested: ' + sug.toLocaleString() + ' minutes, your last 4 weeks as a family plus a little.')); c.appendChild(edit(sug)); }
+    else c.appendChild(h('p', { class: 'hint' }, 'Mom or Dad can set this month\'s goal.'));
+    return c;
+  }
+  const st = questStatus(q), left = Math.max(0, daysBetween(t, q.to)), need = Math.max(0, q.target - st.sum), mem = q.members || memberIds();
+  const per = id => all('workout').filter(w => w.member === id && w.date >= q.from && w.date <= q.to && w.date <= t).reduce((x, w) => x + moveMin(w), 0);
+  c.appendChild(h('div', { class: 'qbar fg-bar' }, h('i', { style: 'width:' + Math.min(100, Math.round(st.sum / q.target * 100)) + '%' }), h('span', null, st.sum.toLocaleString() + ' / ' + q.target.toLocaleString() + ' family minutes')));
+  c.appendChild(h('p', { class: 'fg-line' }, st.done ? h('b', null, '✓ Reached' + (st.doneOn ? ' on ' + fmtShort(st.doneOn) : '') + '! +' + QUEST.total + ' Laurels for everyone who moved.')
+    : h('span', null, h('b', null, need.toLocaleString() + ' to go'), left ? ' · ' + (left + 1) + ' days left, about ' + Math.ceil(need / (left + 1)).toLocaleString() + ' minutes a day between you' : ' · last day!')));
+  c.appendChild(h('div', { class: 'qwho' }, mem.map(id => h('span', { class: 'qchip on', style: '--house:' + houseColor(id) }, M(id).name + ' ' + per(id).toLocaleString()))));
+  if (parent && !st.done) { const more = h('details', { class: 'fg-more' }, h('summary', null, 'Change the target')); more.appendChild(edit(q.target)); c.appendChild(more); }
+  return c;
+}
 function questCard() {
-  const today = AZ.today(), act = quests().filter(q => q.to >= today && q.from <= addDays(today, 7) && !questStatus(q).done), just = quests().filter(q => questStatus(q).done && q.to >= addDays(today, -2));
+  const today = AZ.today(), act = quests().filter(q => !q.monthly && q.to >= today && q.from <= addDays(today, 7) && !questStatus(q).done), just = quests().filter(q => !q.monthly && questStatus(q).done && q.to >= addDays(today, -2));
   if (!act.length && !just.length) return null;
   const c = card('🏔 FAMILY QUEST' + (act.length + just.length > 1 ? 'S' : ''), null, 'quest-card'); act.concat(just).forEach(q => c.appendChild(questRow(q))); return c;
 }
 function questPackCard() {
-  const c = card('🏔 FAMILY QUESTS', 'something special, together'), qs = quests().slice().reverse().slice(0, 6);
+  const c = card('🏔 FAMILY QUESTS', 'something special, together'), qs = quests().filter(q => !q.monthly).reverse().slice(0, 6);
   if (!qs.length) c.appendChild(h('p', { class: 'hint' }, 'Every so often a parent plans a special family hike, ride or outing. When the whole pack does it together, everyone gets +' + QUEST.eventAll + ' Laurels.'));
   qs.forEach(q => c.appendChild(questRow(q, true)));
   if (isPup(me())) {
@@ -4137,6 +4188,20 @@ function hcHead(id, date, right) {
   const rk = rankOf(yearAt(id, date)).rank;
   return h('div', { class: 'hc-hd' }, h('div', null, h('div', { class: 'hc-nm' }, M(id).name), h('div', { class: 'hc-rk' }, rk.icon + ' ' + rk.name + ' · ' + colorLabel(id))), right);
 }
+// The Iron Chain card (Chris, Dec 14, 2026: "a collectible card when the chain turns silver or gold"): the medal over the chain itself,
+// 15 interlocking links in the level's metal (bronze: the first two forged, silver: the whole row, gold: gold over silver). Colours are
+// inline so the shared picture matches.
+const HC_METAL = { bronze: ['#e0a46a', '#7a4a1e'], silver: ['#f4f6f8', '#7d8794'], gold: ['#ffe58a', '#9a6b10'], off: ['rgba(255,255,255,.18)', 'rgba(0,0,0,.25)'] };
+function hcChainArt(tier) {
+  const n = RULES.chainMax, W = 16 * n + 12, svg = s('svg', { class: 'hc-chainsvg', viewBox: '0 0 ' + W + ' 30', width: '100%', height: 30, 'aria-hidden': 'true' });
+  const metal = i => tier === 1 ? (i < BADGE.chain.tiers[0] ? 'bronze' : 'off') : tier === 2 ? 'silver' : 'gold';
+  for (let i = 0; i < n; i++) { const m = HC_METAL[metal(i)], odd = i % 2, x = 4 + i * 16, y = odd ? 9 : 5, w = 24, hh = odd ? 12 : 20;
+    svg.appendChild(s('rect', { x, y, width: w, height: hh, rx: hh / 2, fill: 'none', stroke: m[1], 'stroke-width': 6 }));
+    svg.appendChild(s('rect', { x, y, width: w, height: hh, rx: hh / 2, fill: 'none', stroke: m[0], 'stroke-width': 3.2 })); }
+  const label = tier === 1 ? 'First Links' : tier === 2 ? 'The Chain Turns Silver' : 'The Chain Turns Gold';
+  const art = hcArt(hcMedal('chain', tier, 104), label, 'm' + tier, true, tier === 3);
+  art.classList.add('chain'); art.appendChild(h('div', { class: 'hc-chainrow' }, svg)); return art;
+}
 function hcArt(medal, label, rb, big, sparkleRibbon) {
   return h('div', { class: 'hc-art' + (big ? ' big' : '') }, h('div', { class: 'hc-rays' }), hcGlitter(34), h('div', { class: 'hc-md' }, medal),
     h('div', { class: 'hc-rbw' }, h('span', { class: 'hc-rb ' + rb }, label, sparkleRibbon ? h('em', { class: 'hc-rg' }, hcGlitter(9)) : null)));
@@ -4209,9 +4274,10 @@ function drawCard(c) {
   if (c.kind === 'badge') {
     const b = BADGE[c.key], bv = badgeValues(id).find(x => x.key === c.key) || { v: 0, at: [] }, n = b.tiers[c.tier - 1];
     return hcShell('t' + c.tier + (c.tier === 3 ? ' gold' : ''), id, [hcHead(id, c.date, h('div', { class: 'hc-tier' }, BADGE_TIERS[c.tier].n)),
-      hcArt(hcMedal(c.key, c.tier, 132), 'New Badge', 'm' + c.tier, true),
+      c.key === 'chain' ? hcChainArt(c.tier) : hcArt(hcMedal(c.key, c.tier, 132), 'New Badge', 'm' + c.tier, true),
       h('div', { class: 'hc-bn' }, b.name),
-      h('div', { class: 'hc-decl' }, M(id).name + ' reached ' + BADGE_TIERS[c.tier].n + ': ' + n.toLocaleString() + ' ' + unitOf(b, n) + '. ' + b.what.split('. ')[0].replace(/\.$/, '') + '.'),
+      h('div', { class: 'hc-decl' }, c.key === 'chain' && c.tier > 1 ? M(id).name + ' forged ' + n + ' links and the chain turned ' + (c.tier === 2 ? 'silver, +' + RULES.chainSilverPts : 'gold, +' + RULES.chainGoldPts) + ' Laurels. Week after week, the Standard held.'
+        : M(id).name + ' reached ' + BADGE_TIERS[c.tier].n + ': ' + n.toLocaleString() + ' ' + unitOf(b, n) + '. ' + b.what.split('. ')[0].replace(/\.$/, '') + '.'),
       h('div', { class: 'hc-tiers' }, b.tiers.map((t, i) => { const got = i < c.tier, at = bv.at[i];
         return h('div', { class: 'hc-tr' + (got ? ' got' : '') }, hcMedal(c.key, i + 1, 46), h('b', null, BADGE_TIERS[i + 1].n), h('i', null, t.toLocaleString() + ' ' + unitOf(b, t)), h('i', null, got ? (at ? fmtShort(at) : '') : bv.v >= t ? '✓' : (t - bv.v).toLocaleString() + ' to go')); })),
       foot('THE HOWLER PACK · BADGE', fmtShort(c.date))], c.tier === 3);
@@ -4373,6 +4439,9 @@ function revealCards(list) {
   const close = openModal(list.length > 1 ? '🃏 ' + list.length + ' new cards!' : '🃏 A new card!', body, { onClose: () => { cardsOpen = false; } }); draw();
 }
 const CARD_CSS = `
+.hc-art.chain .hc-md { top: 2px; }
+.hc-chainrow { position: absolute; left: 8px; right: 8px; top: 112px; z-index: 3; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+.hc-chainsvg { display: block; }
 @property --sh { syntax: '<number>'; inherits: true; initial-value: .35; }
 .hc { width: 360px; height: 504px; position: relative; border-radius: 20px; overflow: hidden; font-family: Spectral, Georgia, serif; isolation: isolate; text-align: left; color: #3a2a14; line-height: 1.2; animation: hcSh 4.5s linear infinite; }
 .hc * { box-sizing: border-box; }
@@ -4661,6 +4730,7 @@ function renderPack(main) {
   main.appendChild(packSection(true));
   main.appendChild(raceCard(true));
   main.appendChild(challengeCard(false));
+  const fg = famGoalCard(); if (fg) main.appendChild(fg);
   main.appendChild(questPackCard());
   main.appendChild(h('button', { class: 'btn-primary', type: 'button', style: 'margin:0 0 12px', onclick: () => goChronicle() }, '📜 Open the Chronicle: like & comment on the pack\'s days'));
   const lw = addDays(weekKey(AZ.today()), -7);
@@ -4753,6 +4823,7 @@ const NEWS = [
   { v: 1, who: 'pup', dot: 'progress', title: 'badges & the weekly Primus', go: ['progress', '.badge-case', '🏅 See my badges'], cards: newsPup1 },
   { v: 1, who: 'proctor', dot: 'progress', title: 'badges, steps & the weekly Primus', go: ['progress', '.badge-case', '🏅 See my badges'], cards: newsAdult1 },
   { v: 2, who: 'all', dot: 'progress', title: 'cards & your binder', go: ['progress', '.cards-card', '🃏 See my cards'], cards: newsCards2 },
+  { v: 3, who: 'all', dot: 'pack', title: 'the chain', go: ['pack', '.card-chain', '🔗 See my chain'], cards: newsChain3 },
 ];
 function newsFor(id) { const w = isPup(id) ? 'pup' : 'proctor'; return NEWS.filter(n => n.who === w || n.who === 'all').slice(-1)[0] || null; }
 const newsMedals = arr => h('div', { class: 'news-medals' }, arr);
@@ -4826,6 +4897,24 @@ function newsCards2(id) {
       h('p', null, 'Cards are keepsakes. They don\'t add Laurels.')),
   ];
 }
+// v3 (Dec 14, 2026): the flat chain, its metals and the chain cards, plus the smaller things from the same review
+function newsChain3(id) {
+  const kid = isPup(id), sc = score(id), have = sc.chain, R_ = RULES, card = t => cardMini({ cid: 'news_chain_' + t, kind: 'badge', key: 'chain', tier: t, owner: id, date: AZ.today() });
+  return [
+    tourCard(h('div', { class: 'news-chain' }, chainStrip(sc)), kid ? 'New: Your chain 🔗' : 'New: How the chain works',
+      h('p', null, 'Every week you meet ', h('b', null, 'the Standard'), ' adds a ', h('b', null, 'link'), ' to your chain. Miss a week and you lose one link, not the whole chain. Holiday weeks never cost a link.'),
+      h('p', null, 'Meeting the Standard pays ', h('b', null, '+' + R_.chainPts + ' for every link you already have'), ', up to +' + R_.chainPts * R_.chainMax + ' at ' + R_.chainMax + ' links. It\'s the same for everyone, however hard your workouts are, so showing up every week is what counts.'),
+      h('p', { class: 'news-now' }, have ? (kid ? 'Your chain has ' : 'You have ') + have + (have === 1 ? ' link' : ' links') + ' right now.' : 'Meet the Standard this week to forge your first link.')),
+    tourCard(h('div', { class: 'news-two' }, h('div', { class: 'news-card' }, card(2)), h('div', { class: 'news-card' }, card(3))), 'Silver, then gold',
+      h('p', null, 'Your chain ', h('b', null, 'carries over'), ' from one season to the next. At ', h('b', null, R_.chainSilver + ' links'), ' it turns ', h('b', null, 'silver'), ' (+' + R_.chainSilverPts + ' once), and at ', h('b', null, R_.chainGold + ' links'), ' it turns ', h('b', null, 'gold'), ' (+' + R_.chainGoldPts + ' once).'),
+      h('p', null, 'Each one deals you an ', h('b', null, 'Iron Chain card'), ' for your binder, with your chain drawn on it.')),
+    tourCard('🐺', 'Also new',
+      h('p', null, h('b', null, '♛ The race'), ': tap ', h('b', null, 'Last week'), ', then ‹ to look back at any week since The Passage.'),
+      h('p', null, h('b', null, '🔥 Reactions'), ': when someone reacts to your comment, you\'ll hear about it' + (/Android/i.test(navigator.userAgent) ? ', on your phone too.' : '.')),
+      /Android/i.test(navigator.userAgent) ? h('p', null, h('b', null, '🔔 Sunday night'), ': with notifications on, a heads-up when the weekly Primus is close.') : null,
+      h('p', null, 'And the app is faster, especially the Pack tab.')),
+  ];
+}
 let newsOpen = false;
 function openNews(id) {
   const n = newsFor(id); if (!n) return;
@@ -4886,6 +4975,7 @@ function openCodex() {
     ['Together: 2+ of you log the same activity', '+' + RULES.together + ' (2/day)'],
     ['🏔 Family quest, special outing: everyone listed does it together by the date (only some of you: +' + QUEST.eventSome + ' each)', '+' + QUEST.eventAll + ' each'],
     ['🏔 Family quest, team total: the family\'s minutes reach the target by the date', '+' + QUEST.total + ' each'],
+    ['🎯 Family goal for the month: everyone\'s minutes add up to the target a parent sets', '+' + QUEST.total + ' each who moved'],
     ['📜 Chronicle: ❤️ like someone\'s day or milestone · 💬 comment (a few real words). The person you praise doesn\'t earn; you do. Nothing for your own posts, replies or reactions (❤️ 🔥 💪 😂 on a comment).', '+' + RULES.like + ' · +' + RULES.comment + ' (' + RULES.praiseDailyMax + '/day)'],
     ['🎯 Monthly goal · Season goal. December and The Passage share one set of goals, which earn no Laurels (for pride only) so no one pulls ahead on goals; paying goals start in January. A goal counts when its target is at least ' + Math.round(RULES.goalFloor * 100) + '% of your usual pace (the editor shows the number).', '+' + P.goalMonth + ' · +' + P.goalSeason],
     ['💪 Comeback week: meet the Standard the week after you missed it', '+' + RULES.comeback],
@@ -5054,7 +5144,17 @@ async function enableNotifications() {
 }
 function swConfig() {
   if (!navigator.serviceWorker || !navigator.serviceWorker.controller || PREVIEW) return;
-  navigator.serviceWorker.controller.postMessage({ type: 'CONFIG', config: { on: !!Store.get('notify', false), gistId: Sync.id(), token: Sync.token(), file: Sync.filename, me: me(), name: M(me()).name } });
+  const on = !!Store.get('notify', false);
+  navigator.serviceWorker.controller.postMessage({ type: 'CONFIG', config: { on, gistId: Sync.id(), token: Sync.token(), file: Sync.filename, me: me(), name: M(me()).name, race: on ? raceSnap() : null } });
+}
+// 🔔 Sunday-night race alert (Dec 14, 2026 review): the service worker can't score, so each open and sync hands it this week's race as
+// it stands. On Sunday evening it sends one heads-up if the weekly Primus is within a strong day's Laurels (RACE_DAY_MAX). Never about bodies.
+function raceSnap() {
+  try { const t = AZ.today(), wk = weekKey(t), id = me(); if (!id || preseason() || t < SEASONS[0].start) return null;
+    const g = weekGap(id, wk), ps = weekScores(wk), second = ps.find(x => x.id !== id), walk = Math.round(previewGain(id, { act: 'walk', min: R(id).activeMin }) || 0);
+    const close = g.kind === 'tied' || (g.kind === 'behind' && g.gap <= RACE_DAY_MAX) || (g.kind === 'lead' && g.lead <= RACE_DAY_MAX);
+    return { wk, day: t, kind: g.kind, gap: g.gap || 0, lead: g.lead || 0, close, leader: g.leader ? nameList(g.leader) : '', chaser: second && g.kind === 'lead' ? M(second.id).name : '', walk, min: R(id).activeMin };
+  } catch (e) { return null; }
 }
 
 // ───────────────────────── First run
@@ -5121,7 +5221,7 @@ function render() {
   const nCheer = unseenCheers().length, dotTab = newsDot(id);
   [['today', '🏠', 'Today'], ['progress', '📈', 'Progress'], ['goals', '🎯', 'Goals'], ['pack', '🐺', 'Pack'], ['chronicle', '📜', 'Chronicle']].forEach(t => tb.appendChild(h('button', { class: TAB === t[0] ? 'on' : '', type: 'button', 'aria-current': TAB === t[0] ? 'page' : null, onclick: () => go(t[0]) }, h('span', { 'aria-hidden': 'true' }, t[1]), t[2], t[0] === 'chronicle' && nCheer ? h('i', { class: 'tab-badge', 'aria-label': nCheer + ' new for you' }, String(nCheer)) : t[0] === dotTab ? h('i', { class: 'tab-new', 'aria-label': 'Something new here' }, 'NEW') : null)));
   updateBadge();
-  if (!PREVIEW && !toastNewCheers.done) { toastNewCheers.done = true; setTimeout(toastNewCheers, 900); }
+  if (!PREVIEW && !toastNewCheers.done) { toastNewCheers.done = true; setTimeout(toastNewCheers, 900); setTimeout(toastNewReacts, 3500); }
   const fab = document.getElementById('fab'); fab.hidden = false; fab.className = 'fab icon-fab'; fab.setAttribute('aria-label', isPup(id) ? 'I moved! Log something' : 'Log a workout');
   clear(fab).appendChild(h('img', { src: 'icon-192.png', alt: '' })); fab.appendChild(h('span', { class: 'plus', 'aria-hidden': 'true' }));
   try {
@@ -5209,6 +5309,18 @@ function tipSpotlight(id, sc) {
   if (open) return { icon: GOAL_TYPES[open.g.type].icon, title: (GOAL_TYPES[open.g.type].step === 0.5 ? open.st.v.toFixed(1) : open.st.v) + ' of ' + GOAL_TYPES[open.g.type].label(open.g.target), sub: (goalPts(id, sc0) ? '+' + goalPts(id, sc0) + ' Laurels when done' : 'for pride') + (open.st.onPace ? ' · on pace' : ' · a little behind'), go: () => go('goals') };
   return null;
 }
+// New reactions to your comments (Dec 14, 2026 review): a small toast, once per reaction per phone. Not a cheer: no badge, no Laurels.
+// The first run on a phone is quiet (marks what's there), so old reactions don't pour in.
+function toastNewReacts() {
+  if (PREVIEW || !me() || document.querySelector('.modal-back, .cheer-toast')) return;
+  const told = Local.get('reacts_told', null), mine = all('react').filter(r => r.to === me() && r.from !== me()), key = r => r.id + r.emoji;
+  if (!told) { Local.set('reacts_told', Object.fromEntries(mine.map(r => [key(r), 1]))); return; }
+  const fresh = mine.filter(r => !told[key(r)] && r.date >= addDays(AZ.today(), -7));
+  Local.set('reacts_told', Object.fromEntries(mine.map(r => [key(r), 1])));   // only what still exists, so it never grows
+  if (!fresh.length) return;
+  const who = [...new Set(fresh.map(r => r.from))], on = [...new Set(fresh.map(r => r.on))], last = rec(fresh[fresh.length - 1].on);
+  toast(fresh.map(r => r.emoji).slice(0, 4).join('') + ' ' + nameList(who) + ' reacted to your ' + (on.length > 1 ? on.length + ' comments' : 'comment'), last ? 'See it' : null, last ? () => openPostFor(last, false) : null);
+}
 function toastNewCheers() {
   const told = Local.get('cheers_told', {}), fresh = unseenCheers().filter(c => !told[c.id]); if (!fresh.length) return;
   fresh.forEach(c => told[c.id] = 1); Local.set('cheers_told', told);
@@ -5228,8 +5340,8 @@ function cheerToast(fresh) {
   const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show');   // the cheer gets the spotlight
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
-function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.20 · Dec 14, 2026';
+function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
+const APP_VERSION = 'v2.21 · Dec 14, 2026';
 boot();
 
 </script>

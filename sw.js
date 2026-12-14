@@ -2,7 +2,7 @@
    - offline app shell (network first for the page, so updates land quickly)
    - share target: Peloton app → Share → Howler Pack hands the screenshot/text to the workout reader
    - background check (Periodic Background Sync on installed Android apps): cheers for you + an evening nudge */
-const SHELL = 'pack-shell-v2';
+const SHELL = 'pack-shell-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './fuel-icon.png', './ortiz-drive.js'];
 const TZ = 'America/Phoenix';
 
@@ -56,12 +56,13 @@ async function check() {
   } catch (e) { return; }
   const recs = Object.values(data.records || {}).filter(r => !r.deleted), names = {};
   recs.filter(r => r.type === 'member').forEach(m => { names[m.mid] = m.name; });
-  const seen = await getJSON('seen', null), now = azNow(), first = !seen, next = { ids: {}, nudged: (seen && seen.nudged) || '' };
-  const cheers = recs.filter(r => (r.type === 'cheer' || r.type === 'like' || r.type === 'comment') && (r.tos || [r.to]).includes(cfg.me) && r.from !== cfg.me);
+  const seen = await getJSON('seen', null), now = azNow(), first = !seen, next = { ids: {}, nudged: (seen && seen.nudged) || '', raced: (seen && seen.raced) || '' };
+  const recent = addDays(now.day, -2);   // reactions are new to the worker: only recent ones, so the first check doesn't pour out old ones
+  const cheers = recs.filter(r => (r.type === 'cheer' || r.type === 'like' || r.type === 'comment' || (r.type === 'react' && r.date >= recent)) && (r.tos || [r.to]).includes(cfg.me) && r.from !== cfg.me);
   cheers.forEach(c => { next.ids[c.id] = 1; });
   if (!first) {
     const fresh = cheers.filter(c => !seen.ids[c.id]).slice(-3);
-    for (const c of fresh) await self.registration.showNotification((names[c.from] || 'Family') + (c.type === 'like' ? ' liked your day ❤️' : c.type === 'comment' ? ' commented on your day 💬' : c.reply ? ' sent you a ❤️ back' : ' cheered you ' + c.emoji), { body: c.type === 'like' ? (c.about || 'Open the Chronicle') : c.type === 'comment' ? c.text : c.reply ? 'They loved your cheer.' : (c.about ? 'For your ' + c.about + '. ' : '') + (c.text || 'Keep going!'), icon: './icon-192.png', badge: './icon-192.png', tag: 'cheer-' + c.id });
+    for (const c of fresh) await self.registration.showNotification((names[c.from] || 'Family') + (c.type === 'react' ? ' reacted ' + c.emoji + ' to your comment' : c.type === 'like' ? ' liked your day ❤️' : c.type === 'comment' ? ' commented on your day 💬' : c.reply ? ' sent you a ❤️ back' : ' cheered you ' + c.emoji), { body: c.type === 'react' ? 'Open the Chronicle to see it.' : c.type === 'like' ? (c.about || 'Open the Chronicle') : c.type === 'comment' ? c.text : c.reply ? 'They loved your cheer.' : (c.about ? 'For your ' + c.about + '. ' : '') + (c.text || 'Keep going!'), icon: './icon-192.png', badge: './icon-192.png', tag: 'cheer-' + c.id });
   }
   // Workouts someone else logged for you (a family walk, taekwondo): a heads-up so you can say "I wasn't there"
   const forMe = recs.filter(r => r.type === 'workout' && r.member === cfg.me && r.by && r.by !== cfg.me);
@@ -77,8 +78,17 @@ async function check() {
     next.nudged = now.day;
     await self.registration.showNotification('Still time to move today 🐺', { body: 'A walk with the dogs counts, ' + (cfg.name || 'Howler') + '.', icon: './icon-192.png', badge: './icon-192.png', tag: 'nudge' });
   }
+  // Sunday-night race alert: the page hands over this week's race at each open and sync (raceSnap). Only a close race, only a snapshot
+  // from this weekend, once a Sunday, 4–9 pm.
+  const race = cfg.race, sunday = new Date(now.day + 'T12:00:00Z').getUTCDay() === 0;
+  if (sunday && now.hour >= 16 && now.hour < 21 && race && race.close && race.wk === addDays(now.day, -6) && race.day >= addDays(now.day, -1) && next.raced !== now.day) {
+    next.raced = now.day;
+    const t = race.kind === 'behind' ? race.leader + ' leads you by ' + race.gap.toLocaleString() + ' for the Primus' : race.kind === 'tied' ? 'You share the top of the Primus race' : race.chaser ? race.chaser + ' is ' + race.lead.toLocaleString() + ' behind you for the Primus' : 'The Primus race is close';
+    await self.registration.showNotification(t + ' 🐺', { body: 'Tonight decides it.' + (race.walk > 0 ? ' A ' + race.min + '-minute walk is worth about +' + race.walk + '.' : '') + ' (As of when you last opened the Pack.)', icon: './icon-192.png', badge: './icon-192.png', tag: 'race' });
+  }
   await putJSON('seen', next);
 }
+function addDays(k, n) { const d = new Date(k + 'T12:00:00Z'), p = x => (x < 10 ? '0' : '') + x; d.setUTCDate(d.getUTCDate() + n); return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()); }
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
