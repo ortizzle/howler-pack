@@ -1312,7 +1312,7 @@ function openMeritList(id, by) {
       body.appendChild(h('div', { class: 'pb-head' }, c.ic + ' ' + c.name + ' · ' + sum(c.items).toLocaleString(), c.sub ? h('small', null, ' ' + c.sub) : null));
       if (!c.items.length) { body.appendChild(h('p', { class: 'hint' }, 'Nothing yet.')); return; }
       const list = h('div'), rows = c.items.slice().sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
-      const row = e => h('div', { class: 'pb-row' }, h('span', { class: 'pb-d' }, per === 'week' ? DOWS[dow(e.date)] : fmtShort(e.date)), h('span', { class: 'pb-l' }, hideWt && c.k === 'progress' && !/^Best effort week/.test(e.label) ? 'Progress milestone' : e.label), h('b', null, '+' + Math.round(e.pts)));
+      const row = e => h('div', { class: 'pb-row' }, h('span', { class: 'pb-d' }, per === 'week' ? DOWS[dow(e.date)] : fmtShort(e.date)), h('span', { class: 'pb-l' }, hideWt && c.k === 'progress' && !/^Best effort week/.test(e.label) && !(e.label === 'Weekly weigh-in' && !pupView) ? 'Progress milestone' : e.label), h('b', null, '+' + Math.round(e.pts)));
       rows.slice(0, 8).forEach(e => list.appendChild(row(e)));
       if (rows.length > 8) list.appendChild(h('button', { class: 'btn-ghost mb-more', type: 'button', onclick: ev => { ev.currentTarget.remove(); rows.slice(8).forEach(e => list.appendChild(row(e))); } }, 'Show all ' + rows.length));
       body.appendChild(list);
@@ -1334,7 +1334,7 @@ function ptIcon(e) { const l = e.label;
   if (/^👟/.test(l)) return '👟'; if (/checkpoint|[Rr]ace/.test(l)) return '🏁'; if (/[Gg]oal/.test(l)) return '🎯'; if (/[Qq]uest/.test(l)) return '🗺'; if (/[Cc]omeback/.test(l)) return '💪';
   if (/[Ww]eigh/.test(l)) return '⚖️'; if (/best/i.test(l)) return '🔥'; if (/[Ss]tripe|[Bb]elt/.test(l)) return '🥋'; return '🏅'; }
 function ptLabel(e, id, hideWt) { const l = e.label, you = id === me(), kidView = isPup(me());
-  if (e.cat === 'progress' && hideWt && !/^Best effort week/.test(l)) return 'Progress milestone';
+  if (e.cat === 'progress' && hideWt && !/^Best effort week/.test(l) && !(l === 'Weekly weigh-in' && !kidView)) return 'Progress milestone';
   if (l === 'Active Day') return 'Active Day: ' + (you ? 'you' : M(id).name) + ' moved ' + R(id).activeMin + '+ minutes';
   if (/^Chain bonus ×([\d.]+)/.test(l)) return 'Chain bonus ×' + l.match(/×([\d.]+)/)[1] + ': the Standard met weeks in a row';
   if (l === 'Weekly Standard met') return 'Weekly Standard met: ' + R(id).standardDays + ' Active Days';
