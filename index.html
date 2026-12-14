@@ -785,8 +785,10 @@ const Local = {
 const PREVIEW_TODAY = '2026-12-18';
 const AZ = {
   tz: 'America/Phoenix',
-  today() { return PREVIEW ? PREVIEW_TODAY : new Intl.DateTimeFormat('en-CA', { timeZone: this.tz }).format(new Date()); },
-  hour() { return PREVIEW ? 12 : +new Intl.DateTimeFormat('en-US', { timeZone: this.tz, hour: 'numeric', hour12: false }).format(new Date()) % 24; },
+  // The formatters are built once: today() runs on every cached lookup (memo), thousands of times a screen.
+  _d: null, _h: null,
+  today() { return PREVIEW ? PREVIEW_TODAY : (this._d || (this._d = new Intl.DateTimeFormat('en-CA', { timeZone: this.tz }))).format(new Date()); },
+  hour() { return PREVIEW ? 12 : +(this._h || (this._h = new Intl.DateTimeFormat('en-US', { timeZone: this.tz, hour: 'numeric', hour12: false }))).format(new Date()) % 24; },
 };
 const pad2 = n => (n < 10 ? '0' : '') + n;
 function toD(k) { const p = k.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
@@ -813,7 +815,14 @@ function stamp(id) { const prev = DB.records[id]; return Math.max(Date.now(), pr
 function put(rec) { rec.updatedAt = stamp(rec.id); DB.records[rec.id] = rec; changed(); return rec; }
 function putMany(list) { list.forEach(r => { r.updatedAt = stamp(r.id); DB.records[r.id] = r; }); changed(); }
 function del(id) { const r = DB.records[id]; if (!r) return; DB.records[id] = Object.assign({}, r, { deleted: true, updatedAt: stamp(id) }); changed(); }
-function all(type) { const out = []; for (const id in DB.records) { const r = DB.records[id]; if (r.type === type && !r.deleted) out.push(r); } return out; }
+// Live records of one type. One pass over the store per data version builds every type's list; callers get their own copy,
+// so a caller that sorts it can't reorder anyone else's. (Anything that adds or removes records must bump _ver, as put/del do.)
+// It also rebuilds if DB.records itself was swapped (preview, restore) without a bump.
+function all(type) {
+  const t = memo('bytype', () => ({}));
+  if (t.src !== DB.records) { t.src = DB.records; t.m = {}; for (const id in DB.records) { const r = DB.records[id]; if (!r.deleted) (t.m[r.type] = t.m[r.type] || []).push(r); } }
+  return (t.m[type] || []).slice();
+}
 function rec(id) { const r = DB.records[id]; return r && !r.deleted ? r : null; }
 function changed() { _ver++; if (!PREVIEW) { Store.set('data', DB); Store.set('dirty', 1); Sync.soon(); } }
 
@@ -1175,7 +1184,16 @@ function nextSeason(se) { return SEASONS[SEASONS.indexOf(se) + 1] || null; }
 
 // ───────────────────────── Scoring (cached per data version)
 const _cache = {};
-function memo(key, fn) { const k = key + '@' + _ver + '@' + AZ.today(); if (!(k in _cache)) { if (Object.keys(_cache).length > 400) for (const x in _cache) delete _cache[x]; _cache[k] = fn(); } return _cache[k]; }
+// Dry runs (previews of what a workout would earn) put a temporary record in, score, then take it out. They run under a
+// version of their own and put the real one back after, so the cache built before the dry run is still good afterwards
+// (bumping _ver instead threw every score away: the Pack tab ran ~24 dry runs and re-scored everyone each time).
+let _dryV = 0;
+function dryBump() { _ver = -(++_dryV); }
+function dry(fn) { const v = _ver; try { return fn(); } finally { _ver = v; } }
+let _cacheN = 0;
+function memo(key, fn) { const k = key + '@' + _ver + '@' + AZ.today(); if (!(k in _cache)) { if (++_cacheN > 400) { for (const x in _cache) delete _cache[x]; _cacheN = 1; } _cache[k] = fn(); } return _cache[k]; }
+// Everyone's copy of each group workout, by group id (one pass per data version instead of a full scan per workout)
+function groupOf(g) { return (memo('groups', () => { const m = {}; all('workout').forEach(x => { if (x.group) (m[x.group] = m[x.group] || []).push(x); }); return m; })[g]) || []; }
 function workoutsOf(id, a, b) { return all('workout').filter(w => w.member === id && w.date >= a && w.date <= b); }
 
 // Day map: minutes, MET-minutes, effort points, active? — the basis for everything else
@@ -1205,7 +1223,7 @@ function score(id, se) {
     Object.keys(dm).sort().forEach(day => { const d = dm[day];
       d.list.forEach(w => {
         add(day, 'effort', actLabel(w) + ' · ' + w.min + ' min' + (pup ? '' : ' · ' + w._met.met.toFixed(1) + ' MET') + (w.by && w.by !== id ? ' (added by ' + M(w.by).name + ')' : ''), w._eff, { w: w.id });
-        if (w.group && d.tog < RULES.togetherDailyMax) { d.tog++; const others = all('workout').filter(x => x.group === w.group && x.member !== id).map(x => M(x.member).name); if (others.length) add(day, 'together', 'Together with ' + others.join(' & '), RULES.together, { w: w.id }); }
+        if (w.group && d.tog < RULES.togetherDailyMax) { d.tog++; const others = groupOf(w.group).filter(x => x.member !== id).map(x => M(x.member).name); if (others.length) add(day, 'together', 'Together with ' + others.join(' & '), RULES.together, { w: w.id }); }
       }); });
     // consistency, Standard, chain
     // The chain carries across seasons (Chris, Dec 14, 2026); `best` remembers the longest it has ever been, so the
@@ -1850,7 +1868,7 @@ function postCard(p) {
     const det = h('div', { class: 'post-breakdown', hidden: true }, who.map((x, i) => [who.length > 1 ? h('div', { class: 'pb-head', style: 'color:' + houseColor(x) }, M(x).name + ' · +' + dls[i].pts) : null, dls[i].lines.map(e => h('div', { class: 'post-bd-row' }, h('span', null, e.label), h('b', null, '+' + Math.round(e.pts))))]));
     head.appendChild(h('button', { class: 'post-pts', type: 'button', 'aria-label': 'Laurels, show the breakdown', onclick: () => { det.hidden = !det.hidden; } }, '+' + lo + (hi > lo ? '–' + hi : '') + ' 🌿 ›'));
     c.appendChild(head);
-    c.appendChild(h('div', { class: 'post-body' }, p.items.map(w => { const crew = w.group ? all('workout').filter(x => x.group === w.group && x.member !== p.member).map(x => M(x.member).name) : [];
+    c.appendChild(h('div', { class: 'post-body' }, p.items.map(w => { const crew = w.group ? groupOf(w.group).filter(x => x.member !== p.member).map(x => M(x.member).name) : [];
       const mine = w.member === me() ? w : w.group ? all('workout').find(x => x.group === w.group && x.member === me()) : null;   // your own copy: your heart rate, calories, notes (Chris, Dec 8, 2026)
       return h('div', { class: 'post-item' }, h('span', null, (ACT[w.act] ? ACT[w.act].icon : '•') + ' ' + (w.title ? w.title + ' · ' : '') + actLabel(w) + ' · ' + w.min + ' min'), crew.length && postTo(p).length < 2 ? h('small', null, ' with ' + crew.join(' & ')) : null,
         mine ? h('button', { class: 'post-edit', type: 'button', 'aria-label': 'Edit my ' + actLabel(w) + ': heart rate, calories, notes', onclick: () => { const x = rec(mine.id); if (x) openLog({ edit: x }); } }, '✎ Mine') : null); })));
@@ -2085,11 +2103,11 @@ function logGroup(ids, base) {
 function undoLog(ids) { ids.forEach(del); render(); }
 function isSolo(act) { return ACT[act] && ACT[act].group === 'Peloton'; }
 // Who joined you the last time you did this activity (for a one-tap "same as last time")
-function lastCrew(act) { const w = all('workout').filter(x => x.member === me() && x.act === act && x.group).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]; return w ? all('workout').filter(x => x.group === w.group && x.member !== me()).map(x => x.member).filter(id => rec('member_' + id)) : []; }
+function lastCrew(act) { const w = all('workout').filter(x => x.member === me() && x.act === act && x.group).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]; return w ? groupOf(w.group).filter(x => x.member !== me()).map(x => x.member).filter(id => rec('member_' + id)) : []; }
 // What a workout would earn today, scored by the real rules (dry run: nothing is saved or synced)
 function previewGain(id, rec) {
-  let g; try { g = gainFor([id], () => { DB.records.__calc = Object.assign({ id: '__calc', type: 'workout', member: id, date: AZ.today(), felt: 'normal', by: id, createdAt: Date.now() }, rec); _ver++; }); }
-  finally { delete DB.records.__calc; _ver++; } return g[id];
+  return dry(() => { let g; try { g = gainFor([id], () => { DB.records.__calc = Object.assign({ id: '__calc', type: 'workout', member: id, date: AZ.today(), felt: 'normal', by: id, createdAt: Date.now() }, rec); dryBump(); }); }
+  finally { delete DB.records.__calc; } return g[id]; });
 }
 // Your usual intensity for an activity/class: speed, incline or watts from your latest entry that had them
 function myPace(id, act, cls) {
@@ -2102,13 +2120,13 @@ function myPace(id, act, cls) {
 // Add up a plan (Chris, Nov 30, 2026: "add up some workouts to see how I might do"): dry-run several workouts today together
 function planGain(id, items) {
   const wk = weekKey(AZ.today()), se = currentSeason(), base = score(id, se).total, pBase = primusPoints(id, wk), steps = [];
-  let out;
+  let out; const v0 = _ver;
   try {
-    items.forEach((it, i) => { DB.records['__plan' + i] = { id: '__plan' + i, type: 'workout', member: id, date: AZ.today(), act: it.act, min: it.min, felt: 'normal', by: id, createdAt: Date.now() + i, detail: it.cls ? { cls: it.cls } : null }; _ver++;
+    items.forEach((it, i) => { DB.records['__plan' + i] = { id: '__plan' + i, type: 'workout', member: id, date: AZ.today(), act: it.act, min: it.min, felt: 'normal', by: id, createdAt: Date.now() + i, detail: it.cls ? { cls: it.cls } : null }; dryBump();
       steps.push(score(id, se).total - base - (steps.length ? steps.reduce((a, b) => a + b, 0) : 0)); });
     const d = days(id, se)[AZ.today()] || { min: 0, active: false }, sc = score(id, se);
     out = { total: Math.round(sc.total - base), primus: Math.round(primusPoints(id, wk) - pBase), steps: steps.map(Math.round), active: !!d.active, min: d.min, weekActive: sc.cur.active, need: sc.cur.need, std: sc.cur.standard };
-  } finally { items.forEach((it, i) => delete DB.records['__plan' + i]); _ver++; }
+  } finally { items.forEach((it, i) => delete DB.records['__plan' + i]); _ver = v0; }
   return out;
 }
 // Calories for the calculator (Chris, Dec 7, 2026: "I'd like to do a walk, but not sure the estimated calories"). Parents only.
@@ -2131,10 +2149,11 @@ function calcRec(id, act, cls, mins) {
 // ledger diff the celebration splash uses, on a dry run (temporary __calc record, never saved).
 function previewBreakdown(id, rec) {
   const s = celebSnap(id), full = Object.assign({ id: '__calc', type: 'workout', member: id, date: AZ.today(), felt: 'normal', by: id, createdAt: Date.now() }, rec); let out;
-  try { DB.records.__calc = full; _ver++;
+  const v0 = _ver;
+  try { DB.records.__calc = full; dryBump();
     const R_ = celebRows(id, ledgerDiff(id, s.map, [s.se]), full), sc = score(id), d = days(id, sc.se)[AZ.today()] || { min: 0, active: false };
     out = Object.assign(R_, { rank: sc.rank.i > s.rank ? sc.rank.rank : null, primus: isPrimus(id) && !s.primus, gap: primusGap(id), wprimus: isWeekPrimus(id) && !s.wprimus, wgap: weekGap(id), active: d.active, min: d.min, wk: sc.cur });
-  } finally { delete DB.records.__calc; _ver++; }
+  } finally { delete DB.records.__calc; _ver = v0; }
   return out;
 }
 function openCalc() {
@@ -2406,11 +2425,11 @@ function openLog(preset) {
   }
   function upd() {
     let g; // dry run: temporary records, never saved or synced
-    const saved = ed ? DB.records[ed.id] : null;
+    const saved = ed ? DB.records[ed.id] : null, v0 = _ver;
     try { g = gainFor(f.crew, () => { const now = Date.now();
       if (ed) DB.records[ed.id] = Object.assign({}, ed, base());
-      else f.crew.forEach((id, i) => { DB.records['__tmp' + i] = Object.assign({ id: '__tmp' + i, type: 'workout', member: id, group: f.crew.length > 1 ? '__tmpg' : null, createdAt: now }, base()); }); _ver++; }); }
-    finally { if (ed) DB.records[ed.id] = saved; else f.crew.forEach((id, i) => delete DB.records['__tmp' + i]); _ver++; }
+      else f.crew.forEach((id, i) => { DB.records['__tmp' + i] = Object.assign({ id: '__tmp' + i, type: 'workout', member: id, group: f.crew.length > 1 ? '__tmpg' : null, createdAt: now }, base()); }); dryBump(); }); }
+    finally { if (ed) DB.records[ed.id] = saved; else f.crew.forEach((id, i) => delete DB.records['__tmp' + i]); _ver = v0; }
     clear(preview).appendChild(h('div', { class: 'gain' }, f.crew.map(i => h('span', null, h('b', null, (g[i] >= 0 ? '+' : '') + g[i]), ' ' + M(i).name + (ed ? ' (change)' : '')))));
     if (!isPup(f.crew[0])) { const mm = metFor(base()); preview.appendChild(h('div', { class: 'hint' }, ACT[f.act].name + ' ≈ ' + mm.met.toFixed(1) + ' MET · ' + mm.how)); }
     if (preseason() || practice()) preview.appendChild(h('div', { class: 'hint' }, 'Practice Week: these points are for fun and reset ' + fmtShort(SEASONS[0].start) + ' when The Passage starts.'));
@@ -2687,7 +2706,7 @@ function primusGap(id, wk) {
 }
 // Laurels a workout would add toward the Primus (dry run, nothing saved)
 function primusGain(id, w) { const wk = weekKey(AZ.today()), before = primusPoints(id, wk); let after = before;
-  try { DB.records.__calc = Object.assign({ id: '__calc', type: 'workout', member: id, date: AZ.today(), felt: 'normal', by: id, createdAt: Date.now() }, w); _ver++; after = primusPoints(id, wk); } finally { delete DB.records.__calc; _ver++; } return Math.round(after - before); }
+  const v0 = _ver; try { DB.records.__calc = Object.assign({ id: '__calc', type: 'workout', member: id, date: AZ.today(), felt: 'normal', by: id, createdAt: Date.now() }, w); dryBump(); after = primusPoints(id, wk); } finally { delete DB.records.__calc; _ver = v0; } return Math.round(after - before); }
 function primusIdeas(id) {
   const r = R(id), pup = isPup(id), ideas = [], seen = {}, add = (act, min, cls) => { const k = act + (cls || '') + min; if (seen[k] || !ACT[act]) return; seen[k] = 1; ideas.push({ act, min, cls, gain: primusGain(id, { act, min, detail: cls ? { cls } : null }) }); };
   topUsuals(id).slice(0, 3).forEach(u => add(u.act, u.min, u.cls)); add('walk', r.activeMin, null); add(pup ? 'play' : 'walk', 45, null); if (!pup) add('tread', 20, 'run');
@@ -2808,7 +2827,7 @@ function playerCard(sc, isPrimus, place, stand) {
     if (!ws.length) inner.appendChild(h('p', { class: 'hint' }, 'Nothing logged yet.'));
     if (ws.length && canEdit) inner.appendChild(h('p', { class: 'hint', style: 'margin:0 0 4px' }, 'Tap an entry to edit it or add stats.'));
     ws.forEach(w => { const txt = [(ACT[w.act] ? ACT[w.act].icon : '') + ' ' + (w.title || actLabel(w)) + ' · ' + w.min + ' min',
-        h('small', null, (w.group ? 'with ' + all('workout').filter(x => x.group === w.group && x.member !== id).map(x => M(x.member).name).join(' & ') : 'solo') + (w.by && w.by !== id ? ' · added by ' + M(w.by).name : '') + (w.pelotonId || w.source === 'peloton' ? ' · Peloton ✓' + ((w.overrides || []).length ? ' · ' + w.overrides.length + ' edited' : '') : '')),
+        h('small', null, (w.group ? 'with ' + groupOf(w.group).filter(x => x.member !== id).map(x => M(x.member).name).join(' & ') : 'solo') + (w.by && w.by !== id ? ' · added by ' + M(w.by).name : '') + (w.pelotonId || w.source === 'peloton' ? ' · Peloton ✓' + ((w.overrides || []).length ? ' · ' + w.overrides.length + ' edited' : '') : '')),
         statsLine(w) ? h('small', null, statsLine(w)) : null, cheersOn(w).length ? h('small', { class: 'cheer-for' }, '📣 ' + cheersOn(w).map(c => c.emoji + ' ' + M(c.from).name).join(' · ')) : null, w.note ? h('small', { class: 'note-line' }, '“' + w.note + '”') : null];
       list.appendChild(h('div', { class: 'annal' }, h('span', { class: 'ad' }, fmtShort(w.date)),
       canEdit ? h('button', { class: 'll annal-edit', type: 'button', 'aria-label': 'Edit ' + actLabel(w) + ' on ' + fmtDow(w.date), onclick: () => openLog({ edit: w }) }, txt) : h('span', { class: 'll' }, txt),
@@ -2913,7 +2932,7 @@ function newForYou() {
   const markSeen = ids => { const s2 = Local.get('seen', {}); ids.forEach(i => s2[i] = 1); Local.set('seen', s2); };
   const c = h('div', { class: 'card newfor-list' }, h('div', { class: 'card-t' }, h('span', null, '📬 ADDED FOR YOU'), h('button', { class: 'chip-btn', type: 'button', onclick: () => { markSeen(mine.map(w => w.id)); render(); } }, 'All good ✓')));
   mine.slice(-4).forEach(w => c.appendChild(h('div', { class: 'newfor-row' },
-    h('span', { class: 'll' }, M(w.by).name + ' added ' + ACT[w.act].icon + ' ' + actLabel(w) + ' · ' + w.min + ' min', h('small', null, fmtDow(w.date) + (w.group ? ' · with ' + all('workout').filter(x => x.group === w.group && x.member !== me()).map(x => M(x.member).name).join(' & ') : ''))),
+    h('span', { class: 'll' }, M(w.by).name + ' added ' + ACT[w.act].icon + ' ' + actLabel(w) + ' · ' + w.min + ' min', h('small', null, fmtDow(w.date) + (w.group ? ' · with ' + groupOf(w.group).filter(x => x.member !== me()).map(x => M(x.member).name).join(' & ') : ''))),
     h('button', { class: 'chip-btn', type: 'button', onclick: () => { markSeen([w.id]); del(w.id); render(); toast('Removed from your log', 'Undo', () => { put(Object.assign({}, w, { deleted: false })); render(); }); } }, 'I wasn\'t there'))));
   return c;
 }
@@ -3641,7 +3660,7 @@ function rangeDays(id, a, b) { const end = b < AZ.today() ? b : AZ.today(); retu
 // `items` lists what's behind a tapped bar, for the card under the chart.
 function exWorkoutRows(id, a, b, keep) {
   return workoutsOf(id, a, b).filter(keep).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (x.createdAt || '') < (y.createdAt || '') ? -1 : 1).map(w => {
-    const mates = w.group ? all('workout').filter(x => x.group === w.group && x.member !== id).map(x => M(x.member) ? M(x.member).name : '').filter(Boolean) : [];
+    const mates = w.group ? groupOf(w.group).filter(x => x.member !== id).map(x => M(x.member) ? M(x.member).name : '').filter(Boolean) : [];
     const sub = [a === b ? '' : fmtDow(w.date), w.title, mates.length ? 'with ' + (mates.length > 1 ? mates.slice(0, -1).join(', ') + ' & ' + mates[mates.length - 1] : mates[0]) : ''].filter(Boolean).join(' · ');
     return { act: w.act, name: (ACT[w.act] ? ACT[w.act].icon + ' ' : '') + actLabel(w), sub, v: moveMin(w), txt: moveMin(w) + ' min' }; });
 }
@@ -5058,7 +5077,7 @@ function renderWelcome(main) {
 let _saved = null;
 function enterPreview() {
   _saved = { DB, me: me() }; PREVIEW = true; for (const k in PREVIEW_MEM) delete PREVIEW_MEM[k];
-  DB = { records: {} }; ensureFamily(); Local.set('me', _saved.me || 'chris'); seedSample(); _ver++; TAB = 'today'; render(); scrollTo(0, 0); setTimeout(laterSplash, 800);
+  DB = { records: {} }; _ver++; ensureFamily(); Local.set('me', _saved.me || 'chris'); seedSample(); _ver++; TAB = 'today'; render(); scrollTo(0, 0); setTimeout(laterSplash, 800);
 }
 function exitPreview() { PREVIEW = false; DB = _saved ? _saved.DB : Store.get('data', { records: {} }); _ver++; _saved = null; render(); scrollTo(0, 0); }
 function seedSample() {
@@ -5080,7 +5099,7 @@ function seedSample() {
     list: isPup(id) ? [{ type: 'activeDays', target: 16 }, { type: 'tkd', target: 9 }, { type: 'standards', target: 4 }] : [{ type: 'activeDays', target: 20 }, { type: 'peloton', target: 14 }, { type: 'weight', target: 2 }] })));   // December = The Passage: one set
   memberIds().filter(x => !isPup(x)).forEach(id => range('2026-12-01', addDays(PREVIEW_TODAY, -1)).forEach(d => { if (r() < .7) list.push({ id: 'steps_' + id + '_' + d, type: 'steps', member: id, date: d, steps: 5000 + Math.round(r() * 11000 / 10) * 10 }); }));   // 👟 sample steps
   const c0 = cfg(); list.push(Object.assign({}, c0, { prizes: { s0: 'Pancake breakfast + movie night 🥞🎬' } }));
-  DB.records = {}; ensureFamily(); list.forEach(x => { x.updatedAt = Date.now(); DB.records[x.id] = x; });
+  DB.records = {}; _ver++; ensureFamily(); list.forEach(x => { x.updatedAt = Date.now(); DB.records[x.id] = x; }); _ver++;
   if (!isPup(me())) { const st = me() === 'kat' ? 158 : 214, rate = me() === 'kat' ? .07 : .21; const ws = [];
     range('2026-12-01', addDays(PREVIEW_TODAY, -1)).forEach((d, i) => { if (i === 0 || r() < .8) ws.push({ date: d, lbs: Math.round((st - rate * i + (i ? (r() - .5) * 1.6 : 0)) * 10) / 10 }); });
     saveWeighins(ws); Local.set('me', me()); put(Object.assign({}, M(me()), { share: true })); syncProgressAwards(); }

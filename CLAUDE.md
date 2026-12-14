@@ -20,6 +20,10 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
   - the share target: Peloton app → Share → Howler Pack, posted to `./share-target` and handed over through the `pack-share` cache
   - Periodic Background Sync checks (cheers, evening nudge)
   - Bump `SHELL` when the cached file list changes.
+- **Caching and dry runs** (Dec 14, 2026 review: the Pack tab took ~1 s on a phone with a year of data, now ~0.2 s):
+  - `memo(key, fn)` caches by `_ver` (the data version) and the day. Anything that adds, removes or swaps records must bump `_ver`; `put` / `putMany` / `del`, sync merges and preview already do.
+  - `all(type)` reads a per-version index (one pass over the store builds every type) and returns a copy, so sorting it is safe. `groupOf(g)` gives every copy of a group workout.
+  - **Dry runs** (previews of what a workout would earn: `previewGain`, `primusGain`, `planGain`, `previewBreakdown`, the log sheet's gain line) call `dryBump()` after adding their temporary record and put the saved `_ver` back after removing it (`dry(fn)` does both). Never `_ver++` in a dry run: it throws away every cached score, and the Pack tab runs about 24 of them.
 - **`ortiz-drive.js`** is shared by every Ortiz app. Copy it from another app; don't fork it.
 - **DOM:** build with `h()` / `s()`, attach events with `addEventListener`. No `innerHTML` with data, no inline `onclick`, no `alert`/`confirm`/`prompt` (use `openModal` / `confirmModal` / `toast`).
 - **Dates:** always `AZ.today()` (America/Phoenix) and the key helpers (`addDays`, `weekKey`, …). Never `toISOString` for dates.
