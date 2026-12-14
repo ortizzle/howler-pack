@@ -324,6 +324,13 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
 - One shared minutes target for the month, a balance to the weekly race. **It's a Team total quest under the hood**: `q_fam_<yyyy-mm>`, `kind: 'total'`, `monthly: true`, the month's window from `windowOf('month')` (December starts Mon Nov 30), so `syncQuestAwards` pays +`QUEST.total` (30) to everyone who moved once it's reached.
 - `famGoalCard()` on the Pack tab (after challenges): a parent sets it, starting from `famGoalSuggest` (the family's last 4 weeks of minutes, scaled to the month, +5%, in hundreds); Pups see "Mom or Dad can set this month's goal". Once set: the bar, "N to go · about M minutes a day between you", everyone's minutes, and "Change the target" for parents until it's reached.
 - Monthly goals are left out of `questCard` (Needs you) and `questPackCard`, which show the one-off quests. The Codex lists it.
+- **The trail** (Chris, Dec 14, 2026: mockup D2 of D1–D3, "a present 🎁 at the end so I can be a bit more open ended"). `famTrail` draws a winding path to a 🎁:
+  - The gold fill and the 🐕 show the family's total, which is what opens the present.
+  - Each person walks their own share (target ÷ people), as a circle in their Color, nudged 7.5% apart so no two overlap and kept short of the present.
+  - Points come from `fgAt(f)`, which samples the path's three cubic segments (`FG_PTS`), so nothing needs the SVG in the DOM to measure it.
+  - Tapping a person, their chip or the trail opens **Where everyone is** (`.fg-where`): minutes and % of their share, the tapped person outlined.
+  - The 🎁's contents are optional (`prize` on the quest, set with the target): "At the end: …", then "Unwrapped: …". Left blank, it's a surprise. When reached, the 🎁 turns 🎉 and everyone lines up beside it.
+  - Parked idea: a version where everyone has to reach their own marker.
 
 ## Family quests (Chris, Nov 26, 2026)
 
