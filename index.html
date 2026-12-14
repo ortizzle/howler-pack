@@ -266,6 +266,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .hr-v { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; } .hr-v b { font-size: 21px; line-height: 1; }
 .hr-top { display: flex; align-items: baseline; gap: 6px; } .hr-gap { font: 700 12.5px/1 system-ui, sans-serif; color: #a8322a; background: #fbe6e2; border-radius: 99px; padding: 3px 6px; } .hr-gap.lead { color: #2e6b32; background: #e3f1df; } .hr-gap.tie { color: #8a6a12; background: #f7ecc8; }
 .hr-bar { width: 100%; height: 8px; border-radius: 99px; background: var(--panel2); overflow: hidden; display: block; } .hr-bar i { display: block; height: 100%; border-radius: 99px; }
+.hr-final { color: #8a5a12 !important; font-weight: 600; }
 .hr-foot { font-size: 13.5px; margin: 8px 2px 0; } .hr-foot small { display: block; color: var(--muted); margin-top: 3px; }
 .hl-row { display: grid; grid-template-columns: 1fr 72px; gap: 8px; } .hl-row.pup { grid-template-columns: 1fr; }
 .hl-cam { border-radius: 14px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 26px; min-height: 58px; }
@@ -1356,6 +1357,7 @@ function ptInsight(id, W, x) {
   else if (info.min) bits.push((r.activeMin - Math.min(info.min, r.activeMin)) + ' more minutes would have made it an Active Day.');
   if (x.lines.some(e => e.label === 'Weekly Standard met')) bits.push('✦ The Standard was met this day!');
   const ex = x.lines.filter(e => ptKind(e) === 'extra'); if (ex.length) bits.push(ex.length + (ex.length === 1 ? ' extra added +' : ' extras added +') + Math.round(ex.reduce((s, e) => s + e.pts, 0)) + '.');
+  if (!bits.length && !mv.length) bits.push('No workout logged this day. ' + (x.lines.length === 1 ? 'The +' + Math.round(x.lines[0].pts) + ' is ' + ptLabel(x.lines[0], id).replace(/^\w/, c => c.toLowerCase()) + '.' : 'These Laurels came from the week, not a workout.'));
   return bits.join(' ');
 }
 function openPoints(id, opts) {
@@ -1428,7 +1430,19 @@ function primusPlace(wk, id) { const sc = primusScores(), mine = sc.find(x => x.
 // Two titles (Chris, Dec 7, 2026): the ARCH PRIMUS is the year's Laurels leader (everything above), and the PRIMUS is
 // this week's: the most Laurels Mon–Sun, any kind of Laurel, ties share it. Just the title, no bonus Laurels, so the
 // week stays winnable for the kids and Kat. Past weeks are derived from the ledger, never stored.
-function weekScores(wk) { wk = wk || weekKey(AZ.today()); return memo('wprimus' + wk, () => memberIds().map(id => ({ id, score: weekMerit(id, wk) })).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))); }
+// ♛ The week's Primus is final at Monday noon (Chris, Dec 14, 2026: Sunday steps entered Monday morning broke a tie, and "I also want to keep integrity in the process").
+// Until then late Sunday entries still count (the steps reminder asks for yesterday until noon). After that the first phone to sync writes `crown_<week>`
+// with everyone's week Laurels; from then on the standings, the crown, the cards and the Chronicle post read that record. Later entries still count for the year.
+const CROWN_HOUR = 12;
+function weekFinal(wk) { const mon = addDays(wk, 7), t = AZ.today(); return t > mon || (t === mon && AZ.hour() >= CROWN_HOUR); }
+function crownOf(wk) { return rec('crown_' + wk); }
+function writeCrowns() { if (PREVIEW || preseason()) return; const list = [];
+  for (let wk = weekKey(SEASONS[0].start); weekFinal(wk); wk = addDays(wk, 7)) { if (wk < SEASONS[0].start || crownOf(wk)) continue;
+    const sc = memberIds().map(id => ({ id, score: weekMerit(id, wk) })), top = Math.max(0, ...sc.map(x => x.score));
+    list.push({ id: 'crown_' + wk, type: 'crown', wk, scores: Object.fromEntries(sc.map(x => [x.id, x.score])), leaders: top > 0 ? sc.filter(x => x.score === top).map(x => x.id) : [], at: Date.now() }); }
+  if (list.length) putMany(list); }
+function weekScores(wk) { wk = wk || weekKey(AZ.today()); return memo('wprimus' + wk, () => { const cr = crownOf(wk);
+  return memberIds().map(id => ({ id, score: cr && cr.scores && id in cr.scores ? cr.scores[id] : weekMerit(id, wk) })).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)); }); }
 function weekLeaders(wk) { if (preseason()) return []; wk = wk || weekKey(AZ.today()); if (wk < SEASONS[0].start) return []; const sc = weekScores(wk); if (!sc.length || sc[0].score <= 0) return []; return sc.filter(x => x.score === sc[0].score).map(x => x.id); }
 function isWeekPrimus(id, wk) { return weekLeaders(wk).includes(id); }
 function weekGap(id, wk) { const ps = weekScores(wk), top = ps.length ? ps[0].score : 0, mine = (ps.find(x => x.id === id) || { score: 0 }).score, leaders = ps.filter(x => x.score === top);
@@ -1733,7 +1747,7 @@ function chronoPosts(days) {
       else if (/^Longest outing yet/.test(e.label)) { k = 'long'; ic = '🏅'; txt = 'did their longest outing yet: ' + e.label.split('· ')[1]; }
       if (k) posts.push({ id: 'ms_' + k + '_' + id + '_' + e.date, kind: 'ms', member: id, date: e.date, icon: ic, text: txt, at: 0 }); }));
     all('milestone').filter(x => x.member === id && x.date >= from && MILESTONE_KINDS[x.kind]).forEach(x => posts.push({ id: 'ms_mile_' + id + '_' + x.id, kind: 'ms', member: id, date: x.date, icon: MILESTONE_KINDS[x.kind].icon, text: 'earned a ' + MILESTONE_KINDS[x.kind].label.toLowerCase() + (x.label ? ': ' + x.label : ''), at: x.createdAt || 0 }));
-    for (let wk = weekKey(from) < SEASONS[0].start ? SEASONS[0].start : weekKey(from); addDays(wk, 6) < AZ.today(); wk = addDays(wk, 7)) { if (all('award').some(a => a.kind === 'primus' && a.week === wk)) continue;
+    for (let wk = weekKey(from) < SEASONS[0].start ? SEASONS[0].start : weekKey(from); weekFinal(wk); wk = addDays(wk, 7)) { if (all('award').some(a => a.kind === 'primus' && a.week === wk)) continue;
       const L = weekLeaders(wk); if (L.includes(id)) posts.push({ id: 'ms_wprimus_' + id + '_' + wk, kind: 'ms', member: id, date: addDays(wk, 6), icon: '♛', card: 'p_' + wk + '_' + id, text: 'was the Primus for the week of ' + fmtShort(wk) + ' with ' + weekMerit(id, wk).toLocaleString() + ' Laurels' + (L.length > 1 ? ' (shared with ' + nameList(L.filter(x => x !== id)) + ')' : ''), at: 0 }); }
     all('award').filter(a => a.kind === 'primus' && a.member === id && a.date >= from).forEach(a => posts.push({ id: 'ms_primus_' + id + '_' + a.week, kind: 'ms', member: id, date: a.date, icon: '♛', text: 'won the weekly Primus crown for the week of ' + fmtShort(a.week) + (/shared/.test(a.label) ? ' (shared)' : ''), at: 0 }));
     // 🏅 badges earned (Chris, Dec 7, 2026: "updating the chronicle with badge updates so we can praise each other")
@@ -3214,7 +3228,7 @@ function homeRace() {
       h('span', { class: 'hr-v' }, h('span', { class: 'hr-top' }, raceGapTag(x, ps, L), h('b', null, x.score.toLocaleString())), h('span', { class: 'hr-bar' }, h('i', { style: 'width:' + Math.max(3, Math.round(x.score / Math.max(1, best) * 100)) + '%;background:' + houseColor(x.id) })),
         h('small', { class: 'hr-yr' }, yr[x.id].toLocaleString() + ' this year · ' + ordinal(yPlace(x.id)))))); });
   const mine = g.kind === 'lead' ? 'You lead by ' + g.lead.toLocaleString() + '.' : g.kind === 'tied' ? 'You share the top. One more Laurel takes it.' : g.kind === 'behind' ? 'You need ' + g.gap.toLocaleString() + ' to take it.' : 'Your first Laurels take it.';
-  c.appendChild(h('p', { class: 'hr-foot' }, h('b', null, mine), ' Tap a name for their week, day by day.', LL.length ? h('small', null, 'Last week: ' + nameList(LL) + ' · ' + weekMerit(LL[0], lw).toLocaleString()) : null));
+  c.appendChild(h('p', { class: 'hr-foot' }, h('b', null, mine), ' Tap a name for their week, day by day.', !weekFinal(lw) ? h('small', { class: 'hr-final' }, '⏳ Last week is final at noon. Add any Sunday steps or workouts before then.' + (LL.length ? ' Leading: ' + nameList(LL) + ' · ' + weekScores(lw)[0].score.toLocaleString() : '')) : LL.length ? h('small', null, 'Last week: ' + nameList(LL) + ' · ' + weekScores(lw)[0].score.toLocaleString()) : null));
   return c;
 }
 // The gap on each race row, like the shared race picture (Chris, Dec 13, 2026): the leader's lead, everyone else's −N behind
@@ -3885,7 +3899,7 @@ const BADGE = Object.fromEntries(BADGES.map(b => [b.key, b]));
 // The dates behind each badge, oldest first: a tier was reached on the date of its Nth item (Iron Chain: the week the run first got that long).
 function weeksWonDates(id) {
   const crowned = all('award').filter(a => a.kind === 'primus'), out = crowned.filter(a => a.member === id).map(a => a.date);
-  for (let wk = weekKey(SEASONS[0].start); addDays(wk, 6) < AZ.today(); wk = addDays(wk, 7)) {
+  for (let wk = weekKey(SEASONS[0].start); weekFinal(wk); wk = addDays(wk, 7)) {
     if (wk < SEASONS[0].start || crowned.some(a => a.week === wk)) continue;
     if (weekLeaders(wk).includes(id)) out.push(addDays(wk, 6)); }
   return out.sort();
@@ -4004,7 +4018,7 @@ function openBadge(id, key) {
 //   🏅 Badge card: one per badge level reached. Frame in the level's metal; Gold is the super-gold card.
 //   ♛ Arch Primus card: checked Sunday night; only when the year leader is a different person from last Sunday's. Rare.
 // The binder (openBinder) has Primus | Badges | The Pack; cards that aren't the binder owner's show dull. New cards get a reveal on open (maybeCards).
-function weeksDone() { const out = []; if (preseason()) return out; for (let wk = weekKey(SEASONS[0].start); addDays(wk, 6) < AZ.today(); wk = addDays(wk, 7)) if (wk >= SEASONS[0].start) out.push(wk); return out; }
+function weeksDone() { const out = []; if (preseason()) return out; for (let wk = weekKey(SEASONS[0].start); weekFinal(wk); wk = addDays(wk, 7)) if (wk >= SEASONS[0].start) out.push(wk); return out; }
 function primusWeeks() {
   return memo('cardsP', () => { const crowned = all('award').filter(a => a.kind === 'primus');
     return weeksDone().map(wk => { const c = crowned.filter(a => a.week === wk).map(a => a.member); return { wk, leaders: c.length ? c : weekLeaders(wk) }; }).filter(x => x.leaders.length); });
@@ -5140,8 +5154,8 @@ function cheerToast(fresh) {
   const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show');   // the cheer gets the spotlight
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
-function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.17 · Dec 12, 2026';
+function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
+const APP_VERSION = 'v2.18 · Dec 14, 2026';
 boot();
 
 </script>
