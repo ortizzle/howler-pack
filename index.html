@@ -132,11 +132,17 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .card-chain .cs-links { flex: none; max-width: 52%; height: auto; }
 .card-chain .cs-links rect { fill: none; stroke-width: 2.4; }
 .card-chain .cs-links .off { stroke: #c9b98f; opacity: .45; }
-.card-chain .cs-links .on { stroke: #b8892a; }
-.card-chain .cs-links .fresh { stroke: #d8a93a; filter: drop-shadow(0 0 2px rgba(216,169,58,.9)); }
+.card-chain .cs-links .bronze { stroke: #a8672c; }
+.card-chain .cs-links .silver { stroke: #8f99a6; }
+.card-chain .cs-links .gold { stroke: #c99a1a; }
+.card-chain .cs-links .fresh { filter: drop-shadow(0 0 2.5px rgba(216,169,58,.95)); }
+.card-chain.m-silver { background: linear-gradient(90deg, rgba(143,153,166,.16), rgba(143,153,166,.05)); }
+.card-chain.m-gold { background: linear-gradient(90deg, rgba(201,154,26,.2), rgba(201,154,26,.06)); }
 .card-chain { flex-wrap: wrap; row-gap: 2px; }
 .card-chain .cs-t { flex: 1 1 140px; min-width: 0; line-height: 1.25; }
-.card-chain.has .cs-t { color: #8a6514; font-weight: 600; }
+.card-chain.has .cs-t { color: #8a5a1c; font-weight: 600; }
+.card-chain.m-silver .cs-t { color: #56606d; }
+.card-chain.m-gold .cs-t { color: #8a6514; }
 .card-stat-row { display: flex; margin-bottom: 12px; background: rgba(153,120,32,.05); border-radius: 6px; overflow: hidden; }
 .card-stat-cell { flex: 1; text-align: center; padding: 8px 4px; border-right: 1px solid var(--line); }
 .card-stat-cell:last-child { border-right: 0; }
@@ -971,7 +977,7 @@ const RULES = {
   // Pups' growth points balance the parents' private weight-progress points; best week yet applies to everyone
   // (Pups: most minutes; Praetorians: most effort, so a harder week beats a longer easy one)
   growth: { bestWeek: 25, longest: 25, stripe: 25, belt: 100, pb: 25, pbWeeklyMax: 2 },
-  chainPts: 10, chainMax: 15, together: 5, togetherDailyMax: 2, cheer: 2, cheerDailyMax: 5, like: 1, comment: 3, praiseDailyMax: 10,
+  chainPts: 10, chainMax: 15, chainSilver: 15, chainGold: 30, chainSilverPts: 100, chainGoldPts: 200, together: 5, togetherDailyMax: 2, cheer: 2, cheerDailyMax: 5, like: 1, comment: 3, praiseDailyMax: 10,
   weighIn: 5, stepPct: 0.5, stepPts: 25, weeklyPctCap: 1.0, milestones: [[5, 100], [10, 150], [15, 200]],
   primus: 25, raceFinish: 50, raceCheckpoint: 25, hold: 100,
   // Comeback week (Chris, Dec 1, 2026): meet the Standard the week after missing it. Getting back on track matters more than a perfect record.
@@ -1202,25 +1208,33 @@ function score(id, se) {
         if (w.group && d.tog < RULES.togetherDailyMax) { d.tog++; const others = all('workout').filter(x => x.group === w.group && x.member !== id).map(x => M(x.member).name); if (others.length) add(day, 'together', 'Together with ' + others.join(' & '), RULES.together, { w: w.id }); }
       }); });
     // consistency, Standard, chain
-    const weeks = []; let chain = 0;
+    // The chain carries across seasons (Chris, Dec 14, 2026); `best` remembers the longest it has ever been, so the
+    // one-time silver and gold bonuses are paid once, even if a chain slips back below the line and climbs again.
+    const weeks = []; let chain = 0, best = 0;
     // Comeback: the week before (the previous season's last week for a season's first week; never Practice Week) missed the Standard
     const si = SEASONS.indexOf(se), prevSe = si > 0 ? SEASONS[si - 1] : null, pw = prevSe ? score(id, prevSe).weeks : [];
     let missed = !!(pw.length && pw[pw.length - 1].complete && !pw[pw.length - 1].standard);
+    if (prevSe) { const ps = score(id, prevSe); chain = ps.chainEnd || 0; best = ps.bestEnd || 0; }
     if (se.start <= end) for (let wk = weekKey(se.start); wk <= end; wk = addDays(wk, 7)) {
       const wEnd = addDays(wk, 6), complete = wEnd < today, ds = range(wk, wEnd).filter(d => d >= se.start && d <= end);
       let active = 0, std = false, base = 0; const hol = holidayFor(wk), need = stdDays(id, wk);
       ds.forEach(d => { const di = dm[d];
         if (di && di.active) { active++; add(d, 'consistency', 'Active Day', r.activeDay); base += r.activeDay;
           if (active === need) { std = true; add(d, 'consistency', 'Weekly Standard met', r.standard); base += r.standard;
-            if (chain) add(d, 'consistency', 'Chain bonus · ' + (chain + 1) + ' weeks in a row', RULES.chainPts * chain);   // flat, so a heavy week earns no more of it than a steady one
+            if (chain) add(d, 'consistency', 'Chain bonus · ' + (chain + 1) + ' links', RULES.chainPts * Math.min(chain, RULES.chainMax));   // flat, so a heavy week earns no more of it than a steady one
+            const links = chain + 1;
+            if (links > best) {
+              if (links >= RULES.chainSilver && best < RULES.chainSilver) add(d, 'bonus', 'Chain turned silver · ' + RULES.chainSilver + ' links', RULES.chainSilverPts);
+              if (links >= RULES.chainGold && best < RULES.chainGold) add(d, 'bonus', 'Chain turned gold · ' + RULES.chainGold + ' links', RULES.chainGoldPts);
+              best = links; }
             if (missed) add(d, 'bonus', 'Comeback week · back to the Standard', RULES.comeback); } }
         else if (di) {   // short of an Active Day: the +15 builds minute by minute (¾ point a minute), so there's no cliff at 20 minutes
           const frac = Math.min(1, Math.max(di.min / r.activeMin, !pup ? di.metMin / r.activeMetMin : 0)), pts = Math.round(r.activeDay * frac);
           if (pts > 0) { add(d, 'consistency', 'Showing up · ' + di.min + ' of ' + r.activeMin + ' min', pts); base += pts; } }
         if (di) base += di.eff; });
-      weeks.push({ key: wk, end: wEnd, complete, active, standard: std, chainIn: chain, chainPts: std ? RULES.chainPts * chain : 0, need, hol, comeback: missed });
+      weeks.push({ key: wk, end: wEnd, complete, active, standard: std, chainIn: chain, chainPts: std ? RULES.chainPts * Math.min(chain, RULES.chainMax) : 0, need, hol, comeback: missed });
       if (complete) missed = !std;
-      if (complete) chain = std ? Math.min(chain + 1, RULES.chainMax) : hol ? chain : Math.max(chain - 1, 0);   // holiday weeks never cost a link
+      if (complete) chain = std ? chain + 1 : hol ? chain : Math.max(chain - 1, 0);   // holiday weeks never cost a link
     }
     // cheers given
     const cheerDays = {};
@@ -1267,7 +1281,7 @@ function score(id, se) {
     const cur = weeks[weeks.length - 1] || { key: weekKey(today), active: 0, standard: false, chainIn: 0, chainPts: 0, complete: false, need: stdDays(id, weekKey(today)), hol: holidayFor(weekKey(today)) };
     // Rank builds all year: this season plus every earlier season since Dec 1 (Practice Week stands alone)
     const year = se.practice ? total : SEASONS.filter(x => x.start < se.start).reduce((a, x) => a + score(id, x).total, 0) + total;
-    return { id, se, total, year, ledger, weeks, cur, chain: cur.chainIn, byWeek, cats, days: dm, rank: rankOf(year) };
+    return { id, se, total, year, ledger, weeks, cur, chain: cur.chainIn, chainEnd: chain, bestEnd: best, byWeek, cats, days: dm, rank: rankOf(year) };
   });
 }
 function weekMinutes(id, wk) { return all('workout').filter(w => w.member === id && weekKey(w.date) === wk && w.date <= AZ.today()).reduce((a, w) => a + moveMin(w), 0); }
@@ -1346,7 +1360,7 @@ function ptIcon(e) { const l = e.label;
 function ptLabel(e, id, hideWt) { const l = e.label, you = id === me(), kidView = isPup(me());
   if (e.cat === 'progress' && hideWt && !/^Best effort week/.test(l) && !(l === 'Weekly weigh-in' && !kidView)) return 'Progress milestone';
   if (l === 'Active Day') return 'Active Day: ' + (you ? 'you' : M(id).name) + ' moved ' + R(id).activeMin + '+ minutes';
-  if (/^Chain bonus · (\d+)/.test(l)) return 'Chain bonus: the Standard met ' + l.match(/· (\d+)/)[1] + ' weeks in a row';
+  if (/^Chain bonus · (\d+)/.test(l)) return 'Chain bonus: a chain of ' + l.match(/· (\d+)/)[1] + ' links (a link for every week you meet the Standard)';
   if (l === 'Weekly Standard met') return 'Weekly Standard met: ' + R(id).standardDays + ' Active Days';
   if (/^Together with /.test(l)) { const n = l.slice(14).split(' & '); return 'Moved together with ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' & ' + n[n.length - 1] : n[0]); }
   if (e.cat === 'effort') return l.replace(/ · [\d.]+ MET/, kidView ? '' : '$&').replace(/ \(added by \w+\)$/, '');
@@ -1957,8 +1971,9 @@ function celebRows(id, diff, w) {
     if (x.cat === 'effort' || /^Showing up/.test(x.label)) return;
     if (x.label === 'Active Day') rows.push({ ic: '📅', t: 'Active Day', sub: (sNeg ? Math.round(x.raw) + ', minus the ' + Math.round(-sNeg) + ' you had for showing up' : r.activeMin + '+ minutes moved ' + (w && w.date && w.date !== AZ.today() ? 'on ' + fmtDow(w.date) : 'today')), raw: x.raw + sNeg });
     else if (x.label === 'Weekly Standard met') { MIL.push('std'); rows.push({ ic: '✦', t: 'The Standard', sub: 'Active Day ' + stdDays(id, weekKey(x.date)) + ' of ' + stdDays(id, weekKey(x.date)) + (weekKey(x.date) < weekKey(AZ.today()) ? ' that week' : ' this week'), raw: x.raw, hi: true }); }
-    else if (/^Chain bonus/.test(x.label)) rows.push({ ic: '🔗', t: 'Chain bonus', sub: x.label.replace(/^Chain bonus · /, 'the Standard, '), raw: x.raw });
+    else if (/^Chain bonus/.test(x.label)) rows.push({ ic: '🔗', t: 'Chain bonus', sub: 'a chain of ' + x.label.replace(/^Chain bonus · /, ''), raw: x.raw });
     else if (/^Together with/.test(x.label)) rows.push({ ic: '🤝', t: 'Together', sub: pup ? 'You moved with ' + x.label.replace(/^Together with /, '') : x.label, raw: x.raw });
+    else if (/^Chain turned/.test(x.label)) { const gold = /gold/.test(x.label); MIL.push(gold ? 'chaingold' : 'chainsilver'); rows.push({ ic: '🔗', t: 'Your chain turned ' + (gold ? 'gold' : 'silver'), sub: x.label.split(' · ')[1] + ' · once only', raw: x.raw, hi: true }); }
     else if (/^Comeback/.test(x.label)) { MIL.push('comeback'); rows.push({ ic: '💪', t: 'Comeback week', sub: 'Back to the Standard', raw: x.raw, hi: true }); }
     else if (/^Longest outing/.test(x.label)) { MIL.push('long'); rows.push({ ic: '🏅', t: 'Longest outing yet', sub: x.label.replace(/^Longest outing yet · /, ''), raw: x.raw, hi: true }); }
     else if (/^Best (effort )?week yet/.test(x.label)) { MIL.push('best'); rows.push({ ic: '🔥', t: x.label.split(' · ')[0], sub: x.label.split(' · ')[1] || '', raw: x.raw, hi: true }); }
@@ -2005,7 +2020,7 @@ function celebrateLog(s, g, w, ids, undo) {
   markCelebrated(diff.map(x => x.key));
   const newRank = sc.rank.i > s.rank, nowPrimus = isPrimus(id) && !s.primus, nowWeek = isWeekPrimus(id) && !s.wprimus, MIL = R_.MIL.concat(newRank ? ['rank'] : [], nowPrimus ? ['primus'] : [], nowWeek ? ['wprimus'] : []);
   const nb = newBadges(id, s.badges); if (nb.length) MIL.push('badge');
-  const kicker = nowPrimus ? '♛ YOU\'RE THE ARCH PRIMUS ♛' : nowWeek ? '♛ PRIMUS OF THE WEEK ♛' : newRank ? '🎉 NEW RANK: ' + sc.rank.rank.name.toUpperCase() : MIL.includes('std') ? '✦ THE STANDARD IS YOURS ✦' : MIL.includes('comeback') ? '💪 COMEBACK WEEK' : MIL.includes('best') ? '🔥 YOUR BEST WEEK YET' : MIL.includes('long') ? '🏅 LONGEST OUTING YET' : nb.length ? '🏅 NEW BADGE: ' + nb[0].name.toUpperCase() : (pup ? CEL_PUP : CEL_CHEERS)[Math.floor(Date.now() / 1000) % (pup ? CEL_PUP : CEL_CHEERS).length];
+  const kicker = nowPrimus ? '♛ YOU\'RE THE ARCH PRIMUS ♛' : nowWeek ? '♛ PRIMUS OF THE WEEK ♛' : newRank ? '🎉 NEW RANK: ' + sc.rank.rank.name.toUpperCase() : MIL.includes('chaingold') ? '🔗 YOUR CHAIN TURNED GOLD' : MIL.includes('chainsilver') ? '🔗 YOUR CHAIN TURNED SILVER' : MIL.includes('std') ? '✦ THE STANDARD IS YOURS ✦' : MIL.includes('comeback') ? '💪 COMEBACK WEEK' : MIL.includes('best') ? '🔥 YOUR BEST WEEK YET' : MIL.includes('long') ? '🏅 LONGEST OUTING YET' : nb.length ? '🏅 NEW BADGE: ' + nb[0].name.toUpperCase() : (pup ? CEL_PUP : CEL_CHEERS)[Math.floor(Date.now() / 1000) % (pup ? CEL_PUP : CEL_CHEERS).length];
   const name = M(id).name.split(' ')[0], after = [];
   nb.forEach(b => after.push({ gold: true, text: '🏅 New badge: ' + b.name + ' · ' + BADGE_TIERS[b.tier].n + ' (' + b.v + ' ' + unitOf(b, b.v) + ')' }));
   if (nowPrimus) { const passed = s.lead.filter(x => x !== id); after.push({ gold: true, text: '♛ ' + Math.round(s.year).toLocaleString() + ' → ' + Math.round(sc.year).toLocaleString() + ' Laurels.' + (passed.length ? ' You just passed ' + passed.map(x => M(x).name).join(' & ') + ':' : '') + ' you\'re the Arch Primus!' }); }
@@ -2023,7 +2038,7 @@ function celebrateLog(s, g, w, ids, undo) {
     empty: 'Today\'s points are maxed out. Every minute still counts toward your week.', after, undo });
 }
 // Points that land after the fact (chain, best week, goals, quests, the race): one splash on the next open.
-const LATER_SKIP = /^(👟|Active Day|Weekly Standard met|Chain bonus|Showing up|Together with|Liked |Commented on |Cheered |♛ Primus)|weigh|trend/i;   // weigh-in points are earned (and shown) at the weigh-in
+const LATER_SKIP = /^(👟|Active Day|Weekly Standard met|Chain bonus|Chain turned|Showing up|Together with|Liked |Commented on |Cheered |♛ Primus)|weigh|trend/i;   // weigh-in points are earned (and shown) at the weigh-in
 function laterSplash() {
   const id = me(); const tst = Store.get('celebrate_test', false); if (!id || ((PREVIEW || navigator.webdriver) && !tst) || document.querySelector('.modal-back')) return;
   const t = AZ.today(), ses = [currentSeason(), seasonFor(addDays(t, -7))].filter((x, i, a) => x && a.indexOf(x) === i), map = ledgerMap(id, ses);
@@ -2722,16 +2737,21 @@ function swordBar(sc) {
 }
 // The chain on a person card: a link for every week in a row they met the Standard (up to RULES.chainMax), this week's
 // link glowing once the Standard is met, empty links for the rest, and what it pays (flat +chainPts a link).
+// The chain on a person card: 15 slots. Links 1–14 fill in bronze; at 15 the whole row turns silver, and from there each
+// link turns one slot gold until 30 makes it a gold chain. This week's link glows once the Standard is met.
+function chainMetal(n) { return n >= RULES.chainGold ? 'gold' : n >= RULES.chainSilver ? 'silver' : 'bronze'; }
 function chainStrip(sc) {
-  const max = RULES.chainMax, have = sc.chain, cur = sc.cur, forged = Math.min(max, have + (cur.standard ? 1 : 0)), mine = sc.id === me(), nm = mine ? 'you' : M(sc.id).name;
-  const W = 14 * max + 8, svg = s('svg', { class: 'cs-links', viewBox: '0 0 ' + W + ' 16', width: W, height: 16, 'aria-hidden': 'true' });
-  for (let i = 0; i < max; i++) { const on = i < forged, fresh = on && cur.standard && i === forged - 1 && have < max;
-    svg.appendChild(s('rect', { x: 2 + i * 14, y: i % 2 ? 4 : 3, width: 18, height: i % 2 ? 8 : 10, rx: i % 2 ? 4 : 5, class: on ? (fresh ? 'on fresh' : 'on') : 'off' })); }
-  const pay = RULES.chainPts * have, txt = cur.standard
-    ? (have ? forged + ' in a row ✦ +' + pay + ' this week' : 'First link ✦ +' + RULES.chainPts + ' next week')
-    : have ? have + ' in a row · the Standard pays +' + pay
+  const max = RULES.chainMax, have = sc.chain, cur = sc.cur, forged = have + (cur.standard ? 1 : 0), mine = sc.id === me(), nm = mine ? 'you' : M(sc.id).name;
+  const metal = chainMetal(forged), W = 14 * max + 8, svg = s('svg', { class: 'cs-links', viewBox: '0 0 ' + W + ' 16', width: W, height: 16, 'aria-hidden': 'true' });
+  const slot = i => metal === 'bronze' ? (i < forged ? 'bronze' : 'off') : metal === 'gold' ? 'gold' : (i < forged - RULES.chainSilver ? 'gold' : 'silver');
+  const freshI = !cur.standard ? -1 : metal === 'bronze' ? forged - 1 : metal === 'gold' ? (forged === RULES.chainGold ? max - 1 : -1) : forged === RULES.chainSilver ? max - 1 : forged - RULES.chainSilver - 1;
+  for (let i = 0; i < max; i++) svg.appendChild(s('rect', { x: 2 + i * 14, y: i % 2 ? 4 : 3, width: 18, height: i % 2 ? 8 : 10, rx: i % 2 ? 4 : 5, class: slot(i) + (i === freshI ? ' fresh' : '') }));
+  const pay = RULES.chainPts * Math.min(have, RULES.chainMax), mName = metal === 'bronze' ? '' : ' · ' + metal;
+  const txt = cur.standard
+    ? (have ? forged + ' links' + mName + ' ✦ +' + pay + ' this week' : 'First link ✦ +' + RULES.chainPts + ' next week')
+    : have ? have + ' link' + (have === 1 ? '' : 's') + (have >= RULES.chainSilver ? ' · ' + chainMetal(have) : '') + ' · the Standard pays +' + pay
     : cur.hol ? 'Holiday week: links can\'t be lost' : 'Meet the Standard to start a chain';
-  return h('div', { class: 'card-chain' + (forged ? ' has' : ''), role: 'img', 'aria-label': 'Chain: ' + have + ' week' + (have === 1 ? '' : 's') + ' in a row for ' + nm + '. ' + txt },
+  return h('div', { class: 'card-chain m-' + metal + (forged ? ' has' : ''), role: 'img', 'aria-label': 'Chain: ' + have + ' link' + (have === 1 ? '' : 's') + ' for ' + nm + (metal !== 'bronze' ? ', ' + metal : '') + '. ' + txt },
     h('span', { class: 'cs-ic' }, '🔗'), svg, h('span', { class: 'cs-t' }, txt));
 }
 function playerCard(sc, isPrimus, place, stand) {
@@ -3917,7 +3937,7 @@ const BADGE_TIERS = [{ n: 'Locked', a: '#e9e2d4', b: '#b5ab96', e: '#867c68' }, 
 const BADGES = [
   { key: 'primus', name: 'Primus of the Week', glyph: 'crown', field: '#7a1414', tiers: [1, 8, 20], unit: 'weeks won', one: 'week won', what: 'Earn the most Laurels in a week, Monday to Sunday. Every kind of Laurel counts, and it starts fresh every Monday.' },
   { key: 'standard', name: 'Standard Bearer', glyph: 'flag', field: '#1d2c4a', tiers: [2, 10, 30], unit: 'Standards', one: 'Standard', what: 'Meet the weekly Standard.' },
-  { key: 'chain', name: 'Iron Chain', glyph: 'chain', field: '#3b404c', tiers: [2, 6, 15], unit: 'weeks in a row', one: 'week in a row', what: 'Meet the Standard week after week. Your best run counts.' },
+  { key: 'chain', name: 'Iron Chain', glyph: 'chain', field: '#3b404c', tiers: [2, 15, 30], unit: 'links', one: 'link', what: 'Meet the Standard week after week. Each week adds a link to your chain (a miss takes one off). 15 links turns it silver, 30 gold.' },
   { key: 'days', name: 'Paw Prints', glyph: 'paw', field: '#1f4d2e', tiers: [10, 75, 250], unit: 'Active Days', one: 'Active Day', what: 'Every Active Day leaves a print.' },
   { key: 'steps', name: 'Ten Thousand', glyph: 'steps', field: '#5b3a1c', tiers: [7, 40, 120], unit: 'days of 10K steps', one: 'day of 10K steps', what: 'Walk 10,000 steps in a day. Enter them on the Goals tab.', only: 'proctor' },
   { key: 'together', name: 'Pack Together', glyph: 'pack', field: '#46206e', tiers: [5, 50, 200], unit: 'workouts together', one: 'workout together', what: 'Work out with someone in the family.' },
@@ -3942,8 +3962,8 @@ function badgeValues(id) {
   return memo('badges:' + id, () => {
     const t = AZ.today(), ses = SEASONS.filter(se => se.start <= t), wks = ses.flatMap(se => score(id, se).weeks), led = ses.flatMap(se => score(id, se).ledger), ws = all('workout').filter(w => w.member === id && w.date <= t);
     const dates = f => f.map(x => x.date).sort(), stdD = led.filter(e => e.label === 'Weekly Standard met').map(e => e.date).sort();
-    const chain = []; let run = 0;   // a missed holiday week doesn't break the run
-    wks.forEach(w => { if (w.standard) { run++; if (!chain[run - 1]) chain[run - 1] = stdD.find(d => weekKey(d) === w.key) || w.end; } else if (w.complete && !w.hol) run = 0; });
+    const chain = [];   // the date the chain first reached N links (it carries across seasons, and a miss drops one link)
+    wks.forEach(w => { if (w.standard) { const L = w.chainIn + 1, d = stdD.find(x => weekKey(x) === w.key) || w.end; for (let k = 0; k < L; k++) if (!chain[k]) chain[k] = d; } });
     const gc = {}; all('workout').forEach(w => { if (w.group) (gc[w.group] = gc[w.group] || new Set()).add(w.member); });
     const seenG = {}, tog = ws.filter(w => w.group && gc[w.group] && gc[w.group].size > 1 && !seenG[w.group] && (seenG[w.group] = 1));
     const ev = {
@@ -4837,7 +4857,8 @@ function openCodex() {
   table([['Active Day: Pups ' + K.activeMin + '+ minutes of movement; Praetorians ' + P.activeMin + '+ minutes, or a hard shorter workout (' + P.activeMetMin + ' MET-minutes, about 20 minutes of running). Shorter days earn part of it, about ¾ point a minute. Stretching tops up other movement (up to as many minutes as you moved) but never makes one alone; meditation does not count toward it', '+' + P.activeDay],
     ['Weekly Standard (Mon–Sun): Pups ' + K.standardDays + ' Active Days, Praetorians ' + P.standardDays + ' (' + P.standardDays * P.activeMin + ' minutes a week, the adult guideline)', '+' + P.standard],
     ...HOLIDAYS.map(x => [x.icon + ' Holiday weeks, ' + x.name + ' (' + fmtShort(x.from) + '–' + fmtShort(x.to) + '): the Standard is ' + x.days + ' days, and missing it doesn\'t cost a chain link', x.days + ' days']),
-    ['Chain: every week in a row you meet your Standard adds a link. Meet it again and each link pays +' + RULES.chainPts + ' (2 weeks in a row +' + RULES.chainPts + ', 3 weeks +' + 2 * RULES.chainPts + '…). It\'s the same for everyone, whatever your workouts. A missed week drops one link; it restarts each season.', 'up to +' + RULES.chainPts * RULES.chainMax + ' a week'],
+    ['Chain: every week you meet your Standard adds a link to your chain, and a missed week takes one off (never in a holiday week). Each time you meet the Standard, every link you already have pays +' + RULES.chainPts + ' (1 link +' + RULES.chainPts + ', 2 links +' + 2 * RULES.chainPts + '…), up to ' + RULES.chainMax + ' links. It\'s the same for everyone, whatever your workouts, and it carries on from season to season.', 'up to +' + RULES.chainPts * RULES.chainMax + ' a week'],
+    ['Chain metals: links are bronze until the chain reaches ' + RULES.chainSilver + ', then it turns silver, and at ' + RULES.chainGold + ' gold (each once only)', '+' + RULES.chainSilverPts + ' / +' + RULES.chainGoldPts],
     ['Effort, Praetorians: activity intensity (MET) × minutes ÷ ' + P.effortDiv + '. Speed, incline, watts or distance make it exact.', 'up to ' + P.effortCap + '/day'],
     ['Effort, Pups: 1 point per ' + K.minPer + ' minutes of anything (💥 Cardio workouts count 1.5×)', 'up to ' + K.minCap + '/day'],
     ...ACTIVITIES.filter(a => a.types).map(a => [a.long + ' class types (average-intensity MET): ' + a.types.map(ty => ty.name + ' ' + ty.met[1]).join(' · ') + (a.id === 'tread' ? '. Speed and incline replace the guess; a walk or hike uses the walking equation.' : '. Average watts replace the guess.') + ' Bootcamps count half machine, half floor.', '—']),
@@ -5189,7 +5210,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.19 · Dec 14, 2026';
+const APP_VERSION = 'v2.20 · Dec 14, 2026';
 boot();
 
 </script>
