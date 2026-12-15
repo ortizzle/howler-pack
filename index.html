@@ -284,7 +284,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .hr-top { display: flex; align-items: baseline; gap: 6px; } .hr-gap { font: 700 12.5px/1 system-ui, sans-serif; color: #a8322a; background: #fbe6e2; border-radius: 99px; padding: 3px 6px; } .hr-gap.lead { color: #2e6b32; background: #e3f1df; } .hr-gap.tie { color: #8a6a12; background: #f7ecc8; }
 .hr-bar { width: 100%; height: 8px; border-radius: 99px; background: var(--panel2); overflow: hidden; display: block; } .hr-bar i { display: block; height: 100%; border-radius: 99px; }
 .hr-seg { margin: 2px 0 6px; }
-.fg-chk { font: 800 9px system-ui, sans-serif; fill: #fff; pointer-events: none; } .fg-minlab { fill: #2e8b57; }
+.fg-mk { pointer-events: none; } .fg-chk { font: 800 9px system-ui, sans-serif; fill: #fff; pointer-events: none; } .fg-minlab { fill: #2e8b57; }
 .fg-wmin { grid-column: 2 / -1; font-size: 12px; color: var(--muted); } .fg-wmin.met { color: #2e8b57; font-weight: 700; }
 .qchip.met { box-shadow: inset 0 0 0 2px #2e8b57; }
 .hfg { cursor: pointer; padding: 12px 14px !important; } .hfg .fg-trail { max-height: 120px; margin: 0 auto; pointer-events: none; }
@@ -3567,7 +3567,11 @@ function openChallenge() {
 }
 // ───────────────────────── Family quests: something special the pack does together now and then
 // event: everyone listed does one activity together (one group entry) by the date. total: the team adds up minutes by the date.
-const QUEST = { eventAll: 50, eventSome: 15, total: 30, famMin: .5 };   // famMin: the family goal pays its +30 to each person who walked half their share (Chris, Dec 15, 2026, option 2)
+const QUEST = { eventAll: 50, eventSome: 15, total: 30 };
+// Family goal markers (Chris, Dec 15, 2026): the 🎁 still opens on the family total (+30 to everyone who moved). On top, everyone walks to their
+// own marker, sized like the Standard (parents 30 min a day, Pups 20, so the markers add up to the target): 🏕 halfway +5, 🚩 the marker +20,
+// and a Pup who reaches a parent's marker ("the distance") +15 more.
+const FAM_MARK = { camp: 5, mark: 20, far: 15 };
 function quests() { return all('quest').filter(q => q.status !== 'suggested' && q.status !== 'declined').sort((a, b) => a.to < b.to ? -1 : 1); }
 // The girls can suggest a quest; a parent approves it (as is, or edited first) or says "maybe another time"
 function questIdeas() { return all('quest').filter(q => q.status === 'suggested').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); }
@@ -3618,7 +3622,8 @@ function questStatus(q) {
 function syncQuestAwards() {
   if (PREVIEW) return; const want = {};
   quests().forEach(q => { const s = questStatus(q), add = (id, pts, label, date) => { want['aw_quest_' + q.id + '_' + id] = { id: 'aw_quest_' + q.id + '_' + id, type: 'award', kind: 'quest', member: id, cat: 'bonus', date, label, pts }; };
-    if (q.kind === 'total') { if (s.done) (q.monthly ? famPeople(q).filter(x => x.met).map(x => x.id) : s.who).forEach(id => add(id, QUEST.total, (q.monthly ? '🎯 ' : '🏔 Family quest: ') + q.title, s.doneOn)); }
+    if (q.kind === 'total') { if (s.done) s.who.forEach(id => add(id, QUEST.total, (q.monthly ? '🎯 ' : '🏔 Family quest: ') + q.title, s.doneOn));
+      if (q.monthly) famPeople(q).forEach(x => [['camp', '🏕 Halfway camp'], ['mark', '🚩 Reached my marker'], ['far', '✦ Went the distance']].forEach(([k, l]) => { if (x[k]) want['aw_quest_' + q.id + '_' + x.id + '_' + k] = { id: 'aw_quest_' + q.id + '_' + x.id + '_' + k, type: 'award', kind: 'quest', member: x.id, cat: 'bonus', date: x[k], label: l + ' · family goal', pts: FAM_MARK[k] }; })); }
     else if (s.done) s.who.forEach(id => add(id, QUEST.eventAll, '🏔 Family quest: ' + q.title + ' (the whole pack!)', s.date));
     else if (s.over && s.who.length >= 2) s.who.forEach(id => add(id, QUEST.eventSome, '🏔 Family quest: ' + q.title + ' (part of the pack)', s.date)); });
   const writes = Object.values(want).filter(a => { const r = rec(a.id); return !r || r.pts !== a.pts || r.date !== a.date; });
@@ -3653,27 +3658,33 @@ const FG_PTS = (() => { const seg = [[18,128,90,128,70,70,150,78],[150,78,230,86
 function fgAt(f) { const { pts, cum, L } = FG_PTS, d = Math.max(0, Math.min(1, f)) * L; let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
   const r = cum[i] > cum[i-1] ? (d - cum[i-1]) / (cum[i] - cum[i-1]) : 0; return [pts[i-1][0] + (pts[i][0] - pts[i-1][0]) * r, pts[i-1][1] + (pts[i][1] - pts[i-1][1]) * r]; }
 // Everyone's minutes on a family goal, their share (target ÷ people) and the minimum for the +30 (half the share, QUEST.famMin)
-function famShare(q) { return q.target / Math.max(1, (q.members || memberIds()).length); }
-function famMinOf(q) { return Math.ceil(famShare(q) * QUEST.famMin / 5) * 5; }
-function famPeople(q) { const t = AZ.today(), min = famMinOf(q);
-  return (q.members || memberIds()).map(id => { const m = all('workout').filter(w => w.member === id && w.date >= q.from && w.date <= q.to && w.date <= t).reduce((x, w) => x + moveMin(w), 0); return { id, m, met: m >= min }; }); }
+// Each person's marker: the target split by Active Day minutes (30 parents, 20 Pups); camp is half of it; "the distance" is a parent's marker.
+function famMarks(q) { const mem = q.members || memberIds(), wt = mem.reduce((a, id) => a + R(id).activeMin, 0) || 1, r5 = v => Math.ceil(v / 5) * 5, out = {};
+  const big = r5(q.target * RULES.proctor.activeMin / wt);
+  mem.forEach(id => { const mark = r5(q.target * R(id).activeMin / wt); out[id] = { mark, camp: r5(mark / 2), far: isPup(id) ? big : null }; }); return out; }
+function famPeople(q) { const t = AZ.today(), mk = famMarks(q);
+  return (q.members || memberIds()).map(id => { let m = 0; const k = mk[id], at = {};
+    all('workout').filter(w => w.member === id && w.date >= q.from && w.date <= q.to && w.date <= t).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
+      .forEach(w => { m += moveMin(w); ['camp', 'mark', 'far'].forEach(x => { if (k[x] && !at[x] && m >= k[x]) at[x] = w.date; }); });
+    return Object.assign({ id, m, met: !!at.mark }, k && { goal: k }, { camp: at.camp || null, mark: at.mark || null, far: at.far || null }); }); }
+function famPos(x) { const g = x.goal; if (!g) return 0; return x.m < g.mark ? x.m / g.mark * .8 : g.far ? .8 + Math.min(1, (x.m - g.mark) / (g.far - g.mark)) * .15 : .8 + Math.min(.1, (x.m - g.mark) / g.mark * .1); }
 function famTrail(q, st, ppl, share, show) {
   const fam = Math.min(1, st.sum / q.target), done = st.done;
   const svg = s('svg', { viewBox: '0 0 380 158', class: 'fg-trail' + (done ? ' done' : ''), role: 'img', 'aria-label': st.sum.toLocaleString() + ' of ' + q.target.toLocaleString() + ' family minutes on the trail' });
   svg.appendChild(s('path', { d: FG_PATH, fill: 'none', stroke: '#e3d3ac', 'stroke-width': 16, 'stroke-linecap': 'round' }));
   if (fam > 0) svg.appendChild(s('path', { d: FG_PATH, fill: 'none', stroke: '#c9a227', 'stroke-width': 16, 'stroke-linecap': 'round', pathLength: 100, 'stroke-dasharray': (fam * 100).toFixed(1) + ' 100' }));
   svg.appendChild(s('path', { d: FG_PATH, fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-dasharray': '4 6', opacity: .7 }));
-  [['🌲', 64, 58, 22], ['🏕️', 112, 140, 20], ['⛰️', 232, 48, 22], ['🌵', 296, 140, 22]].forEach(([e, x, y, z]) => svg.appendChild(s('text', { x, y, 'font-size': z }, e)));
+  [['🌲', 64, 58, 22], ['⛰️', 232, 48, 22], ['🌵', 296, 140, 22]].forEach(([e, x, y, z]) => svg.appendChild(s('text', { x, y, 'font-size': z }, e)));
+  if (q.monthly) [['🏕️', .4], ['🚩', .8]].forEach(([e, f]) => { const [x, y] = fgAt(f); svg.appendChild(s('text', { x: x - 8, y: y + 6, 'font-size': 16, class: 'fg-mk' }, e)); });
   svg.appendChild(s('text', { x: 4, y: 154, class: 'fg-lab' }, fmtShort(q.from)));
-  if (!done) { const [mx, my] = fgAt(QUEST.famMin); svg.appendChild(s('line', { x1: mx, y1: my - 11, x2: mx, y2: my + 11, stroke: '#2e8b57', 'stroke-width': 3, 'stroke-linecap': 'round' }));
-    svg.appendChild(s('circle', { cx: mx, cy: my - 14, r: 6, fill: '#2e8b57', stroke: '#fff', 'stroke-width': 1.5 })); svg.appendChild(s('text', { x: mx, y: my - 11, 'text-anchor': 'middle', class: 'fg-chk' }, '✓')); }
   svg.appendChild(s('text', { x: 337, y: 32, 'font-size': 32, class: 'fg-gift' }, done ? '🎉' : '🎁'));
   svg.appendChild(s('text', { x: 352, y: 54, 'text-anchor': 'middle', class: 'fg-lab' }, q.target.toLocaleString()));
   const cap = done ? .76 : .9, dp = fgAt(Math.min(done ? .7 : .86, Math.max(.02, fam))); svg.appendChild(s('text', { x: dp[0] - 10, y: dp[1] + 7, 'font-size': 18, class: 'fg-hop' }, '🐕'));
   // Each person at their own share, nudged apart so no two circles sit on top of each other, never past the present.
-  const fs = ppl.map(x => ({ id: x.id, f: Math.min(cap, x.m / share) })).sort((a, b) => a.f - b.f);
-  for (let i = 1; i < fs.length; i++) fs[i].f = Math.max(fs[i].f, fs[i-1].f + .075);
-  for (let i = fs.length - 1; i >= 0; i--) fs[i].f = Math.max(0, Math.min(fs[i].f, i === fs.length - 1 ? cap : fs[i+1].f - .075));
+  // Each circle walks its own path: 🏕 at 40%, 🚩 (their marker) at 80%, a Pup's "distance" at 95%; nudged apart so none overlap
+  const fs = ppl.map(x => ({ id: x.id, f: Math.min(q.monthly ? .95 : cap, q.monthly ? famPos(x) : x.m / share) })).sort((a, b) => a.f - b.f);
+  for (let i = 1; i < fs.length; i++) fs[i].f = Math.max(fs[i].f, fs[i-1].f + .06);
+  for (let i = fs.length - 1; i >= 0; i--) fs[i].f = Math.max(0, Math.min(fs[i].f, i === fs.length - 1 ? (q.monthly ? .95 : cap) : fs[i+1].f - .06));
   // Made it: everyone lines up beside the present.
   fs.forEach((x, i) => { const [qx, qy] = fgAt(x.f), px = done ? 322 - (fs.length - 1 - i) * 25 : qx, py = done ? 36 : qy, oy = done ? -22 : i % 2 ? 24 : -24, col = houseColor(x.id);
     const g = s('g', { class: 'fg-mem', style: 'animation-delay:' + (i * .13) + 's', role: 'button', tabindex: 0, 'aria-label': M(x.id).name + ': where everyone is' });
@@ -3681,7 +3692,8 @@ function famTrail(q, st, ppl, share, show) {
     const met = (ppl.find(p => p.id === x.id) || {}).met;
     g.appendChild(s('circle', { cx: px, cy: py + oy, r: 12, fill: col, stroke: met ? '#2e8b57' : '#fff', 'stroke-width': met ? 3.5 : 2.5 }));
     g.appendChild(s('text', { x: px, y: py + oy + 4.5, 'text-anchor': 'middle', class: 'fg-ini' }, M(x.id).name.slice(0, 1)));
-    if (met) { g.appendChild(s('circle', { cx: px + 9, cy: py + oy - 9, r: 6.5, fill: '#2e8b57', stroke: '#fff', 'stroke-width': 1.5 })); g.appendChild(s('text', { x: px + 9, y: py + oy - 6, 'text-anchor': 'middle', class: 'fg-chk' }, '✓')); }
+    const far = (ppl.find(p => p.id === x.id) || {}).far;
+    if (met) { g.appendChild(s('circle', { cx: px + 9, cy: py + oy - 9, r: 6.5, fill: far ? '#c9a227' : '#2e8b57', stroke: '#fff', 'stroke-width': 1.5 })); g.appendChild(s('text', { x: px + 9, y: py + oy - 6, 'text-anchor': 'middle', class: 'fg-chk' }, far ? '✦' : '✓')); }
     g.appendChild(s('circle', { cx: px, cy: py + oy, r: 22, fill: 'transparent' }));
     g.addEventListener('click', (e) => { e.stopPropagation(); show(x.id); });
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(x.id); } });
@@ -3694,13 +3706,14 @@ function homeFamGoal(id) {
   const t = AZ.today(); if (t < SEASONS[0].start) return null;
   const q = rec(famGoalId(t.slice(0, 7))), go2 = () => jumpTo('pack', '.famgoal-card');
   if (!q) return isPup(id) ? null : h('button', { class: 'card hfg-set', type: 'button', onclick: go2 }, '🎯 Set this month\'s family goal ›');
-  const st = questStatus(q), ppl = famPeople(q), me1 = ppl.find(x => x.id === id), fmin = famMinOf(q), left = Math.max(0, daysBetween(t, q.to)), need = Math.max(0, q.target - st.sum);
+  const st = questStatus(q), ppl = famPeople(q), me1 = ppl.find(x => x.id === id), left = Math.max(0, daysBetween(t, q.to)), need = Math.max(0, q.target - st.sum);
   const c = h('div', { class: 'card hfg', role: 'button', tabindex: 0, 'aria-label': 'Family goal: open it on the Pack tab' });
   c.addEventListener('click', go2); c.addEventListener('keydown', e => { if (e.key === 'Enter') go2(); });
   c.appendChild(h('div', { class: 'hfg-head' }, h('b', null, '🎯 Family goal'), h('span', null, st.sum.toLocaleString() + ' / ' + q.target.toLocaleString() + ' min ›')));
-  c.appendChild(famTrail(q, st, ppl, famShare(q), go2));
+  c.appendChild(famTrail(q, st, ppl, q.target / ppl.length, go2));
   c.appendChild(h('p', { class: 'hfg-line' }, st.done ? h('b', null, '🎉 The pack made it! ' + (q.prize ? '🎁 ' + q.prize : 'Open the present.')) : [h('b', null, need.toLocaleString() + ' to the 🎁'), left ? ' · about ' + Math.ceil(need / (left + 1)).toLocaleString() + ' min a day between you' : ' · last day!']));
-  if (me1) c.appendChild(h('p', { class: 'hfg-me' + (me1.met ? ' met' : '') }, me1.met ? '✓ You\'ve walked your ' + fmin.toLocaleString() + ' for the +' + QUEST.total + (st.done ? '' : ' when the 🎁 opens') : 'You: ' + me1.m.toLocaleString() + ' of ' + fmin.toLocaleString() + ' min for the +' + QUEST.total));
+  if (me1) { const g = me1.goal; c.appendChild(h('p', { class: 'hfg-me' + (me1.mark ? ' met' : '') }, 'You: ' + me1.m.toLocaleString() + ' / ' + g.mark.toLocaleString() + ' · ' +
+    (!me1.camp ? (g.camp - me1.m).toLocaleString() + ' to 🏕 +' + FAM_MARK.camp : !me1.mark ? '🏕 ✓ · ' + (g.mark - me1.m).toLocaleString() + ' to 🚩 +' + FAM_MARK.mark : g.far && !me1.far ? '🚩 ✓ · ' + (g.far - me1.m).toLocaleString() + ' to ✦ +' + FAM_MARK.far : g.far ? '✦ went the distance!' : '🚩 marker reached ✓'))); }
   return c;
 }
 function famGoalCard() {
@@ -3718,30 +3731,31 @@ function famGoalCard() {
     return box; };
   if (!q) {
     const sug = famGoalSuggest(win);
-    c.appendChild(h('p', { class: 'hint' }, 'One target for the whole pack: add up everyone\'s minutes this month. Reach it together and everyone who walked at least half their share gets +' + QUEST.total + ' Laurels.'));
+    c.appendChild(h('p', { class: 'hint' }, 'One target for the whole pack: add up everyone\'s minutes this month. Reach it together and everyone who moved gets +' + QUEST.total + ' Laurels. Everyone also walks to their own 🚩 marker on the way (🏕 halfway +' + FAM_MARK.camp + ', 🚩 +' + FAM_MARK.mark + ').'));
     if (parent) { c.appendChild(h('p', { class: 'hint' }, 'Suggested: ' + sug.toLocaleString() + ' minutes, your last 4 weeks as a family plus a little.')); c.appendChild(edit(sug)); }
     else c.appendChild(h('p', { class: 'hint' }, 'Mom or Dad can set this month\'s goal.'));
     return c;
   }
   const st = questStatus(q), left = Math.max(0, daysBetween(t, q.to)), need = Math.max(0, q.target - st.sum), mem = q.members || memberIds();
   const per = id => all('workout').filter(w => w.member === id && w.date >= q.from && w.date <= q.to && w.date <= t).reduce((x, w) => x + moveMin(w), 0);
-  const ppl = famPeople(q), share = famShare(q), fmin = famMinOf(q), lead = ppl.slice().sort((a, b) => b.m - a.m)[0];
+  const ppl = famPeople(q), share = q.target / Math.max(1, mem.length), lead = ppl.slice().sort((a, b) => b.m - a.m)[0];
   const where = h('div', { class: 'fg-where', hidden: true });
   const show = (pick) => { clear(where); where.hidden = false;
-    where.appendChild(h('p', { class: 'fg-wt' }, 'Where everyone is · each share is ' + Math.round(share).toLocaleString() + ' min'));
-    ppl.slice().sort((a, b) => b.m - a.m).forEach(x => { const pc = Math.min(100, Math.round(x.m / share * 100));
+    where.appendChild(h('p', { class: 'fg-wt' }, 'Where everyone is · your own 🚩 marker'));
+    ppl.slice().sort((a, b) => b.m / b.goal.mark - a.m / a.goal.mark).forEach(x => { const g = x.goal, pc = Math.min(100, Math.round(x.m / g.mark * 100));
+      const next = !x.camp ? (g.camp - x.m).toLocaleString() + ' min to 🏕 +' + FAM_MARK.camp : !x.mark ? '🏕 ✓ · ' + (g.mark - x.m).toLocaleString() + ' min to 🚩 +' + FAM_MARK.mark
+        : g.far && !x.far ? '🚩 ✓ · ' + (g.far - x.m).toLocaleString() + ' more for the distance ✦ +' + FAM_MARK.far : g.far ? '✦ Went the distance! +' + (FAM_MARK.camp + FAM_MARK.mark + FAM_MARK.far) + ' Laurels' : '🚩 Marker reached! +' + (FAM_MARK.camp + FAM_MARK.mark) + ' Laurels';
       where.appendChild(h('div', { class: 'fg-wrow' + (x.id === pick ? ' pick' : ''), style: '--house:' + houseColor(x.id) },
         h('i', { class: 'fg-dot' }, M(x.id).name.slice(0, 1)), h('b', null, M(x.id).name),
         h('span', { class: 'fg-wbar' }, h('i', { style: 'width:' + pc + '%' })),
-        h('span', { class: 'fg-wn' }, x.m >= share ? '✓ ' + x.m.toLocaleString() : x.m.toLocaleString() + ' · ' + pc + '%'), h('span', { class: 'fg-wmin' + (x.met ? ' met' : '') }, x.met ? '✓ +' + QUEST.total + ' Laurels earned' : (fmin - x.m).toLocaleString() + ' min to earn the +' + QUEST.total))); });
-    where.appendChild(h('p', { class: 'hint' }, '🐕 walks at the whole pack\'s total. The 🎁 opens when the family gets there together. The +' + QUEST.total + ' Laurels go to everyone who walked at least ' + fmin.toLocaleString() + ' minutes (half their share).')); };
+        h('span', { class: 'fg-wn' }, x.m.toLocaleString() + ' / ' + g.mark.toLocaleString()), h('span', { class: 'fg-wmin' + (x.mark ? ' met' : '') }, next))); });
+    where.appendChild(h('p', { class: 'hint' }, 'Markers are sized like the Standard: ' + RULES.proctor.activeMin + ' min a day for Mom and Dad, ' + RULES.pup.activeMin + ' for the girls, so they add up to the 🎁. 🏕 halfway +' + FAM_MARK.camp + ' · 🚩 your marker +' + FAM_MARK.mark + ' · ✦ a Pup who reaches a parent\'s marker +' + FAM_MARK.far + '. The 🎁 opens on the whole pack\'s total: +' + QUEST.total + ' for everyone who moved.')); };
   c.appendChild(famTrail(q, st, ppl, share, show));
   if (q.prize) c.appendChild(h('p', { class: 'fg-prize' }, '🎁 ' + (st.done ? 'Unwrapped: ' : 'At the end: ') + q.prize));
-  c.appendChild(h('p', { class: 'fg-line' }, st.done ? h('b', null, '🎉 The pack made it' + (st.doneOn ? ' on ' + fmtShort(st.doneOn) : '') + '! ' + (q.prize ? '' : 'Time to open the present. ') + '+' + QUEST.total + ' Laurels for everyone with ' + fmin.toLocaleString() + '+ minutes.')
+  c.appendChild(h('p', { class: 'fg-line' }, st.done ? h('b', null, '🎉 The pack made it' + (st.doneOn ? ' on ' + fmtShort(st.doneOn) : '') + '! ' + (q.prize ? '' : 'Time to open the present. ') + '+' + QUEST.total + ' Laurels for everyone who moved.')
     : h('span', null, lead && lead.m ? h('b', null, M(lead.id).name + ' leads the walk') : h('b', null, 'The trail is waiting'), ' · ' + st.sum.toLocaleString() + ' of ' + q.target.toLocaleString() + ' family minutes')));
   if (!st.done) c.appendChild(h('p', { class: 'fg-line' }, h('b', null, need.toLocaleString() + ' to the 🎁'), left ? ' · ' + (left + 1) + ' days left, about ' + Math.ceil(need / (left + 1)).toLocaleString() + ' minutes a day between you' : ' · last day!'));
-  if (!st.done) c.appendChild(h('p', { class: 'fg-line' }, '✓ ' + fmin.toLocaleString() + ' minutes each earns the +' + QUEST.total + ' Laurels when the 🎁 opens'));
-  c.appendChild(h('div', { class: 'qwho fg-who' }, ppl.map(x => h('button', { type: 'button', class: 'qchip on' + (x.met ? ' met' : ''), style: '--house:' + houseColor(x.id), 'aria-label': 'Where everyone is', onclick: () => show(x.id) }, (x.met ? '✓ ' : '') + M(x.id).name + ' ' + x.m.toLocaleString()))));
+  c.appendChild(h('div', { class: 'qwho fg-who' }, ppl.map(x => h('button', { type: 'button', class: 'qchip on' + (x.met ? ' met' : ''), style: '--house:' + houseColor(x.id), 'aria-label': 'Where everyone is', onclick: () => show(x.id) }, (x.far ? '✦ ' : x.met ? '🚩 ' : x.camp ? '🏕 ' : '') + M(x.id).name + ' ' + x.m.toLocaleString() + ' / ' + x.goal.mark.toLocaleString()))));
   c.appendChild(where);
   if (parent && !st.done) { const more = h('details', { class: 'fg-more' }, h('summary', null, 'Change the target')); more.appendChild(edit(q.target)); c.appendChild(more); }
   return c;
