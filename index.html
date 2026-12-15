@@ -381,6 +381,10 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 @keyframes demoNudge { 0%, 15%, 60%, 100% { transform: translateX(0); } 35%, 45% { transform: translateX(40px); } }
 @keyframes demoSw { 0%, 15%, 60%, 100% { opacity: 0; } 35%, 45% { opacity: .8; } }
 @media (prefers-reduced-motion: reduce) { .bub.demo-nudge > * { animation: none !important; } }
+.swipe-tip { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; padding: 2px 2px 2px 10px; border-radius: 12px; background: #fbf1d4; border: 1px solid #ecd58f; font: 500 13px/1.35 'Manrope', system-ui, sans-serif; color: var(--ink); }
+.swipe-tip > span:nth-child(2) { flex: 1; } .st-hand { display: inline-block; animation: stHand 1.6s ease-in-out infinite; }
+@keyframes stHand { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .st-hand { animation: none; } }
 .thr { margin: -2px 0 4px 33px; padding-left: 9px; border-left: 2px solid color-mix(in srgb, var(--tc) 35%, transparent); }
 .thr-tog { display: block; min-height: 44px; padding: 0 4px; background: none; border: 0; box-shadow: none; color: color-mix(in srgb, var(--tc) 80%, #000); font: 700 12.5px 'Manrope', system-ui, sans-serif; text-align: left; cursor: pointer; }
 .bub.bub-reply { margin-top: 4px; } .bub.bub-reply.me { flex-direction: row; } .bub.bub-reply.me .bub-b { border-radius: 16px 16px 16px 4px; } .bub-reply .bub-av { width: 22px; height: 22px; font-size: 11px; } .bub-reply .bub-b { font-size: 14px; }
@@ -1960,7 +1964,7 @@ function bubble(x, o) { o = o || {}; const mine = x.from === me(), rs = reactsOn
     b.addEventListener('touchmove', e => { if (sx === null) return; const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
       if (!on) { if (Math.abs(my) > 10 && Math.abs(my) >= Math.abs(mx)) { sx = null; return; } if (mx <= 10) return; on = true; wrap.classList.add('swiping'); }
       dx = Math.max(0, Math.min(72, mx - 10)); wrap.style.setProperty('--sw', dx + 'px'); wrap.classList.toggle('sw-go', dx >= 52); }, { passive: true });
-    const end = () => { if (on) { swipedAt = Date.now(); const go = dx >= 52; wrap.classList.remove('swiping', 'sw-go'); wrap.style.removeProperty('--sw'); if (go) { if (navigator.vibrate) navigator.vibrate(12); o.onReply(x); } } sx = null; on = false; };
+    const end = () => { if (on) { swipedAt = Date.now(); const go = dx >= 52; wrap.classList.remove('swiping', 'sw-go'); wrap.style.removeProperty('--sw'); if (go) { if (navigator.vibrate) navigator.vibrate(12); swipeTipDone(); o.onReply(x); } } sx = null; on = false; };
     b.addEventListener('touchend', end); b.addEventListener('touchcancel', end); }
   if (!o.acts) return wrap;
   return h('div', { class: 'bub-set' }, wrap, h('div', { class: 'bub-acts' }, o.acts));
@@ -1968,6 +1972,15 @@ function bubble(x, o) { o = o || {}; const mine = x.from === me(), rs = reactsOn
 // Replies nest one level (Chris, Dec 15, 2026: "grouping comments … the nest should never grow past a thank you reply"):
 // a reply to a reply still sits under the first message of its thread. threadRoot walks replyTo up to a message that isn't a reply
 // (or whose original is gone). Threads start collapsed behind "↩ N replies" (CHRON.thr holds the open ones).
+// One-time tip, everyone (Chris, Dec 15, 2026): over the first bubbles from someone else, until you swipe-reply once or tap ✕
+function swipeTipDone() { const k = Local.get('swipe_tip', {}) || {}; if (!k[me()]) { k[me()] = 1; Local.set('swipe_tip', k); } }
+function swipeTip(list) {
+  if ((Local.get('swipe_tip', {}) || {})[me()] || !list.some(x => x.from !== me() && bubText(x))) return null;
+  const el = h('div', { class: 'swipe-tip', role: 'note' }, h('span', { class: 'st-hand', 'aria-hidden': 'true' }, '👉'),
+    h('span', null, h('b', null, 'Tip: '), 'slide a message to the right to reply to it. Tap it to react.'),
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Got it, hide the tip', onclick: () => { swipeTipDone(); el.remove(); } }, '✕'));
+  return el;
+}
 function threadRoot(x, pool) { let r = x, n = 0; while (r.replyTo && n++ < 20) { const up = pool ? pool.find(y => y.id === r.replyTo) : rec(r.replyTo); if (!up || up.deleted) break; r = up; } return r; }
 // Home's card shows single messages, so a reply there keeps a quote; tapping it calls jumpToMsg: on screen, it scrolls there and glows;
 // otherwise its Chronicle post opens with every comment showing. Older than the feed's 21 days: a toast says so.
@@ -2050,6 +2063,7 @@ function postCard(p, o) { o = o || {};
   const replyTo = x => { CHRON.open = p.id; CHRON.exp = p.id; CHRON.reply = x.from !== me() && bubText(x) ? x : null; render(); setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 30); };
   const one = (x, nested) => bubble(x, { nested, fresh: CHRON.fresh && CHRON.fresh.has(x.id), onReply: replyTo, onDel: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } });
   CHRON.thr = CHRON.thr || new Set();
+  const tip = swipeTip(talk); if (tip) c.appendChild(tip);
   shownT.forEach(t => { c.appendChild(one(t.root, false)); if (!t.replies.length) return;
     const open = CHRON.thr.has(t.root.id) || (CHRON.fresh && CHRON.fresh.has(p.id)), n = t.replies.length;
     const box = h('div', { class: 'thr', style: '--tc:' + houseColor(t.root.from) });
@@ -3543,6 +3557,7 @@ function praiseCard(id) {
   const nNew = all_.filter(x => praiseFresh.has(x.id)).length;
   const box = h('div', { class: 'card praise' }, h('div', { class: 'card-t' }, h('span', null, '💬 WHAT THE PACK SAID'),
     todo.length ? h('button', { class: 'cz-b pri', type: 'button', onclick: () => backToAll(todo) }, '❤️ back to all') : h('span', { class: 'r' }, nNew ? nNew + ' new' : 'this week')));
+  const tip = swipeTip(shown); if (tip) box.appendChild(tip);
   shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: true, quote: true, about: praiseAbout(c), onReply: x => openPostFor(x, true), acts: [
     h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, true) }, '💬 Reply'),
     h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, false) }, '👀 See it')] })));
@@ -5149,7 +5164,7 @@ const NEWS = [
   { v: 2, who: 'all', dot: 'progress', title: 'cards & your binder', go: ['progress', '.cards-card', '🃏 See my cards'], cards: newsCards2 },
   { v: 3, who: 'all', dot: 'pack', title: 'the chain', go: ['pack', '.card-chain', '🔗 See my chain'], cards: newsChain3 },
   { v: 4, who: 'all', dot: 'today', title: 'your marker on the family trail', go: ['today', '.hfg', '🎯 See the trail'], cards: newsMarkers4 },
-  { v: 5, who: 'pup', dot: 'chronicle', title: 'swipe to reply', go: ['chronicle', '.feed', '📜 Try it in the Chronicle'], cards: newsReply5 },
+  { v: 5, who: 'all', dot: 'chronicle', title: 'swipe to reply', go: ['chronicle', '.feed', '📜 Try it in the Chronicle'], cards: newsReply5 },
 ];
 function newsFor(id) { const w = isPup(id) ? 'pup' : 'proctor'; return NEWS.filter(n => n.who === w || n.who === 'all').slice(-1)[0] || null; }
 const newsMedals = arr => h('div', { class: 'news-medals' }, arr);
@@ -5716,7 +5731,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.30 · Dec 15, 2026';
+const APP_VERSION = 'v2.31 · Dec 15, 2026';
 boot();
 
 </script>
