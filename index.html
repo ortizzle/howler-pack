@@ -548,6 +548,10 @@ label.num.missing input { border-style: dashed; border-color: var(--gold); backg
 .rung .bx { flex: 1; height: 24px; border-radius: 6px; border: 1px dashed var(--line); display: flex; align-items: center; padding: 0 10px; color: var(--muted); }
 .rung.done .bx { background: var(--accent); border: 1px solid var(--accent); color: #fff; font-weight: 600; }
 .rung.ms .bx { border-style: solid; border-color: var(--gold); }
+.stats4 .m-date { display: block; font-size: 11px; color: var(--muted); }
+.rung .lb { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.rung.done .lb { color: var(--ink); font-weight: 600; }
+.news-trail { width: 100%; max-width: 340px; margin: 0 auto; }
 .rung.cap .bx { background: repeating-linear-gradient(45deg, rgba(154,16,16,.12) 0 6px, transparent 6px 12px); border-style: solid; color: var(--accent); }
 .hold { display: flex; gap: 14px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; } .hold b { font-family: var(--fh); font-size: 18px; }
 .mix { display: grid; grid-template-columns: 28px 1fr 56px; gap: 8px; align-items: center; font-size: 13px; margin-top: 6px; } .mix .v { text-align: right; color: var(--muted); }
@@ -3829,7 +3833,8 @@ function milestoneLadder(id, se, t, goalPct) {
   const top = Math.min(goalPct, [5, 10, 15, 20].find(x => x > Math.max(cred, actual)) || goalPct), lad = h('div', { class: 'ladder2' });
   for (let p = 0.5; p <= top + 1e-9; p += 0.5) { const ms = [5, 10, 15].includes(p), done = cred >= p - 1e-9, capped = !done && actual >= p;
     lad.appendChild(h('div', { class: 'rung' + (done ? ' done' : '') + (ms ? ' ms' : '') + (capped ? ' cap' : '') }, h('span', { class: 'lvl' }, '−' + p.toFixed(1) + '%'),
-      h('span', { class: 'bx' }, done ? '+25 Laurels' + (ms ? ' · milestone' : '') : capped ? 'reached · unlocks next week (healthy-pace cap)' : ms ? 'Milestone · +' + { 5: 100, 10: 150, 15: 200 }[p] : '+25'))); }
+      h('span', { class: 'bx' }, done ? '+25 Laurels' + (ms ? ' · milestone' : '') : capped ? 'reached · unlocks next week (healthy-pace cap)' : ms ? 'Milestone · +' + { 5: 100, 10: 150, 15: 200 }[p] : '+25'),
+      h('span', { class: 'lb' }, (t.start * (1 - p / 100)).toFixed(1)))); }
   return h('div', null, h('div', { class: 'card-t', style: 'margin-top:14px' }, h('span', null, 'MILESTONE LADDER'), h('span', { class: 'r' }, cred.toFixed(1) + '% credited · goal ' + goalPct + '%')), lad);
 }
 function minutesChart(id, se) {
@@ -4146,9 +4151,8 @@ function renderProgress(main) {
   if (!isPup(id)) {
     const t = trendSeries(se.start, se.end), goalPct = goalPctFor(id, t), c = card('THE ASCENT', 'trend line, not daily noise'); c.classList.add('ascent');
     if (t && t.series.length) {
-      const weeks = Math.max(1, (daysBetween(t.series[0].date, AZ.today()) + 1) / 7);
-      c.appendChild(h('div', { class: 'stats4' }, [[t.start.toFixed(1), 'START'], [t.trend.toFixed(1), 'TREND'], ['−' + Math.max(0, t.pct).toFixed(1) + '%', 'LOST'], [(t.pct / weeks).toFixed(2) + '%', 'PER WEEK']]
-        .map((x, i) => h('div', { class: 'metric' + (i === 2 ? ' go' : '') }, h('b', null, x[0]), h('span', null, x[1])))));
+      c.appendChild(h('div', { class: 'stats4' }, [[t.start.toFixed(1), 'START'], [t.trend.toFixed(1), 'TREND'], ['−' + Math.max(0, t.pct).toFixed(1) + '%', 'LOST'], [t.series[t.series.length - 1].lbs.toFixed(1), 'LAST', fmtShort(t.series[t.series.length - 1].date)]]
+        .map((x, i) => h('div', { class: 'metric' + (i === 2 ? ' go' : '') }, h('b', null, x[0]), h('span', null, x[1]), x[2] ? h('small', { class: 'm-date' }, x[2]) : null))));
       c.appendChild(weightChart(t, goalPct, se));
       c.appendChild(h('div', { class: 'private' }, '🔒 Pounds stay on this phone. The family sees ' + (M(id).share ? 'your % lost.' : 'nothing; sharing is off in Settings.') + ' Green band = healthy pace, 0.5–1% a week.'));
       c.appendChild(milestoneLadder(id, se, t, goalPct));
@@ -5033,6 +5037,7 @@ const NEWS = [
   { v: 1, who: 'proctor', dot: 'progress', title: 'badges, steps & the weekly Primus', go: ['progress', '.badge-case', '🏅 See my badges'], cards: newsAdult1 },
   { v: 2, who: 'all', dot: 'progress', title: 'cards & your binder', go: ['progress', '.cards-card', '🃏 See my cards'], cards: newsCards2 },
   { v: 3, who: 'all', dot: 'pack', title: 'the chain', go: ['pack', '.card-chain', '🔗 See my chain'], cards: newsChain3 },
+  { v: 4, who: 'all', dot: 'today', title: 'your marker on the family trail', go: ['today', '.hfg', '🎯 See the trail'], cards: newsMarkers4 },
 ];
 function newsFor(id) { const w = isPup(id) ? 'pup' : 'proctor'; return NEWS.filter(n => n.who === w || n.who === 'all').slice(-1)[0] || null; }
 const newsMedals = arr => h('div', { class: 'news-medals' }, arr);
@@ -5122,6 +5127,27 @@ function newsChain3(id) {
       h('p', null, h('b', null, '🔥 Reactions'), ': when someone reacts to your comment, you\'ll hear about it' + (/Android/i.test(navigator.userAgent) ? ', on your phone too.' : '.')),
       /Android/i.test(navigator.userAgent) ? h('p', null, h('b', null, '🔔 Sunday night'), ': with notifications on, a heads-up when the weekly Primus is close.') : null,
       h('p', null, 'And the app is faster, especially the Pack tab.')),
+  ];
+}
+// v4 (Dec 15, 2026): the family goal's markers. Pups' and parents' markers differ by Active Day length (20 vs 30 minutes).
+function newsMarkers4(id) {
+  const kid = isPup(id), t = AZ.today(), q = rec(famGoalId(t.slice(0, 7))), F = FAM_MARK, P = RULES.proctor.activeMin, K = RULES.pup.activeMin;
+  const ppl = q ? famPeople(q) : [], mine = ppl.find(x => x.id === id), par = ppl.find(x => !isPup(x.id)), pup = ppl.find(x => isPup(x.id));
+  const art = q ? h('div', { class: 'news-trail' }, famTrail(q, questStatus(q), ppl, q.target / (ppl.length || 1), () => {})) : '🚩';
+  return [
+    tourCard(art, kid ? 'New: Your own marker 🚩' : 'New: Your marker on the trail',
+      h('p', null, 'The ', h('b', null, '🎁 present'), ' still opens when the ', h('b', null, 'whole family'), ' reaches the month\'s minutes, and everyone who moved gets +' + QUEST.total + '.'),
+      h('p', null, 'Now everyone also walks to their ', h('b', null, 'own 🚩 marker'), '. Markers follow the Active Day: ', h('b', null, P + ' minutes'), ' for Mom and Dad, ', h('b', null, K + ' minutes'), ' for the girls, so a girl\'s marker is ⅔ of a parent\'s.'),
+      q && par && pup ? h('p', null, 'This month: Mom and Dad ' + par.goal.mark.toLocaleString() + ' min, the girls ' + pup.goal.mark.toLocaleString() + ' min.') : null,
+      mine && mine.goal ? h('p', { class: 'news-now' }, 'You\'re at ' + mine.m.toLocaleString() + ' of ' + mine.goal.mark.toLocaleString() + ' min' + (mine.met ? ' ✓' : ' (' + Math.round(mine.m / mine.goal.mark * 100) + '%)') + '.') : null),
+    tourCard('🏕', 'Points along the way',
+      h('p', null, h('b', null, '🏕 Halfway'), ' to your marker: +' + F.camp + ' Laurels.'),
+      h('p', null, h('b', null, '🚩 Your marker'), ': +' + F.mark + ' Laurels.'),
+      h('p', null, h('b', null, '✦ Go the distance'), ': a girl who reaches a parent\'s marker earns +' + F.far + ' more.'),
+      h('p', null, 'The trail is on Home above My cards, and on the Pack tab. Tap a name to see the minutes.')),
+    tourCard('📜', 'Also new',
+      h('p', null, h('b', null, 'The Chronicle'), ' is tighter: one row per post, so you see a whole day at a glance. Tap a row to open it, 🤍 to like, 💬 to comment.'),
+      h('p', null, h('b', null, 'Badge cards have a back'), ': tap ↻ Flip to see which workouts counted.')),
   ];
 }
 let newsOpen = false;
@@ -5550,7 +5576,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.25 · Dec 15, 2026';
+const APP_VERSION = 'v2.26 · Dec 15, 2026';
 boot();
 
 </script>
