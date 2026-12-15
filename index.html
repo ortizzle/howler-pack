@@ -454,6 +454,17 @@ body.pup .fab { font-family: var(--fp); font-weight: 800; }
 .fld { display: block; font-family: var(--fh); font-weight: 700; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
 .fld small { font-family: var(--fb); font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 12px; }
 .act-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.act-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); margin-bottom: 10px; }
+.act-tab { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 15px; }
+.act-tab.on { background: var(--panel); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.act-kept { margin: 0 0 8px; }
+.check-card { margin: 4px 0 6px; padding: 14px; border: 1.5px solid var(--gold); border-radius: 14px; background: rgba(201,162,39,.1); }
+.check-card .ck-h { font-size: 17px; } .check-card .ck-sub { margin: 2px 0 10px; }
+.ck-what { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 10px; }
+.ck-what .ck-ico { font-size: 28px; } .ck-what b { display: block; font-size: 18px; } .ck-what small { color: var(--muted); font-size: 13px; }
+.ck-change { margin-left: auto; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--accent); font: inherit; font-size: 15px; }
+.check-card .cls-chips { margin-bottom: 6px; } .ck-wide { display: block; margin-top: 10px; }
+.ck-again { min-height: 44px; margin: 2px 0 6px; background: none; border: 0; color: var(--accent); font: inherit; font-size: 15px; padding: 0; }
 .act-group { grid-column: 1 / -1; font-size: 12px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: 4px; }
 .act-btn { min-height: 52px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); display: flex; align-items: center; gap: 6px; justify-content: center; font-size: 14px; padding: 0 4px; }
 .act-btn.on, .chip-btn.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
@@ -2494,24 +2505,52 @@ function openLog(preset) {
       if (list.length > 1) { close(); openReader({ list, src: 'photo' }); return; }   // several workouts: check each in turn
       clear(photoStatus); draw(); } catch (er) { fail(er.message === 'IMAGE' ? 'Could not open that photo.' : aiErr(er)); } } });
   const pickPhoto = () => { if (!getKey()) { toast('Reading photos needs a Claude key: Settings ⚙️'); return; } photoIn.click(); };
+  // What: Peloton | Outside & classes tabs, one group at a time (Chris, Dec 15, 2026, option B), so a Tread never sits beside Walk
+  const LOG_TABS = [['Peloton', '🚴 Peloton'], ['Outside & Classes', '🌳 Outside & classes']];
+  function actPicker() {
+    const tab = f.tab || ACT[f.act].group, wrap = h('div', { class: 'act-pick' });
+    wrap.appendChild(h('div', { class: 'act-tabs', role: 'tablist' }, LOG_TABS.map(t => h('button', { class: 'act-tab' + (tab === t[0] ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': tab === t[0] ? 'true' : 'false', onclick: () => { f.tab = t[0]; draw(); } }, t[1]))));
+    if (ACT[f.act].group !== tab) wrap.appendChild(h('p', { class: 'hint act-kept' }, 'Picked: ' + ACT[f.act].icon + ' ' + ACT[f.act].name + ' (' + LOG_TABS.find(t => t[0] === ACT[f.act].group)[1].replace(/^\S+ /, '') + '). Tap one here to change it.'));
+    const grid = h('div', { class: 'act-grid' });
+    ACTIVITIES.filter(a => !a.hidden && a.group === tab && !(pup && (a.id === 'strength' || a.id === 'bootcamp'))).forEach(a => {
+      grid.appendChild(h('button', { class: 'act-btn' + (f.act === a.id ? ' on' : ''), type: 'button', onclick: () => { if (f.act !== a.id) { const keep = {}; STATS_ALL.forEach(k => { if (f.detail[k]) keep[k] = f.detail[k]; }); f.detail = keep; } if (a.id === 'tkd' && f.act !== 'tkd' && !ed && [30, 45].includes(f.min)) f.min = TKD_MIN; f.act = a.id; if (ACT[a.id].types && !f.detail.cls) f.detail.cls = lastCls(a.id); f.tab = a.group; f.pickOpen = false; autoCrew(); draw(); } }, h('span', { class: 'act-ico' }, a.icon), h('span', null, a.name)));
+    });
+    wrap.appendChild(grid); return wrap;
+  }
+  // After a photo: one check card with everything it read; anything it didn't find is an open, empty box (Chris, Dec 15, 2026)
+  function drawCheck() {
+    const ty = ACT[f.act].types && ACT[f.act].types.find(x => x.id === f.detail.cls), card = h('div', { class: 'check-card', role: 'group', 'aria-label': 'Read from your photo' });
+    card.appendChild(h('b', { class: 'ck-h' }, '📷 Read from your photo'));
+    card.appendChild(h('div', { class: 'hint ck-sub' }, 'Check it, then Log it. Empty boxes weren\'t on the photo: fill in what you have, or leave them.'));
+    card.appendChild(h('div', { class: 'ck-what' }, h('span', { class: 'ck-ico' }, ACT[f.act].icon), h('div', null, h('b', null, ACT[f.act].name + (ty ? ' · ' + ty.name : '')), h('small', null, ACT[f.act].group === 'Peloton' ? 'Peloton' : 'Outside & classes')),
+      h('button', { class: 'ck-change', type: 'button', 'aria-expanded': f.pickOpen ? 'true' : 'false', onclick: () => { f.pickOpen = !f.pickOpen; draw(); } }, f.pickOpen ? 'Done ▴' : 'Change ▾')));
+    if (f.pickOpen) card.appendChild(actPicker());
+    if (ACT[f.act].types) card.appendChild(h('div', { class: 'chips cls-chips' }, ACT[f.act].types.map(t => h('button', { class: 'chip-btn' + (f.detail.cls === t.id ? ' on' : ''), type: 'button', onclick: () => { f.detail.cls = t.id; draw(); } }, t.name))));
+    const g = h('div', { class: 'stat-grid' });
+    g.appendChild(h('label', { class: 'num' }, 'Minutes', h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '300', value: f.min, class: 'ck-min', oninput: e => { const v = Math.round(parseFloat(e.target.value)); if (v > 0 && v <= 300) { f.min = v; upd(); } } })));
+    g.appendChild(h('label', { class: 'num' }, 'Date', h('input', { type: 'date', max: today, value: f.date, onchange: e => { if (e.target.value && e.target.value <= today) { f.date = e.target.value; redraw(); } } })));
+    ['miles'].concat(statKeys(f.act).filter(k => k !== 'miles')).filter(k => k !== 'miles' || statKeys(f.act).includes('miles')).forEach(k => { const sf = STAT_FIELDS[k], gap = !(f.detail[k] > 0);
+      g.appendChild(h('label', { class: 'num' + (gap ? ' missing' : '') }, sf[0] + ' (' + sf[1] + ')', h('input', { type: 'number', inputmode: 'decimal', step: sf[2], min: '0', value: f.detail[k] || '', placeholder: gap ? 'optional' : '',
+        oninput: e => { const v = parseFloat(e.target.value); if (v > 0) f.detail[k] = v; else delete f.detail[k]; upd(); } }))); });
+    card.appendChild(g);
+    card.appendChild(h('label', { class: 'num ck-wide' }, 'Class or place', h('input', { type: 'text', maxlength: '80', value: f.title, placeholder: 'optional', oninput: e => { f.title = e.target.value; } })));
+    card.appendChild(h('label', { class: 'num ck-wide' }, 'Notes', h('input', { type: 'text', maxlength: '140', value: f.note, placeholder: 'optional', oninput: e => { f.note = e.target.value; } })));
+    body.appendChild(card);
+    body.appendChild(h('button', { class: 'link-btn ck-again', type: 'button', onclick: pickPhoto }, '📷 Use a different photo'));
+  }
   // redraws caused by a field's change event wait a tick: change fires on blur, and rebuilding the sheet mid-blur breaks the DOM
   const redraw = () => setTimeout(draw, 0);
   function draw() {
     clear(body);
-    const anyAdult = f.crew.some(i => !isPup(i));
+    const anyAdult = f.crew.some(i => !isPup(i)), check = !!f.photo && !ed;
     if (lock) { drawLocked(anyAdult); return; }
     if (!pup && !ed) {
-      body.appendChild(h('button', { class: 'ai-btn photo-btn', type: 'button', onclick: pickPhoto }, f.photo ? '📷 Use a different photo' : '📷 Fill from a Peloton photo'));
+      if (!check) body.appendChild(h('button', { class: 'ai-btn photo-btn', type: 'button', onclick: pickPhoto }, '📷 Fill from a Peloton photo'));
       body.appendChild(photoIn); body.appendChild(photoStatus);
-      if (f.photo) { const pf = photoFound(f);
-        body.appendChild(h('div', { class: 'photo-read', role: 'status' }, h('b', null, '📷 Filled from your photo.'), ' Check the numbers below, then Log it.' + (pf.miss.length ? ' Dashed boxes weren\'t on the photo; fill them in if you have them.' : ''))); }
+      if (check) { drawCheck();  }
     }
-    const grid = h('div', { class: 'act-grid' }); let lastG = '';
-    ACTIVITIES.filter(a => !a.hidden && !(pup && (a.id === 'strength' || a.id === 'bootcamp'))).forEach(a => {
-      if (a.group !== lastG) { lastG = a.group; grid.appendChild(h('div', { class: 'act-group' }, a.group)); }
-      grid.appendChild(h('button', { class: 'act-btn' + (f.act === a.id ? ' on' : ''), type: 'button', onclick: () => { if (f.act !== a.id) { const keep = {}; STATS_ALL.forEach(k => { if (f.detail[k]) keep[k] = f.detail[k]; }); f.detail = keep; } if (a.id === 'tkd' && f.act !== 'tkd' && !ed && [30, 45].includes(f.min)) f.min = TKD_MIN; f.act = a.id; if (ACT[a.id].types && !f.detail.cls) f.detail.cls = lastCls(a.id); autoCrew(); draw(); } }, h('span', { class: 'act-ico' }, a.icon), h('span', null, a.name)));
-    });
-    body.appendChild(h('div', { class: 'fld' }, 'What')); body.appendChild(grid);
+    if (!check) {
+    body.appendChild(h('div', { class: 'fld' }, 'What')); body.appendChild(actPicker());
     if (ACT[f.act].types) {
       const pc = ed && ed.peloton && (ed.peloton.detail || {}).cls, editedC = pc && f.detail.cls !== pc;
       body.appendChild(h('div', { class: 'fld' }, 'Class type', h('small', null, editedC ? ' · edited ' : ' sets the effort baseline'), editedC ? h('button', { class: 'restore', type: 'button', onclick: () => { f.detail.cls = pc; draw(); } }, '↺ Peloton') : null));
@@ -2542,6 +2581,7 @@ function openLog(preset) {
     if (editedM) body.appendChild(h('button', { class: 'restore', type: 'button', onclick: () => { f.detail.miles = pdM; draw(); } }, 'Distance edited · ↺ Peloton: ' + pdM + ' mi'));
     const places = recentPlaces(f.act).filter(x => x !== f.title);
     if (places.length) body.appendChild(h('div', { class: 'chips place-chips' }, places.map(x => h('button', { class: 'chip-btn', type: 'button', onclick: () => { f.title = x; draw(); } }, '📍 ' + x))));
+    }
     if (ed && ed.peloton) {
       const live = Object.assign({}, ed, { min: f.min, detail: f.detail }), diffs = pelotonDiffs(live);
       body.appendChild(h('div', { class: 'pel-banner' }, h('b', null, 'From Peloton ✓'), h('span', null, diffs.length ? ' You\'ve overridden ' + diffs.length + ' number' + (diffs.length > 1 ? 's' : '') + '. Your changes are kept, even if you import again.' : ' These are Peloton\'s numbers. Change any of them and your version is kept as an override.'),
@@ -2569,9 +2609,9 @@ function openLog(preset) {
       body.appendChild(h('div', { class: 'fld' }, 'How did it feel? ', h('small', null, 'nudges effort points')));
       body.appendChild(h('div', { class: 'chips' }, Object.keys(FELT).map(k => h('button', { class: 'chip-btn' + (f.felt === k ? ' on' : ''), type: 'button', onclick: () => { f.felt = k; draw(); } }, FELT[k].ico + ' ' + FELT[k].label))));
       const filled = statKeys(f.act).filter(k => k !== 'miles' && f.detail[k]).length + (f.note ? 1 : 0);
-      body.appendChild(h('button', { class: 'more-btn', type: 'button', 'aria-expanded': f.open ? 'true' : 'false', onclick: () => { f.open = !f.open; draw(); } },
+      if (!check) body.appendChild(h('button', { class: 'more-btn', type: 'button', 'aria-expanded': f.open ? 'true' : 'false', onclick: () => { f.open = !f.open; draw(); } },
         (f.open ? '▾ ' : '▸ ') + 'More stats (optional)' + (filled && !f.open ? ' · ' + filled + ' filled in' : '')));
-      if (f.open) {
+      if (f.open && !check) {
         const grid2 = h('div', { class: 'stat-grid' });
         const pd = ed && ed.peloton ? (ed.peloton.detail || {}) : null;
         statKeys(f.act).filter(k => k !== 'miles').forEach(k => { const sf = STAT_FIELDS[k], edited = pd && pd[k] && (f.detail[k] || 0) !== pd[k];
@@ -5759,7 +5799,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.32 · Dec 15, 2026';
+const APP_VERSION = 'v2.33 · Dec 15, 2026';
 boot();
 
 </script>
