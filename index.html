@@ -374,6 +374,16 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .bub-new { position: absolute; top: -8px; right: 10px; background: #c9971c; color: #fff; font: 800 9.5px/1 system-ui, sans-serif; letter-spacing: .05em; padding: 3px 6px; border-radius: 99px; }
 .bub-who { display: block; font-weight: 700; font-size: 11.5px; letter-spacing: .02em; color: color-mix(in srgb, var(--c) 85%, #000); }
 .bub-q { display: block; overflow-wrap: anywhere; } .bub.big .bub-q { font-size: 15.5px; }
+.demo-pad { margin: 10px 0 4px; padding: 6px 10px 14px 4px; background: rgba(255,255,255,.55); border-radius: 14px; text-align: left; } .demo-pad .bub { margin-top: 4px; }
+.demo-ok { min-height: 2.8em; font-weight: 700; color: var(--ink2); } .demo-ok.on { color: #2e7d4f; }
+.bub.demo-nudge > .bub-av, .bub.demo-nudge > .bub-b { animation: demoNudge 2.6s ease-in-out 0.6s infinite; } .bub.demo-nudge > .bub-sw { animation: demoSw 2.6s ease-in-out 0.6s infinite; }
+.bub.demo-nudge.swiping > .bub-av, .bub.demo-nudge.swiping > .bub-b, .bub.demo-nudge.swiping > .bub-sw { animation: none; }
+@keyframes demoNudge { 0%, 15%, 60%, 100% { transform: translateX(0); } 35%, 45% { transform: translateX(40px); } }
+@keyframes demoSw { 0%, 15%, 60%, 100% { opacity: 0; } 35%, 45% { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .bub.demo-nudge > * { animation: none !important; } }
+.thr { margin: -2px 0 4px 33px; padding-left: 9px; border-left: 2px solid color-mix(in srgb, var(--tc) 35%, transparent); }
+.thr-tog { display: block; min-height: 44px; padding: 0 4px; background: none; border: 0; box-shadow: none; color: color-mix(in srgb, var(--tc) 80%, #000); font: 700 12.5px 'Manrope', system-ui, sans-serif; text-align: left; cursor: pointer; }
+.bub.bub-reply { margin-top: 4px; } .bub.bub-reply.me { flex-direction: row; } .bub.bub-reply.me .bub-b { border-radius: 16px 16px 16px 4px; } .bub-reply .bub-av { width: 22px; height: 22px; font-size: 11px; } .bub-reply .bub-b { font-size: 14px; }
 .bub-qt { display: block; cursor: pointer; border-left: 3px solid var(--qc); background: color-mix(in srgb, var(--qc) 8%, transparent); border-radius: 4px; padding: 2px 7px; margin: 3px 0 4px; font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bub-qt b { color: var(--qc); }
 .bub-ab { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .bub-chip { position: absolute; bottom: -12px; right: 8px; background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; font: 600 11px/1.5 'Manrope', system-ui, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.08); white-space: nowrap; }
@@ -1926,16 +1936,15 @@ function bubText(x) { return x.type === 'cheer' ? (x.emoji || '') + (x.text ? ' 
 function bubble(x, o) { o = o || {}; const mine = x.from === me(), rs = reactsOn(x), my = myReact(x), text = bubText(x);
   const tally = {}; rs.forEach(r => { tally[r.emoji] = (tally[r.emoji] || 0) + 1; });
   const chip = rs.length ? h('span', { class: 'bub-chip', title: rs.map(r => r.emoji + ' ' + (r.from === me() ? 'You' : M(r.from) ? M(r.from).name : '')).join(', ') }, Object.keys(tally).map(e => e + (tally[e] > 1 ? ' ' + tally[e] : '')).join(' ')) : null;
-  const re = x.replyTo ? rec(x.replyTo) : null, quote = re && !re.deleted ? h('span', { class: 'bub-qt', style: '--qc:' + houseColor(re.from), title: 'Jump to the message', onclick: ev => { ev.stopPropagation(); jumpToMsg(re); } }, h('b', null, re.from === me() ? 'You' : M(re.from) ? M(re.from).name : ''), ' · ' + bubText(re).slice(0, 60) + (bubText(re).length > 60 ? '…' : '')) : null;
-  const wrap = h('div', { class: 'bub' + (mine ? ' me' : '') + (o.big ? ' big' : '') + (rs.length ? ' has-rx' : ''), style: '--c:' + houseColor(x.from), 'data-cid': x.id });
+  const re = x.replyTo ? rec(x.replyTo) : null, quote = o.quote && re && !re.deleted ? h('span', { class: 'bub-qt', style: '--qc:' + houseColor(re.from), title: 'Jump to the message', onclick: ev => { ev.stopPropagation(); jumpToMsg(re); } }, h('b', null, re.from === me() ? 'You' : M(re.from) ? M(re.from).name : ''), ' · ' + bubText(re).slice(0, 60) + (bubText(re).length > 60 ? '…' : '')) : null;
+  const wrap = h('div', { class: 'bub' + (mine ? ' me' : '') + (o.big ? ' big' : '') + (o.nested ? ' bub-reply' : '') + (rs.length ? ' has-rx' : ''), style: '--c:' + houseColor(x.from), 'data-cid': x.id });
   let tray = null, swipedAt = 0;
   const toggle = () => { if (Date.now() - swipedAt < 500) return; if (tray) { tray.remove(); tray = null; b.setAttribute('aria-expanded', 'false'); return; }
     document.querySelectorAll('.bub-tray').forEach(t => t.remove()); b.setAttribute('aria-expanded', 'true');
     const kids = [];
-    if (!mine) REACTS.forEach(e => kids.push(h('button', { class: 'bt-r' + (my && my.emoji === e ? ' on' : ''), type: 'button', 'aria-pressed': String(!!(my && my.emoji === e)), 'aria-label': 'React ' + e, onclick: ev => { ev.stopPropagation(); setReact(x, e); } }, e)));
+    if (!mine) REACTS.forEach(e => kids.push(h('button', { class: 'bt-r' + (my && my.emoji === e ? ' on' : ''), type: 'button', 'aria-pressed': String(!!(my && my.emoji === e)), 'aria-label': 'React ' + e, onclick: ev => { ev.stopPropagation(); if (o.onReact) o.onReact(e); else setReact(x, e); } }, e)));
     else if (rs.length) kids.push(h('span', { class: 'bt-who' }, rs.map(r => r.emoji + ' ' + (M(r.from) ? M(r.from).name : '')).join(' · ')));
     if (o.onReply && !mine) kids.push(h('button', { class: 'bt-rp', type: 'button', onclick: ev => { ev.stopPropagation(); o.onReply(x); } }, '↩ Reply'));
-    if (quote) kids.push(h('button', { class: 'bt-rp', type: 'button', onclick: ev => { ev.stopPropagation(); jumpToMsg(re); } }, '↑ Original'));
     if (mine && o.onDel) kids.push(h('button', { class: 'bt-rp bt-del', type: 'button', onclick: ev => { ev.stopPropagation(); o.onDel(); } }, '✕ Delete'));
     if (!kids.length) return;
     tray = h('div', { class: 'bub-tray' + (mine ? ' me' : '') }, kids); wrap.after(tray); };
@@ -1956,13 +1965,18 @@ function bubble(x, o) { o = o || {}; const mine = x.from === me(), rs = reactsOn
   if (!o.acts) return wrap;
   return h('div', { class: 'bub-set' }, wrap, h('div', { class: 'bub-acts' }, o.acts));
 }
-// Tap a reply's quote (or ↑ Original in its tray) to go to the message it answers: on screen, it scrolls there and glows;
+// Replies nest one level (Chris, Dec 15, 2026: "grouping comments … the nest should never grow past a thank you reply"):
+// a reply to a reply still sits under the first message of its thread. threadRoot walks replyTo up to a message that isn't a reply
+// (or whose original is gone). Threads start collapsed behind "↩ N replies" (CHRON.thr holds the open ones).
+function threadRoot(x, pool) { let r = x, n = 0; while (r.replyTo && n++ < 20) { const up = pool ? pool.find(y => y.id === r.replyTo) : rec(r.replyTo); if (!up || up.deleted) break; r = up; } return r; }
+// Home's card shows single messages, so a reply there keeps a quote; tapping it calls jumpToMsg: on screen, it scrolls there and glows;
 // otherwise its Chronicle post opens with every comment showing. Older than the feed's 21 days: a toast says so.
 function flashBub(el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('bub-glow'); void el.offsetWidth; el.classList.add('bub-glow'); setTimeout(() => el.classList.remove('bub-glow'), 1800); }
 function jumpToMsg(r) { document.querySelectorAll('.bub-tray').forEach(t => t.remove());
   const el = document.querySelector('.bub[data-cid="' + r.id + '"]'); if (el) { flashBub(el); return; }
   const pid = postIdFor(r); if (!document.querySelector('[data-post="' + pid + '"]')) goChronicle({ who: 'all' });
-  CHRON.all = CHRON.all || new Set(); CHRON.all.add(pid); CHRON.exp = pid; CHRON.flash = r.id; render(); }
+  CHRON.all = CHRON.all || new Set(); CHRON.all.add(pid); CHRON.exp = pid; CHRON.flash = r.id;
+  CHRON.thr = CHRON.thr || new Set(); CHRON.thr.add(threadRoot(r).id); render(); }
 let CHRON = { who: 'all', open: null, exp: null, more: 0, fresh: null, reply: null };
 function goChronicle(opts) { CHRON = Object.assign({ who: 'all', open: null, exp: null, more: 0, fresh: null, reply: null }, opts || {}); go('chronicle'); }
 // One post as one line (option B): avatar or medal, what happened, Laurels · likes · the newest comment; ❤️ and 💬 right on the row.
@@ -2027,14 +2041,26 @@ function postCard(p, o) { o = o || {};
   const emojiOnly = comments.filter(x => x.type === 'cheer' && !x.text && x.from !== me()), talk = comments.filter(x => !emojiOnly.includes(x));   // your own stay as rows so you can take them back
   if (emojiOnly.length) { const tally = {}; emojiOnly.forEach(x => { const k = x.from + '|' + x.emoji; tally[k] = (tally[k] || 0) + 1; });
     c.appendChild(h('div', { class: 'post-likers' }, Object.keys(tally).map((k, i) => { const [f, e] = k.split('|'); return (i ? ' · ' : '') + e + (tally[k] > 1 ? ' ×' + tally[k] : '') + ' ' + M(f).name; }).join(''))); }
-  const showAll = CHRON.all && CHRON.all.has(p.id), shown = showAll ? talk : talk.slice(-3);
-  if (talk.length > shown.length) c.appendChild(h('button', { class: 'linklike', type: 'button', onclick: () => { CHRON.all = CHRON.all || new Set(); CHRON.all.add(p.id); render(); } }, 'Show all ' + talk.length + ' comments'));
+  // threads: each first message with its replies under it, ordered by the thread's latest message
+  const threads = [], byRoot = {};
+  talk.forEach(x => { const r = threadRoot(x, talk); if (!byRoot[r.id]) { byRoot[r.id] = { root: r, replies: [], last: 0 }; threads.push(byRoot[r.id]); } const t = byRoot[r.id]; if (x !== r) t.replies.push(x); t.last = Math.max(t.last, x.createdAt || 0); });
+  threads.sort((a, b) => a.last - b.last);
+  const showAll = CHRON.all && CHRON.all.has(p.id), shownT = showAll ? threads : threads.slice(-3);
+  if (threads.length > shownT.length) c.appendChild(h('button', { class: 'linklike', type: 'button', onclick: () => { CHRON.all = CHRON.all || new Set(); CHRON.all.add(p.id); render(); } }, 'Show all ' + talk.length + ' comments'));
   const replyTo = x => { CHRON.open = p.id; CHRON.exp = p.id; CHRON.reply = x.from !== me() && bubText(x) ? x : null; render(); setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 30); };
-  shown.forEach(x => c.appendChild(bubble(x, { fresh: CHRON.fresh && CHRON.fresh.has(x.id), onReply: replyTo, onDel: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } })));
+  const one = (x, nested) => bubble(x, { nested, fresh: CHRON.fresh && CHRON.fresh.has(x.id), onReply: replyTo, onDel: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } });
+  CHRON.thr = CHRON.thr || new Set();
+  shownT.forEach(t => { c.appendChild(one(t.root, false)); if (!t.replies.length) return;
+    const open = CHRON.thr.has(t.root.id) || (CHRON.fresh && CHRON.fresh.has(p.id)), n = t.replies.length;
+    const box = h('div', { class: 'thr', style: '--tc:' + houseColor(t.root.from) });
+    box.appendChild(h('button', { class: 'thr-tog', type: 'button', 'aria-expanded': String(open), onclick: () => { if (open) { CHRON.thr.delete(t.root.id); if (CHRON.fresh) CHRON.fresh.delete(p.id); } else CHRON.thr.add(t.root.id); render(); } },
+      open ? '↩ Hide replies' : '↩ ' + n + (n === 1 ? ' reply' : ' replies') + ' · ' + [...new Set(t.replies.map(x => x.from === me() ? 'You' : M(x.from) ? M(x.from).name : ''))].join(', ')));
+    if (open) t.replies.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(x => box.appendChild(one(x, true)));
+    c.appendChild(box); });
   if (CHRON.open === p.id) {
     const re = CHRON.reply && comments.some(x => x.id === CHRON.reply.id) ? CHRON.reply : null, rn = re && M(re.from) ? M(re.from).name : '';
     const inp = h('input', { class: 'txt post-input', type: 'text', maxlength: '200', placeholder: re ? 'Reply to ' + rn + '…' : mine ? 'Say thanks…' : NOTICE_HINT, 'aria-label': re ? 'Reply to ' + rn : 'Comment' });
-    const send = () => { addComment(p, inp.value, re); CHRON.open = null; CHRON.reply = null; render(); };
+    const send = () => { if (re) { CHRON.thr = CHRON.thr || new Set(); CHRON.thr.add(threadRoot(re).id); } addComment(p, inp.value, re); CHRON.open = null; CHRON.reply = null; render(); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
     c.appendChild(h('div', { class: 'post-compose' }, re ? h('div', { class: 'reply-to' }, h('span', null, '↩ Replying to ' + rn + ': “' + bubText(re).slice(0, 40) + (bubText(re).length > 40 ? '…' : '') + '”'), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Cancel the reply', onclick: () => { CHRON.reply = null; render(); setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 30); } }, '✕')) : null,
       h('div', { class: 'ai-row' }, inp, h('button', { class: 'chip-btn', type: 'button', onclick: send }, 'Send'))));
@@ -3517,7 +3543,7 @@ function praiseCard(id) {
   const nNew = all_.filter(x => praiseFresh.has(x.id)).length;
   const box = h('div', { class: 'card praise' }, h('div', { class: 'card-t' }, h('span', null, '💬 WHAT THE PACK SAID'),
     todo.length ? h('button', { class: 'cz-b pri', type: 'button', onclick: () => backToAll(todo) }, '❤️ back to all') : h('span', { class: 'r' }, nNew ? nNew + ' new' : 'this week')));
-  shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: true, about: praiseAbout(c), onReply: x => openPostFor(x, true), acts: [
+  shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: true, quote: true, about: praiseAbout(c), onReply: x => openPostFor(x, true), acts: [
     h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, true) }, '💬 Reply'),
     h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, false) }, '👀 See it')] })));
   if (bubbles.length > 3) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseMore), onclick: () => { praiseMore = !praiseMore; render(); } }, praiseMore ? '▴ Show less' : '▾ Show ' + (bubbles.length - 3) + ' more new'));
@@ -5123,6 +5149,7 @@ const NEWS = [
   { v: 2, who: 'all', dot: 'progress', title: 'cards & your binder', go: ['progress', '.cards-card', '🃏 See my cards'], cards: newsCards2 },
   { v: 3, who: 'all', dot: 'pack', title: 'the chain', go: ['pack', '.card-chain', '🔗 See my chain'], cards: newsChain3 },
   { v: 4, who: 'all', dot: 'today', title: 'your marker on the family trail', go: ['today', '.hfg', '🎯 See the trail'], cards: newsMarkers4 },
+  { v: 5, who: 'pup', dot: 'chronicle', title: 'swipe to reply', go: ['chronicle', '.feed', '📜 Try it in the Chronicle'], cards: newsReply5 },
 ];
 function newsFor(id) { const w = isPup(id) ? 'pup' : 'proctor'; return NEWS.filter(n => n.who === w || n.who === 'all').slice(-1)[0] || null; }
 const newsMedals = arr => h('div', { class: 'news-medals' }, arr);
@@ -5234,6 +5261,34 @@ function newsMarkers4(id) {
       h('p', null, h('b', null, 'The Chronicle'), ' is tighter: one row per post, so you see a whole day at a glance. Tap a row to open it, 🤍 to like, 💬 to comment.'),
       h('p', null, h('b', null, 'Badge cards have a back'), ': tap ↻ Flip to see which workouts counted.')),
   ];
+}
+// v5 for the Pups (Chris, Dec 15, 2026: "a tutorial for the kids about swiping to reply"): a practice bubble they can really
+// swipe (nothing is saved), then how replies group. A Pup who skipped v4 gets its two marker cards at the end, since only the newest shows.
+function newsReply5(id) {
+  const others = memberIds().filter(x => x !== id), pid = others.find(x => !isPup(x)) || others[0] || id, par = { id: pid }, pn = M(pid).name;
+  const fake = (from, text, n, extra) => Object.assign({ id: 'demo_' + n, type: 'comment', from, text, createdAt: Date.now() }, extra || {});
+  const result = h('p', { class: 'demo-ok', 'aria-live': 'polite' }, 'Try it: slide the bubble to the right with your finger →');
+  let tries = 0;
+  const demo = bubble(fake(par.id, 'You crushed that bike ride today! 🚴', 1), { onReply: () => { tries++; demoB.classList.remove('demo-nudge'); result.textContent = '🎉 That\'s it! In the Chronicle a box opens that says “Replying to ' + pn + '”. Type your answer and Send.'; result.classList.add('on'); },
+    onReact: e => { result.textContent = e + ' Nice! Tapping a bubble lets you react. Now try sliding it to the right →'; } });
+  const demoB = demo; demoB.classList.add('demo-nudge');
+  const pad = h('div', { class: 'demo-pad' }, demo);
+  ['touchstart', 'touchend'].forEach(t => pad.addEventListener(t, e => e.stopPropagation(), { passive: true }));   // keep the card from changing under the swipe
+  const root = fake(par.id, 'Great teamwork on the walk, everyone!', 2), r1 = fake(id, 'Thanks! 😊', 3, { replyTo: 'demo_2' });
+  const thr = h('div', { class: 'thr', style: '--tc:' + houseColor(par.id) }, h('div', { class: 'thr-tog' }, '↩ Hide replies'), bubble(r1, { nested: true, onReact: () => {} }));
+  const cards = [
+    tourCard('↩', 'Reply right on a message',
+      h('p', null, 'When someone writes to you in the ', h('b', null, '📜 Chronicle'), ', you can answer that exact message.'),
+      pad, result,
+      h('p', { class: 'muted' }, 'Or tap the bubble and pick ', h('b', null, '↩ Reply'), '.')),
+    tourCard('💬', 'Replies stay together',
+      h('div', { class: 'demo-pad still' }, bubble(root, { onReact: () => {} }), thr),
+      h('p', null, 'Your answer sits right under the message, so everyone can tell what you\'re answering. ', h('b', null, pn + ' gets a note'), ' that you replied.'),
+      h('p', null, 'Lots of replies fold up into ', h('b', null, '↩ 2 replies'), '. Tap it to open them.'),
+      h('p', null, 'Say something real, like what you liked about their workout. Laurels come from cheering on someone\'s day; replies are for chatting back.')),
+  ];
+  if (!(Local.get('news', {}) || {})[id + '_4']) cards.push(...newsMarkers4(id).slice(0, 2));
+  return cards;
 }
 let newsOpen = false;
 function openNews(id) {
@@ -5661,7 +5716,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.29 · Dec 15, 2026';
+const APP_VERSION = 'v2.30 · Dec 15, 2026';
 boot();
 
 </script>
