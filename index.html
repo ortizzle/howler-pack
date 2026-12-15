@@ -290,7 +290,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .hfg { cursor: pointer; padding: 12px 14px !important; } .hfg .fg-trail { max-height: 120px; margin: 0 auto; pointer-events: none; }
 .hfg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .hfg-head b { font-family: var(--fh); font-size: 18px; } .hfg-head span { color: var(--muted); font-size: 13px; }
 .hfg-line, .hfg-me { margin: 2px 0 0; font-size: 14px; } .hfg-me { color: var(--muted); } .hfg-me.met { color: #2e8b57; font-weight: 600; }
-.hfg-set { width: 100%; min-height: 52px; text-align: left; font: inherit; font-size: 15px; cursor: pointer; }
+.hfg-who { margin-top: 4px; } .hfg-who .qchip { min-height: 34px; display: inline-flex; align-items: center; } .hfg-set { width: 100%; min-height: 52px; text-align: left; font: inherit; font-size: 15px; cursor: pointer; }
 .fg-trail { width: 100%; height: auto; display: block; overflow: visible; margin: 4px 0 2px; cursor: pointer; }
 .fg-lab { font: 700 10px system-ui, sans-serif; fill: var(--muted); } .fg-ini { font: 700 13px system-ui, sans-serif; fill: #fff; pointer-events: none; }
 .fg-mem, .fg-hop { animation: fgHop .55s ease-in-out infinite alternate; } @keyframes fgHop { to { transform: translateY(-4px); } }
@@ -300,6 +300,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .fg-who .qchip { min-height: 44px; font: inherit; font-size: 14px; cursor: pointer; }
 .fg-where { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(201,162,39,.10); border: 1px solid rgba(201,162,39,.35); }
 .fg-wt { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.fg-wrow > .fg-wn:nth-child(3) { grid-column: 3 / -1; text-align: right; }
 .fg-wrow { display: grid; grid-template-columns: 26px 64px 1fr auto; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 10px; font-size: 14px; }
 .fg-wrow.pick { background: color-mix(in srgb, var(--house) 14%, transparent); box-shadow: inset 3px 0 0 var(--house); }
 .fg-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--house); color: #fff; font: 700 12px system-ui, sans-serif; font-style: normal; display: grid; place-items: center; }
@@ -3709,11 +3710,9 @@ function homeFamGoal(id) {
   const st = questStatus(q), ppl = famPeople(q), me1 = ppl.find(x => x.id === id), left = Math.max(0, daysBetween(t, q.to)), need = Math.max(0, q.target - st.sum);
   const c = h('div', { class: 'card hfg', role: 'button', tabindex: 0, 'aria-label': 'Family goal: open it on the Pack tab' });
   c.addEventListener('click', go2); c.addEventListener('keydown', e => { if (e.key === 'Enter') go2(); });
-  c.appendChild(h('div', { class: 'hfg-head' }, h('b', null, '🎯 Family goal'), h('span', null, st.sum.toLocaleString() + ' / ' + q.target.toLocaleString() + ' min ›')));
+  c.appendChild(h('div', { class: 'hfg-head' }, h('b', null, '🎯 Family goal'), h('span', null, st.done ? '🎉 made it ›' : st.sum.toLocaleString() + ' / ' + q.target.toLocaleString() + ' ›')));
   c.appendChild(famTrail(q, st, ppl, q.target / ppl.length, go2));
-  c.appendChild(h('p', { class: 'hfg-line' }, st.done ? h('b', null, '🎉 The pack made it! ' + (q.prize ? '🎁 ' + q.prize : 'Open the present.')) : [h('b', null, need.toLocaleString() + ' to the 🎁'), left ? ' · about ' + Math.ceil(need / (left + 1)).toLocaleString() + ' min a day between you' : ' · last day!']));
-  if (me1) { const g = me1.goal; c.appendChild(h('p', { class: 'hfg-me' + (me1.mark ? ' met' : '') }, 'You: ' + me1.m.toLocaleString() + ' / ' + g.mark.toLocaleString() + ' · ' +
-    (!me1.camp ? (g.camp - me1.m).toLocaleString() + ' to 🏕 +' + FAM_MARK.camp : !me1.mark ? '🏕 ✓ · ' + (g.mark - me1.m).toLocaleString() + ' to 🚩 +' + FAM_MARK.mark : g.far && !me1.far ? '🚩 ✓ · ' + (g.far - me1.m).toLocaleString() + ' to ✦ +' + FAM_MARK.far : g.far ? '✦ went the distance!' : '🚩 marker reached ✓'))); }
+  c.appendChild(h('div', { class: 'qwho fg-who hfg-who' }, ppl.map(x => h('span', { class: 'qchip on' + (x.met ? ' met' : ''), style: '--house:' + houseColor(x.id) }, M(x.id).name + ' ' + (x.far ? '✦' : x.met ? '✓' : Math.round(x.m / x.goal.mark * 100) + '%')))));
   return c;
 }
 function famGoalCard() {
@@ -3741,21 +3740,16 @@ function famGoalCard() {
   const ppl = famPeople(q), share = q.target / Math.max(1, mem.length), lead = ppl.slice().sort((a, b) => b.m - a.m)[0];
   const where = h('div', { class: 'fg-where', hidden: true });
   const show = (pick) => { clear(where); where.hidden = false;
-    where.appendChild(h('p', { class: 'fg-wt' }, 'Where everyone is · your own 🚩 marker'));
-    ppl.slice().sort((a, b) => b.m / b.goal.mark - a.m / a.goal.mark).forEach(x => { const g = x.goal, pc = Math.min(100, Math.round(x.m / g.mark * 100));
-      const next = !x.camp ? (g.camp - x.m).toLocaleString() + ' min to 🏕 +' + FAM_MARK.camp : !x.mark ? '🏕 ✓ · ' + (g.mark - x.m).toLocaleString() + ' min to 🚩 +' + FAM_MARK.mark
-        : g.far && !x.far ? '🚩 ✓ · ' + (g.far - x.m).toLocaleString() + ' more for the distance ✦ +' + FAM_MARK.far : g.far ? '✦ Went the distance! +' + (FAM_MARK.camp + FAM_MARK.mark + FAM_MARK.far) + ' Laurels' : '🚩 Marker reached! +' + (FAM_MARK.camp + FAM_MARK.mark) + ' Laurels';
+    ppl.forEach(x => { const g = x.goal;
       where.appendChild(h('div', { class: 'fg-wrow' + (x.id === pick ? ' pick' : ''), style: '--house:' + houseColor(x.id) },
         h('i', { class: 'fg-dot' }, M(x.id).name.slice(0, 1)), h('b', null, M(x.id).name),
-        h('span', { class: 'fg-wbar' }, h('i', { style: 'width:' + pc + '%' })),
-        h('span', { class: 'fg-wn' }, x.m.toLocaleString() + ' / ' + g.mark.toLocaleString()), h('span', { class: 'fg-wmin' + (x.mark ? ' met' : '') }, next))); });
-    where.appendChild(h('p', { class: 'hint' }, 'Markers are sized like the Standard: ' + RULES.proctor.activeMin + ' min a day for Mom and Dad, ' + RULES.pup.activeMin + ' for the girls, so they add up to the 🎁. 🏕 halfway +' + FAM_MARK.camp + ' · 🚩 your marker +' + FAM_MARK.mark + ' · ✦ a Pup who reaches a parent\'s marker +' + FAM_MARK.far + '. The 🎁 opens on the whole pack\'s total: +' + QUEST.total + ' for everyone who moved.')); };
+        h('span', { class: 'fg-wn' }, x.m.toLocaleString() + ' / ' + g.mark.toLocaleString() + ' min'))); });
+    where.appendChild(h('p', { class: 'hint' }, '🏕 halfway +' + FAM_MARK.camp + ' · 🚩 your marker +' + FAM_MARK.mark + (ppl.some(x => x.goal.far) ? ' · ✦ girls who reach ' + ppl.find(x => x.goal.far).goal.far.toLocaleString() + ' +' + FAM_MARK.far : ''))); };
   c.appendChild(famTrail(q, st, ppl, share, show));
   if (q.prize) c.appendChild(h('p', { class: 'fg-prize' }, '🎁 ' + (st.done ? 'Unwrapped: ' : 'At the end: ') + q.prize));
-  c.appendChild(h('p', { class: 'fg-line' }, st.done ? h('b', null, '🎉 The pack made it' + (st.doneOn ? ' on ' + fmtShort(st.doneOn) : '') + '! ' + (q.prize ? '' : 'Time to open the present. ') + '+' + QUEST.total + ' Laurels for everyone who moved.')
-    : h('span', null, lead && lead.m ? h('b', null, M(lead.id).name + ' leads the walk') : h('b', null, 'The trail is waiting'), ' · ' + st.sum.toLocaleString() + ' of ' + q.target.toLocaleString() + ' family minutes')));
-  if (!st.done) c.appendChild(h('p', { class: 'fg-line' }, h('b', null, need.toLocaleString() + ' to the 🎁'), left ? ' · ' + (left + 1) + ' days left, about ' + Math.ceil(need / (left + 1)).toLocaleString() + ' minutes a day between you' : ' · last day!'));
-  c.appendChild(h('div', { class: 'qwho fg-who' }, ppl.map(x => h('button', { type: 'button', class: 'qchip on' + (x.met ? ' met' : ''), style: '--house:' + houseColor(x.id), 'aria-label': 'Where everyone is', onclick: () => show(x.id) }, (x.far ? '✦ ' : x.met ? '🚩 ' : x.camp ? '🏕 ' : '') + M(x.id).name + ' ' + x.m.toLocaleString() + ' / ' + x.goal.mark.toLocaleString()))));
+  c.appendChild(h('p', { class: 'fg-line' }, st.done ? h('b', null, '🎉 The pack made it! +' + QUEST.total + ' Laurels each')
+    : [h('b', null, st.sum.toLocaleString() + ' / ' + q.target.toLocaleString() + ' min'), ' · ' + (left ? (left + 1) + ' days left' : 'last day!')]));
+  c.appendChild(h('div', { class: 'qwho fg-who' }, ppl.map(x => h('button', { type: 'button', class: 'qchip on' + (x.met ? ' met' : ''), style: '--house:' + houseColor(x.id), 'aria-label': 'Where everyone is', onclick: () => show(x.id) }, M(x.id).name + ' ' + (x.far ? '✦' : x.met ? '✓' : Math.round(x.m / x.goal.mark * 100) + '%')))));
   c.appendChild(where);
   if (parent && !st.done) { const more = h('details', { class: 'fg-more' }, h('summary', null, 'Change the target')); more.appendChild(edit(q.target)); c.appendChild(more); }
   return c;
