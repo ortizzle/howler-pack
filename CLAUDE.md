@@ -332,7 +332,10 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
   - Points come from `fgAt(f)`, which samples the path's three cubic segments (`FG_PTS`), so nothing needs the SVG in the DOM to measure it.
   - Tapping a person, their chip or the trail opens **Where everyone is** (`.fg-where`): minutes and % of their share, the tapped person outlined.
   - The 🎁's contents are optional (`prize` on the quest, set with the target): "At the end: …", then "Unwrapped: …". Left blank, it's a surprise. When reached, the 🎁 turns 🎉 and everyone lines up beside it.
-  - Parked idea: a version where everyone has to reach their own marker.
+- **Markers** (Chris, Dec 15, 2026: "a secondary point system for milestones … the kids should have a separate goal based on 20 minutes"; started in December, "use this month's data to grow and improve January"). The 🎁 still opens on the family total, +30 to everyone who moved. On top, everyone walks to their own 🚩 marker, the target split by Active Day minutes (parents 30, Pups 20, so the markers add up to the target; `famMarks`): 🏕 halfway **+5**, 🚩 the marker **+20**, and a Pup who reaches a parent's marker ("the distance", ✦) **+15** more (`FAM_MARK`). `famPeople(q)` gives each person's minutes, marker and the date each step was reached; `syncQuestAwards` writes `aw_quest_<q>_<id>_camp|mark|far` (cat `bonus`) on those dates. On the trail each circle walks its own scale (`famPos`: 🏕 at 40%, 🚩 at 80%, the distance at 95%), with a green ✓ / gold ✦ badge; the 🐕 is still the family total.
+- **Keep it simple** (Chris, Dec 15, 2026: "that's complex … showing the least information"): the card is the trail, one line ("2,538 / 5,700 min · 17 days left"), and a pill per person with their % of their own marker (✓ / ✦ when reached); tapping a pill shows just name and "960 / 1,710 min", plus one line of points. A version with per-person "N min to …" lines, a leader line and minutes-a-day was cut.
+- **On Home** (`homeFamGoal`, above My cards): the trail and the % pills; the whole card opens the Pack tab. No goal yet: parents see "🎯 Set this month's family goal ›", Pups nothing.
+- An earlier idea (the +30 only for people past half an equal share) was built and dropped the same day in favour of the markers.
 
 ## Family quests (Chris, Nov 26, 2026)
 
