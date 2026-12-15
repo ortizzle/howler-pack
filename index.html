@@ -4103,18 +4103,25 @@ function badgeValues(id) {
     wks.forEach(w => { if (w.standard) { const L = w.chainIn + 1, d = stdD.find(x => weekKey(x) === w.key) || w.end; for (let k = 0; k < L; k++) if (!chain[k]) chain[k] = d; } });
     const gc = {}; all('workout').forEach(w => { if (w.group) (gc[w.group] = gc[w.group] || new Set()).add(w.member); });
     const seenG = {}, tog = ws.filter(w => w.group && gc[w.group] && gc[w.group].size > 1 && !seenG[w.group] && (seenG[w.group] = 1));
+    // Every badge keeps what it counted, not just when (Chris, Dec 15, 2026: the card's back lists "what counted")
+    const wkI = w => ({ date: w.date, t: ((ACT[w.act] || {}).icon || '•') + ' ' + actLabel(w) + (w.title ? ' · ' + w.title : ''), m: moveMin(w) + ' min' });
+    const dayMin = {}; ws.forEach(w => { dayMin[w.date] = (dayMin[w.date] || 0) + moveMin(w); });
+    const wkOf = d => 'week of ' + fmtShort(weekKey(d));
     const ev = {
-      primus: weeksWonDates(id), standard: stdD, chain,
-      days: ses.flatMap(se => { const dm = score(id, se).days; return Object.keys(dm).filter(d => dm[d].active); }).sort(),
-      steps: isPup(id) ? [] : dates(all('steps').filter(x => x.member === id && x.date <= t && x.steps >= RULES.steps.goal)),
-      together: dates(tog),
-      voice: dates(all('cheer').concat(all('like'), all('comment')).filter(c => c.from === id && !c.reply && !(c.tos || [c.to]).includes(id))),
-      comeback: led.filter(e => /^Comeback week/.test(e.label)).map(e => e.date).sort(),
-      long: dates(ws.filter(w => !(ACT[w.act] && ACT[w.act].mind) && w.min >= 60)),
-      dogs: dates(ws.filter(w => w.act === 'dogwalk')), tkd: dates(ws.filter(w => w.act === 'tkd')), play: dates(ws.filter(w => w.act === 'play' || w.act === 'park')),
-      peloton: dates(ws.filter(w => ACT[w.act] && ACT[w.act].group === 'Peloton')) };
+      primus: weeksWonDates(id).sort().map(d => ({ date: d, t: '♛ Primus · ' + wkOf(d) })), standard: stdD.map(d => ({ date: d, t: '✦ Standard met · ' + wkOf(d) })),
+      chain: chain.map((d, k) => ({ date: d, t: '🔗 Link ' + (k + 1) + ' · ' + wkOf(d) })),
+      days: ses.flatMap(se => { const dm = score(id, se).days; return Object.keys(dm).filter(d => dm[d].active); }).sort().map(d => ({ date: d, t: 'Active Day', m: (dayMin[d] || 0) + ' min' })),
+      steps: isPup(id) ? [] : all('steps').filter(x => x.member === id && x.date <= t && x.steps >= RULES.steps.goal).map(x => ({ date: x.date, t: '👟 Steps', m: x.steps.toLocaleString() })),
+      together: tog.map(w => Object.assign(wkI(w), { t: ((ACT[w.act] || {}).icon || '•') + ' ' + actLabel(w) + ' with ' + nameList([...gc[w.group]].filter(x => x !== id)) })),
+      voice: all('cheer').concat(all('like'), all('comment')).filter(c => c.from === id && !c.reply && !(c.tos || [c.to]).includes(id))
+        .map(c => ({ date: c.date, t: (c.type === 'like' ? '❤️ Like for ' : c.type === 'comment' ? '💬 Comment to ' : '📣 Cheer for ') + (c.to ? M(c.to).name : 'the pack') })),
+      comeback: led.filter(e => /^Comeback week/.test(e.label)).map(e => ({ date: e.date, t: '💪 Comeback · ' + wkOf(e.date) })),
+      long: ws.filter(w => !(ACT[w.act] && ACT[w.act].mind) && w.min >= 60).map(wkI),
+      dogs: ws.filter(w => w.act === 'dogwalk').map(wkI), tkd: ws.filter(w => w.act === 'tkd').map(wkI), play: ws.filter(w => w.act === 'play' || w.act === 'park').map(wkI),
+      peloton: ws.filter(w => ACT[w.act] && ACT[w.act].group === 'Peloton').map(wkI) };
+    Object.values(ev).forEach(a => a.sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
     return BADGES.map(b => { const e = ev[b.key] || [], val = e.length, tier = b.tiers.filter(x => val >= x).length;
-      return Object.assign({}, b, { v: val, tier, next: b.tiers[tier] || null, at: b.tiers.slice(0, tier).map(n => e[n - 1]) }); })
+      return Object.assign({}, b, { v: val, tier, next: b.tiers[tier] || null, at: b.tiers.slice(0, tier).map(n => e[n - 1].date), items: e }); })
       .filter(b => !b.only || b.v > 0 || (b.only === 'pup') === isPup(id));
   });
 }
@@ -4338,6 +4345,7 @@ function drawCard(c) {
       h('div', { class: 'hc-fam' }, sc.map(x => h('span', { class: x.id === id ? 'me' : '' }, (c.tie.includes(x.id) ? '♛ ' : '') + M(x.id).name + ' ' + x.score.toLocaleString()))),
       foot('THE HOWLER PACK', fmtShort(c.wk) + ' – ' + fmtShort(c.date).replace(/^[A-Za-z]+ /, '') + ' · No. ' + String(no).padStart(2, '0'))]);
   }
+  if (c.kind === 'badge' && c.side === 'back') return drawBadgeBack(c);
   if (c.kind === 'badge') {
     const b = BADGE[c.key], bv = badgeValues(id).find(x => x.key === c.key) || { v: 0, at: [] }, n = b.tiers[c.tier - 1];
     return hcShell('t' + c.tier + (c.tier === 3 ? ' gold' : ''), id, [hcHead(id, c.date, h('div', { class: 'hc-tier' }, BADGE_TIERS[c.tier].n)),
@@ -4350,6 +4358,25 @@ function drawCard(c) {
       foot('THE HOWLER PACK · BADGE', fmtShort(c.date))], c.tier === 3);
   }
   return c.side === 'back' ? drawReignBack(c) : drawReignFront(c);
+}
+// The back of a badge card: what counted (Chris, Dec 15, 2026: "show which workouts counted on badges, but only if it's on the flip"; mockup A/B,
+// the latest 10 rather than C's year grid). Items come from badgeValues; only what counted up to this card's level, the levels starred.
+function drawBadgeBack(c) {
+  const id = c.owner, b = BADGE[c.key], bv = badgeValues(id).find(x => x.key === c.key) || { items: [], v: 0 }, n = b.tiers[c.tier - 1];
+  const got = (bv.items || []).slice(0, n), show = got.slice(-10), skip = got.length - show.length, star = {};
+  b.tiers.slice(0, c.tier).forEach((t, k) => { star[t] = BADGE_TIERS[k + 1].n.toUpperCase(); });
+  const mins = got.every(x => /min$/.test(x.m || '')) ? got.reduce((a, x) => a + parseInt(x.m, 10), 0) : 0;
+  const span = got.length ? fmtShort(got[0].date) + (got.length > 1 ? ' – ' + fmtShort(got[got.length - 1].date) : '') : '';
+  const next = b.tiers[c.tier], left = next ? Math.max(0, next - bv.v) : 0;
+  return hcShell('t' + c.tier + (c.tier === 3 ? ' gold' : '') + ' bk', id, [hcHead(id, c.date, h('div', { class: 'hc-tier' }, BADGE_TIERS[c.tier].n)),
+    h('div', { class: 'hc-bn' }, b.name), h('div', { class: 'bk-k' }, 'WHAT COUNTED'),
+    h('div', { class: 'bk-sum' }, hcMedal(c.key, c.tier, 44), h('div', null, h('b', null, n.toLocaleString() + ' ' + unitOf(b, n)), h('i', null, span + (mins ? ' · ' + mins.toLocaleString() + ' minutes in all' : '')))),
+    skip ? h('div', { class: 'bk-more' }, '…and ' + skip.toLocaleString() + ' earlier · the latest 10:') : null,
+    h('div', { class: 'bk-list' }, show.map((x, k) => { const no = skip + k + 1;
+      return h('div', { class: 'bk-r' + (star[no] ? ' tier' : '') }, h('span', { class: 'n' }, String(no)), h('span', { class: 'd' }, fmtShort(x.date)),
+        h('span', { class: 'w' }, h('span', { class: 'wt' }, x.t), star[no] ? h('span', { class: 'tg' }, '★ ' + star[no]) : null), h('span', { class: 'm' }, x.m || '')); })),
+    h('div', { class: 'bk-more' }, next ? 'Next: ' + BADGE_TIERS[c.tier + 1].n + ' at ' + next.toLocaleString() + (left ? ' · ' + left.toLocaleString() + ' to go' : ' · reached ✓') : 'Every level reached ✦'),
+    h('div', { class: 'hc-ft' }, h('span', null, 'THE HOWLER PACK · BADGE'), h('span', null, 'BACK'))], c.tier === 3);
 }
 const LONG_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function longDate(k) { const d = toD(k); return LONG_DAYS[d.getUTCDay()] + ', ' + LONG_MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); }
@@ -4407,6 +4434,8 @@ async function cardPNG(c) {
   g.drawImage(img, 0, 0, 1080, 1512);
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
+// A badge card's back is for looking, not sharing (Chris, Dec 15, 2026): the shared picture is always its front. Arch cards share the side shown.
+function shareSide(c) { return c.kind === 'badge' ? Object.assign({}, c, { side: 'front' }) : c; }
 async function shareCard(c, btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Making the picture…'; }
   try {
@@ -4421,12 +4450,12 @@ function openCard(list, start) {
   let i = start || 0; const body = h('div', { class: 'log-body hc-sheet' });
   function draw(flip) {
     const c = list[i]; clear(body).appendChild(cardFull(c, flip));
-    body.appendChild(h('p', { class: 'hc-cap' }, (c.owner === me() ? 'Your card' : M(c.owner).name + '\'s card') + ' · ' + cardTitle(c) + (c.kind === 'arch' ? (c.side === 'back' ? ' · back' : ' · front') : '') + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '')));
+    body.appendChild(h('p', { class: 'hc-cap' }, (c.owner === me() ? 'Your card' : M(c.owner).name + '\'s card') + ' · ' + cardTitle(c) + (c.kind === 'arch' || c.kind === 'badge' ? (c.side === 'back' ? ' · back' : ' · front') : '') + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '')));
     // One row: ‹ [Flip] [Share] › (Chris, Dec 14, 2026: the arrows wrapped onto a second line in a two-column grid and their glyphs were tiny)
     const row = h('div', { class: 'oc-nav' });
     if (list.length > 1) row.appendChild(h('button', { class: 'btn-ghost oc-arrow', type: 'button', 'aria-label': 'Previous card', onclick: () => { i = (i + list.length - 1) % list.length; draw(); } }, '‹'));
-    if (c.kind === 'arch') row.appendChild(h('button', { class: 'btn-ghost hc-flip', type: 'button', onclick: () => { list[i] = Object.assign({}, c, { side: c.side === 'back' ? 'front' : 'back' }); draw(true); } }, '↻ Flip'));
-    if (c.owner === me()) { const sb = h('button', { class: 'btn-primary hc-share', type: 'button', onclick: () => shareCard(list[i], sb) }, c.kind === 'arch' ? '📤 Share' : '📤 Share this card'); row.appendChild(sb); }
+    if (c.kind === 'arch' || c.kind === 'badge') row.appendChild(h('button', { class: 'btn-ghost hc-flip', type: 'button', onclick: () => { list[i] = Object.assign({}, c, { side: c.side === 'back' ? 'front' : 'back' }); draw(true); } }, '↻ Flip'));
+    if (c.owner === me()) { const sb = h('button', { class: 'btn-primary hc-share', type: 'button', onclick: () => shareCard(shareSide(list[i]), sb) }, c.kind === 'arch' || c.kind === 'badge' ? '📤 Share' : '📤 Share this card'); row.appendChild(sb); }
     if (list.length > 1) row.appendChild(h('button', { class: 'btn-ghost oc-arrow', type: 'button', 'aria-label': 'Next card', onclick: () => { i = (i + 1) % list.length; draw(); } }, '›'));
     if (row.childNodes.length) body.appendChild(row);
   }
@@ -4498,14 +4527,24 @@ function revealCards(list) {
     clear(body).appendChild(h('div', { class: 'hc-kick' }, c.kind === 'arch' && c.reign.end ? '♛ YOUR REIGN IS ENTERED IN THE ANNALS' : c.kind === 'arch' ? '♛ THE TITLE IS YOURS' : c.kind === 'primus' ? '♛ YOU WON THE WEEK' : '🏅 NEW BADGE LEVEL'));
     body.appendChild(cardFull(c, true));
     body.appendChild(h('p', { class: 'hc-cap' }, cardTitle(c) + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '')));
-    if (c.kind === 'arch') body.appendChild(h('button', { class: 'btn-ghost hc-flip', type: 'button', style: 'width:100%;margin-bottom:8px', onclick: () => { list[i] = Object.assign({}, c, { side: c.side === 'back' ? 'front' : 'back' }); draw(true); } }, '↻ Flip to the ' + (c.side === 'back' ? 'front' : 'back')));
-    const sb = h('button', { class: 'btn-ghost hc-share', type: 'button', onclick: () => shareCard(c, sb) }, '📤 Share this card');
+    if (c.kind === 'arch' || c.kind === 'badge') body.appendChild(h('button', { class: 'btn-ghost hc-flip', type: 'button', style: 'width:100%;margin-bottom:8px', onclick: () => { list[i] = Object.assign({}, c, { side: c.side === 'back' ? 'front' : 'back' }); draw(true); } }, '↻ Flip to the ' + (c.side === 'back' ? 'front' : 'back')));
+    const sb = h('button', { class: 'btn-ghost hc-share', type: 'button', onclick: () => shareCard(shareSide(c), sb) }, '📤 Share this card');
     body.appendChild(h('div', { class: 'two' }, sb, last ? h('button', { class: 'btn-primary', type: 'button', onclick: () => { close(); openBinder(me(), c.kind === 'badge' ? 'badges' : 'primus'); } }, 'Open my binder')
       : h('button', { class: 'btn-primary', type: 'button', onclick: () => { i++; draw(); } }, 'Next card ›')));
   }
   const close = openModal(list.length > 1 ? '🃏 ' + list.length + ' new cards!' : '🃏 A new card!', body, { onClose: () => { cardsOpen = false; } }); draw();
 }
 const CARD_CSS = `
+.bk .bk-k { font: 700 9.5px Manrope, sans-serif; letter-spacing: .16em; color: #8a6a1c; text-align: center; margin-top: 2px; }
+.bk .bk-sum { display: flex; align-items: center; gap: 10px; margin: 6px 4px 4px; padding: 6px 8px; border-radius: 10px; background: rgba(201,162,74,.14); }
+.bk .bk-sum b { font: 700 15px 'Cormorant SC', serif; color: #3a2a14; display: block; } .bk .bk-sum i { font-size: 12px; color: #6a5636; }
+.bk .bk-list { margin: 4px 2px 0; border-top: 1px solid rgba(201,162,74,.6); }
+.bk .bk-r { display: grid; grid-template-columns: 22px 46px 1fr auto; gap: 6px; align-items: center; padding: 3px 4px; min-height: 22px; font-size: 12px; color: #3a2a14; border-bottom: 1px dotted rgba(201,162,74,.55); }
+.bk .bk-r .n { font: 700 10px Manrope, sans-serif; color: #a08550; text-align: right; } .bk .bk-r .d { font: 600 10.5px Manrope, sans-serif; color: #6a5636; white-space: nowrap; }
+.bk .bk-r .w { display: flex; align-items: center; gap: 4px; min-width: 0; } .bk .bk-r .wt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bk .bk-r .m { font: 700 11px Manrope, sans-serif; white-space: nowrap; }
+.bk .bk-r.tier { background: linear-gradient(90deg, rgba(201,162,74,.3), transparent); } .bk .bk-r .tg { flex: none; font: 800 8.5px Manrope, sans-serif; letter-spacing: .08em; color: #8a5a1c; }
+.bk .bk-more { font-size: 12px; font-style: italic; color: #6a5636; text-align: center; padding: 4px; }
 .hc-art.chain .hc-md { top: 2px; }
 .hc-chainrow { position: absolute; left: 8px; right: 8px; top: 112px; z-index: 3; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
 .hc-chainsvg { display: block; }
@@ -5408,7 +5447,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.22 · Dec 14, 2026';
+const APP_VERSION = 'v2.23 · Dec 15, 2026';
 boot();
 
 </script>
