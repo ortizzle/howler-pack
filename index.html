@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Baloo+2:wght@500;700;800&family=Spectral:ital,wght@0,400;0,600;1,400&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600;700&family=Baloo+2:wght@500;700;800&family=Spectral:ital,wght@0,400;0,600;1,400&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Gold of Luna — ivory parchment, wine crimson, restrained gold (from the original Howlers) */
 :root {
@@ -359,19 +359,27 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .pr-btn { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid transparent; background: none; font-size: 18px; display: grid; place-items: center; padding: 0; }
 .pr-btn.on { background: #fde3e1; border-color: #e8a29b; }
 .post-open { padding: 0 12px 10px 12px !important; background: none !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; } .post-open .post-head:empty { display: none; } .post-open .post-head { justify-content: flex-end; margin-bottom: 2px; }
-.bub { display: grid; grid-template-columns: 30px 1fr; gap: 8px; margin: 10px 0; }
-.bub.me { grid-template-columns: 1fr 30px; } .bub.me .bub-av { order: 2; } .bub.me .bub-b { border-radius: 18px 18px 4px 18px; }
-.bub-av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--c); font-family: var(--fh); font-weight: 700; font-size: 15px; align-self: end; }
-.bub-b { position: relative; background: color-mix(in srgb, var(--c) 13%, #fffdf7); border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 18px 18px 18px 4px; padding: 8px 11px 8px; min-width: 0; }
-.bub-b.new { box-shadow: 0 0 0 2px #f2c94c, 0 0 12px rgba(242,190,60,.6); }
+.bub { display: flex; align-items: flex-end; gap: 7px; margin: 10px 0 4px; } .bub.has-rx { margin-bottom: 14px; }
+.bub.me { flex-direction: row-reverse; }
+.bub-av { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--c); font: 700 12.5px var(--fs, 'Manrope', system-ui, sans-serif); }
+.bub-b { position: relative; display: block; text-align: left; max-width: 80%; min-height: 44px; background: color-mix(in srgb, var(--c) 10%, #fffdf8); border: 0; border-radius: 16px 16px 16px 4px; padding: 6px 11px 7px; color: var(--ink); font: 500 14.5px/1.4 'Manrope', system-ui, sans-serif; box-shadow: none; cursor: pointer; }
+.bub.me .bub-b { border-radius: 16px 16px 4px 16px; background: color-mix(in srgb, var(--c) 9%, #fffdf8); }
+.bub-b[aria-expanded="true"] { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, transparent); }
+.bub-b.new { box-shadow: 0 0 0 2px #f2c94c, 0 0 10px rgba(242,190,60,.5); }
 .bub-new { position: absolute; top: -8px; right: 10px; background: #c9971c; color: #fff; font: 800 9.5px/1 system-ui, sans-serif; letter-spacing: .05em; padding: 3px 6px; border-radius: 99px; }
-.bub-who { display: flex; align-items: center; font-weight: 700; color: color-mix(in srgb, var(--c) 80%, #000); font-size: 12.5px; } .bub-del { margin-left: auto; min-height: 32px; min-width: 32px; }
-.bub-q { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; } .bub.big .bub-q { font-size: 17px; } .bub.big .bub-av { width: 34px; height: 34px; font-size: 17px; } .bub.big { grid-template-columns: 34px 1fr; }
-.bub-ab { font-size: 12px; color: var(--muted); margin-top: 3px; }
-.bub-rx { display: flex; gap: 5px; margin-top: 7px; } .bub-rx.got { font-size: 12.5px; color: var(--muted); display: block; }
-.bub-r { flex: 1; min-height: 44px; border-radius: 99px; background: rgba(255,255,255,.8); border: 1px solid var(--line); font-size: 15px; padding: 0 4px; }
-.bub-r.on { background: #fde3e1; border-color: #e8a29b; box-shadow: inset 0 0 0 1px #e8a29b; }
-.bub-acts { display: flex; gap: 6px; margin-top: 6px; } .bub-a { flex: 1; min-height: 44px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 13.5px; }
+.bub-who { display: block; font-weight: 700; font-size: 11.5px; letter-spacing: .02em; color: color-mix(in srgb, var(--c) 85%, #000); }
+.bub-q { display: block; overflow-wrap: anywhere; } .bub.big .bub-q { font-size: 15.5px; }
+.bub-qt { display: block; border-left: 3px solid var(--qc); background: color-mix(in srgb, var(--qc) 8%, transparent); border-radius: 4px; padding: 2px 7px; margin: 3px 0 4px; font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bub-qt b { color: var(--qc); }
+.bub-ab { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.bub-chip { position: absolute; bottom: -12px; right: 8px; background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; font: 600 11px/1.5 'Manrope', system-ui, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.08); white-space: nowrap; }
+.bub.me .bub-chip { right: auto; left: 8px; }
+.bub-tray { display: flex; align-items: center; gap: 2px; width: max-content; max-width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 2px; margin: 6px 0 6px 33px; box-shadow: 0 4px 14px rgba(60,40,10,.16); }
+.bub-tray.me { margin: 6px 33px 6px auto; }
+.bt-r { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; font-size: 20px; padding: 0; } .bt-r.on { background: #fde3e1; }
+.bt-rp { min-height: 44px; border: 0; background: none; padding: 0 12px; font: 700 13px 'Manrope', system-ui, sans-serif; color: var(--ink2); border-left: 1px solid var(--line); } .bt-rp:first-child { border-left: 0; } .bt-del { color: var(--accent); }
+.bt-who { padding: 0 12px; font: 600 12.5px 'Manrope', system-ui, sans-serif; color: var(--muted); }
+.reply-to { display: flex; align-items: center; gap: 6px; background: #f3e8d4; border-radius: 8px; padding: 0 0 0 10px; margin-bottom: 6px; font: 600 12.5px 'Manrope', system-ui, sans-serif; color: var(--ink2); } .reply-to span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bub-acts { display: flex; gap: 6px; margin: 4px 0 8px 33px; } .bub-a { flex: 1; min-height: 44px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 13.5px; }
 .praise .card-t { align-items: center; } .praise .card-t .cz-b { text-transform: none; letter-spacing: 0; font-family: var(--fb); font-size: 13.5px; }
 .cz-b { min-height: 44px; border-radius: 10px; padding: 0 10px; font-size: 13px; background: #fff; border: 1px solid var(--line); white-space: nowrap; } .cz-b.pri { background: var(--accent); color: #fff; border: 0; }
 .hcs-open { width: 100%; min-height: 44px; font-size: 13.5px; margin-top: 2px; }
@@ -1887,10 +1895,11 @@ function toggleLike(p) {
   put({ id, type: 'like', post: p.id, to: p.member, tos: postTo(p), from: me(), date: AZ.today(), createdAt: Date.now(), emoji: '❤️', about: postLabel(p), aboutDate: p.date }); render();
   toast(postTo(p).includes(me()) ? '❤️ Liked' : left > 0 ? '❤️ +1 Laurel' : '❤️ Liked (today\'s praise Laurels are used up)');
 }
-function addComment(p, text) {
+function addComment(p, text, re) {
   text = String(text || '').trim().slice(0, 200); if (!text) return;
   const left = praiseLeftToday(), counts = !postTo(p).includes(me()) && goodComment(text);
-  put({ id: rid('cm'), type: 'comment', post: p.id, to: p.member, tos: postTo(p), from: me(), date: AZ.today(), createdAt: Date.now(), emoji: '💬', text, about: postLabel(p), aboutDate: p.date }); render();
+  put({ id: rid('cm'), type: 'comment', post: p.id, to: p.member, tos: postTo(p), from: me(), date: AZ.today(), createdAt: Date.now(), emoji: '💬', text, about: postLabel(p), aboutDate: p.date,
+    replyTo: re ? re.id : null, reTo: re && re.from !== me() ? re.from : null }); render();
   toast('💬 Sent' + (counts ? (left > 0 ? ' · +' + Math.min(RULES.comment, left) + ' Laurels' : ' (today\'s praise Laurels are used up)') : ''));
 }
 // ───── Reactions and bubbles (Chris, Dec 12, 2026: "A with reactions … laurels are only given for proactive and positive responses, not to reactions")
@@ -1902,24 +1911,38 @@ function reactRec(x, e) { return { id: 'rx_' + x.id + '_' + me(), type: 'react',
 function setReact(x, e) { const cur = myReact(x); if (cur && cur.emoji === e) del(cur.id); else put(reactRec(x, e)); render(); }
 // The post a comment or cheer sits on, through a shared family post's aliases
 function postIdFor(x) { const pid = x.post || cheerPost(x), p = chronoPosts(21).find(q => q.id === pid || (q.aliases || []).includes(pid)); return p ? p.id : pid; }
-function openPostFor(x, reply) { const pid = postIdFor(x); goChronicle({ who: 'all', open: reply ? pid : null }); CHRON.scrollTo = pid; render();
+function openPostFor(x, reply) { const pid = postIdFor(x); goChronicle({ who: 'all', open: reply ? pid : null, reply: reply && x.from !== me() && bubText(x) ? x : null }); CHRON.scrollTo = pid; render();
   if (reply) setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 120); }
 // One chat bubble in the sender's Color: Home's feed and the Chronicle share it
-function bubble(x, o) { o = o || {}; const mine = x.from === me(), rs = reactsOn(x), my = myReact(x);
-  const text = x.type === 'cheer' ? (x.emoji || '') + (x.text ? ' ' + x.text.trim() : '') : String(x.text || '').trim();
-  let rx = null;
-  if (mine) { if (rs.length) rx = h('div', { class: 'bub-rx got' }, rs.map(r => r.emoji + ' ' + (r.from === me() ? 'You' : M(r.from) ? M(r.from).name : '')).join(' · ')); }
-  else rx = h('div', { class: 'bub-rx' }, REACTS.map(e => { const n = rs.filter(r => r.emoji === e).length, on = !!(my && my.emoji === e);
-    return h('button', { class: 'bub-r' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), 'aria-label': 'React ' + e + (n ? ' · ' + n : ''), title: rs.filter(r => r.emoji === e).map(r => M(r.from) ? M(r.from).name : '').join(', '), onclick: () => setReact(x, e) }, e + (n > (on ? 1 : 0) ? ' ' + n : '')); }));
-  return h('div', { class: 'bub' + (mine ? ' me' : '') + (o.big ? ' big' : ''), style: '--c:' + houseColor(x.from) },
-    h('span', { class: 'bub-av', 'aria-hidden': 'true' }, (M(x.from) ? M(x.from).name : '?')[0]),
-    h('div', { class: 'bub-b' + (o.fresh ? ' new' : '') }, o.fresh ? h('span', { class: 'bub-new' }, 'NEW') : null,
-      h('div', { class: 'bub-who' }, h('span', null, mine ? 'You' : M(x.from).name), o.onDel && mine ? h('button', { class: 'icon-btn bub-del', type: 'button', 'aria-label': 'Delete this', onclick: o.onDel }, '✕') : null),
-      h('div', { class: 'bub-q' }, text), o.about ? h('div', { class: 'bub-ab' }, o.about) : null, rx,
-      o.acts ? h('div', { class: 'bub-acts' }, o.acts) : null));
+// Slim bubbles (Chris, Dec 15, 2026: "these bubbles still look a little large … the font looks a little bit off", B of three mockups):
+// no border, a sans face, reactions as a chip on the bubble's corner. Tapping a bubble opens a tray: ❤️ 🔥 💪 😂 and ↩ Reply for
+// someone else's, who reacted + ↩ Reply + Delete for your own. A reply carries replyTo and shows the message it answers as a quote.
+function bubText(x) { return x.type === 'cheer' ? (x.emoji || '') + (x.text ? ' ' + x.text.trim() : '') : String(x.text || '').trim(); }
+function bubble(x, o) { o = o || {}; const mine = x.from === me(), rs = reactsOn(x), my = myReact(x), text = bubText(x);
+  const tally = {}; rs.forEach(r => { tally[r.emoji] = (tally[r.emoji] || 0) + 1; });
+  const chip = rs.length ? h('span', { class: 'bub-chip', title: rs.map(r => r.emoji + ' ' + (r.from === me() ? 'You' : M(r.from) ? M(r.from).name : '')).join(', ') }, Object.keys(tally).map(e => e + (tally[e] > 1 ? ' ' + tally[e] : '')).join(' ')) : null;
+  const re = x.replyTo ? rec(x.replyTo) : null, quote = re && !re.deleted ? h('div', { class: 'bub-qt', style: '--qc:' + houseColor(re.from) }, h('b', null, re.from === me() ? 'You' : M(re.from) ? M(re.from).name : ''), ' · ' + bubText(re).slice(0, 60) + (bubText(re).length > 60 ? '…' : '')) : null;
+  const wrap = h('div', { class: 'bub' + (mine ? ' me' : '') + (o.big ? ' big' : '') + (rs.length ? ' has-rx' : ''), style: '--c:' + houseColor(x.from) });
+  let tray = null;
+  const toggle = () => { if (tray) { tray.remove(); tray = null; b.setAttribute('aria-expanded', 'false'); return; }
+    document.querySelectorAll('.bub-tray').forEach(t => t.remove()); b.setAttribute('aria-expanded', 'true');
+    const kids = [];
+    if (!mine) REACTS.forEach(e => kids.push(h('button', { class: 'bt-r' + (my && my.emoji === e ? ' on' : ''), type: 'button', 'aria-pressed': String(!!(my && my.emoji === e)), 'aria-label': 'React ' + e, onclick: ev => { ev.stopPropagation(); setReact(x, e); } }, e)));
+    else if (rs.length) kids.push(h('span', { class: 'bt-who' }, rs.map(r => r.emoji + ' ' + (M(r.from) ? M(r.from).name : '')).join(' · ')));
+    if (o.onReply && !mine) kids.push(h('button', { class: 'bt-rp', type: 'button', onclick: ev => { ev.stopPropagation(); o.onReply(x); } }, '↩ Reply'));
+    if (mine && o.onDel) kids.push(h('button', { class: 'bt-rp bt-del', type: 'button', onclick: ev => { ev.stopPropagation(); o.onDel(); } }, '✕ Delete'));
+    if (!kids.length) return;
+    tray = h('div', { class: 'bub-tray' + (mine ? ' me' : '') }, kids); wrap.after(tray); };
+  const b = h('button', { class: 'bub-b' + (o.fresh ? ' new' : ''), type: 'button', 'aria-expanded': 'false', 'aria-label': (mine ? 'Your message' : (M(x.from) ? M(x.from).name : '') + ' said') + ': ' + text + '. Tap to react or reply', onclick: toggle },
+    o.fresh ? h('span', { class: 'bub-new' }, 'NEW') : null,
+    mine ? null : h('span', { class: 'bub-who' }, M(x.from) ? M(x.from).name : ''), quote, h('span', { class: 'bub-q' }, text), o.about ? h('span', { class: 'bub-ab' }, o.about) : null, chip);
+  wrap.appendChild(h('span', { class: 'bub-av', 'aria-hidden': 'true' }, (M(x.from) ? M(x.from).name : '?')[0]));
+  wrap.appendChild(b);
+  if (!o.acts) return wrap;
+  return h('div', { class: 'bub-set' }, wrap, h('div', { class: 'bub-acts' }, o.acts));
 }
-let CHRON = { who: 'all', open: null, exp: null, more: 0, fresh: null };
-function goChronicle(opts) { CHRON = Object.assign({ who: 'all', open: null, exp: null, more: 0, fresh: null }, opts || {}); go('chronicle'); }
+let CHRON = { who: 'all', open: null, exp: null, more: 0, fresh: null, reply: null };
+function goChronicle(opts) { CHRON = Object.assign({ who: 'all', open: null, exp: null, more: 0, fresh: null, reply: null }, opts || {}); go('chronicle'); }
 // One post as one line (option B): avatar or medal, what happened, Laurels · likes · the newest comment; ❤️ and 💬 right on the row.
 // Tapping the row opens it in place (postCard, bare): the workouts, the breakdown, every comment as a bubble with reactions, Like / Reply / Card.
 function postSummary(p) {
@@ -1975,7 +1998,7 @@ function postCard(p, o) { o = o || {};
   // likes and comments
   const bar = h('div', { class: 'post-bar' },
     mine ? h('span', { class: 'post-likes' }, likes.length ? '❤️ ' + likes.length : '') : h('button', { class: 'post-btn' + (iLiked ? ' on' : ''), type: 'button', 'aria-pressed': String(iLiked), onclick: () => toggleLike(p) }, (iLiked ? '❤️ Liked' : '🤍 Like') + (likes.length ? ' · ' + likes.length : '')),
-    h('button', { class: 'post-btn', type: 'button', onclick: () => { CHRON.open = CHRON.open === p.id ? null : p.id; if (CHRON.open) CHRON.exp = p.id; render(); setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 30); } }, '💬 ' + (mine ? 'Reply' : 'Comment') + (comments.filter(x => !(x.type === 'cheer' && !x.text)).length ? ' · ' + comments.filter(x => !(x.type === 'cheer' && !x.text)).length : '')));
+    h('button', { class: 'post-btn', type: 'button', onclick: () => { CHRON.open = CHRON.open === p.id ? null : p.id; CHRON.reply = null; if (CHRON.open) CHRON.exp = p.id; render(); setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 30); } }, '💬 ' + (mine ? 'Reply' : 'Comment') + (comments.filter(x => !(x.type === 'cheer' && !x.text)).length ? ' · ' + comments.filter(x => !(x.type === 'cheer' && !x.text)).length : '')));
   if (o.pts) { o.pts.style.marginLeft = 'auto'; bar.appendChild(o.pts); }
   c.appendChild(bar);
   if (likes.length) c.appendChild(h('div', { class: 'post-likers' }, '❤️ ' + likes.map(l => l.from === me() ? 'You' : M(l.from).name).join(', ')));
@@ -1984,12 +2007,15 @@ function postCard(p, o) { o = o || {};
     c.appendChild(h('div', { class: 'post-likers' }, Object.keys(tally).map((k, i) => { const [f, e] = k.split('|'); return (i ? ' · ' : '') + e + (tally[k] > 1 ? ' ×' + tally[k] : '') + ' ' + M(f).name; }).join(''))); }
   const showAll = CHRON.all && CHRON.all.has(p.id), shown = showAll ? talk : talk.slice(-3);
   if (talk.length > shown.length) c.appendChild(h('button', { class: 'linklike', type: 'button', onclick: () => { CHRON.all = CHRON.all || new Set(); CHRON.all.add(p.id); render(); } }, 'Show all ' + talk.length + ' comments'));
-  shown.forEach(x => c.appendChild(bubble(x, { fresh: CHRON.fresh && CHRON.fresh.has(x.id), onDel: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } })));
+  const replyTo = x => { CHRON.open = p.id; CHRON.exp = p.id; CHRON.reply = x.from !== me() && bubText(x) ? x : null; render(); setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 30); };
+  shown.forEach(x => c.appendChild(bubble(x, { fresh: CHRON.fresh && CHRON.fresh.has(x.id), onReply: replyTo, onDel: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } })));
   if (CHRON.open === p.id) {
-    const inp = h('input', { class: 'txt post-input', type: 'text', maxlength: '200', placeholder: mine ? 'Say thanks…' : NOTICE_HINT, 'aria-label': 'Comment' });
-    const send = () => { addComment(p, inp.value); CHRON.open = null; render(); };
+    const re = CHRON.reply && comments.some(x => x.id === CHRON.reply.id) ? CHRON.reply : null, rn = re && M(re.from) ? M(re.from).name : '';
+    const inp = h('input', { class: 'txt post-input', type: 'text', maxlength: '200', placeholder: re ? 'Reply to ' + rn + '…' : mine ? 'Say thanks…' : NOTICE_HINT, 'aria-label': re ? 'Reply to ' + rn : 'Comment' });
+    const send = () => { addComment(p, inp.value, re); CHRON.open = null; CHRON.reply = null; render(); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
-    c.appendChild(h('div', { class: 'post-compose' }, h('div', { class: 'ai-row' }, inp, h('button', { class: 'chip-btn', type: 'button', onclick: send }, 'Send'))));
+    c.appendChild(h('div', { class: 'post-compose' }, re ? h('div', { class: 'reply-to' }, h('span', null, '↩ Replying to ' + rn + ': “' + bubText(re).slice(0, 40) + (bubText(re).length > 40 ? '…' : '') + '”'), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Cancel the reply', onclick: () => { CHRON.reply = null; render(); setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 30); } }, '✕')) : null,
+      h('div', { class: 'ai-row' }, inp, h('button', { class: 'chip-btn', type: 'button', onclick: send }, 'Send'))));
   }
   return c;
 }
@@ -3114,7 +3140,8 @@ function stripePrompt() {
 }
 // ───────────────────────── Cheers you haven't seen yet: top of Needs you, a count on the Pack tab and the app icon, a toast when one syncs in
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
-function unseenCheers() { const at = Local.get('cheers_seen_at', 0), since = addDays(AZ.today(), -7); return all('cheer').concat(all('like'), all('comment')).filter(c => (c.tos || [c.to]).includes(me()) && c.from !== me() && (c.createdAt || 0) > at && c.date >= since).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); }
+function forWho(c) { return (c.tos || [c.to]).concat(c.reTo ? [c.reTo] : []); }
+function unseenCheers() { const at = Local.get('cheers_seen_at', 0), since = addDays(AZ.today(), -7); return all('cheer').concat(all('like'), all('comment')).filter(c => forWho(c).includes(me()) && c.from !== me() && (c.createdAt || 0) > at && c.date >= since).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); }
 function markCheersSeen() { Local.set('cheers_seen_at', Date.now()); updateBadge(); }
 function updateBadge() { try { const n = PREVIEW || !me() ? 0 : unseenCheers().length; if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) { /* badges unsupported */ } }
 function cheerRow(x, back) {
@@ -3444,7 +3471,7 @@ let needsOpen = false, weekTab = null;
 // the to-dos first, then every kind word the pack left you in the last 3 weeks as a scrolling list. Likes and emoji cheers fold into one line.
 function praiseFor(id) {
   const since = addDays(AZ.today(), -21);
-  return all('cheer').concat(all('like'), all('comment')).filter(c => (c.tos || [c.to]).includes(id) && c.from !== id && !c.reply && (c.date || '') >= since && M(c.from))
+  return all('cheer').concat(all('like'), all('comment')).filter(c => forWho(c).includes(id) && c.from !== id && !c.reply && (c.date || '') >= since && M(c.from))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 function praiseAbout(c) { return c.about ? 'on your ' + c.about.replace(/^\S+\s/, '') + (c.aboutDate ? ' · ' + fmtDow(c.aboutDate) : '') : c.date ? fmtDow(c.date) : ''; }
@@ -3466,7 +3493,7 @@ function praiseCard(id) {
   const nNew = all_.filter(x => praiseFresh.has(x.id)).length;
   const box = h('div', { class: 'card praise' }, h('div', { class: 'card-t' }, h('span', null, '💬 WHAT THE PACK SAID'),
     todo.length ? h('button', { class: 'cz-b pri', type: 'button', onclick: () => backToAll(todo) }, '❤️ back to all') : h('span', { class: 'r' }, nNew ? nNew + ' new' : 'this week')));
-  shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: true, about: praiseAbout(c), acts: [
+  shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: true, about: praiseAbout(c), onReply: x => openPostFor(x, true), acts: [
     h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, true) }, '💬 Reply'),
     h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, false) }, '👀 See it')] })));
   if (bubbles.length > 3) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseMore), onclick: () => { praiseMore = !praiseMore; render(); } }, praiseMore ? '▴ Show less' : '▾ Show ' + (bubbles.length - 3) + ' more new'));
@@ -5602,7 +5629,7 @@ function cheerToast(fresh) {
   const el = h('div', { class: 'cheer-toast', role: 'alert' },
     h('button', { class: 'ct-x', type: 'button', 'aria-label': 'Dismiss', onclick: close }, '✕'),
     h('div', { class: 'ct-emoji', 'aria-hidden': 'true' }, c.emoji),
-    h('div', { class: 'ct-body' }, h('b', null, M(c.from).name + (c.type === 'like' ? ' liked your day!' : c.type === 'comment' ? ' commented on your day!' : c.reply ? ' sent you a ❤️ back!' : ' cheered you!')), cheerFor(c) ? h('small', { class: 'cheer-for' }, cheerFor(c)) : null, c.reply || c.type === 'like' ? null : h('p', null, c.text ? '"' + c.text + '"' : 'Keep going, ' + M(me()).name + '!'),
+    h('div', { class: 'ct-body' }, h('b', null, M(c.from).name + (c.type === 'like' ? ' liked your day!' : c.type === 'comment' ? (c.reTo === me() ? ' replied to you!' : ' commented on your day!') : c.reply ? ' sent you a ❤️ back!' : ' cheered you!')), cheerFor(c) ? h('small', { class: 'cheer-for' }, cheerFor(c)) : null, c.reply || c.type === 'like' ? null : h('p', null, c.text ? '"' + c.text + '"' : 'Keep going, ' + M(me()).name + '!'),
       fresh.length > 1 ? h('small', null, '+ ' + (fresh.length - 1) + ' more cheer' + (fresh.length > 2 ? 's' : '') + ' waiting') : null,
       h('div', { class: 'ct-row' }, c.reply || c.type === 'like' || c.type === 'comment' || heartFor(c) ? null : h('button', { class: 'btn-ghost', type: 'button', onclick: () => { heartBack(c); close(); } }, '❤️ back'),
         h('button', { class: 'btn-primary', type: 'button', onclick: () => { close(); goChronicle(); } }, fresh.length > 1 ? 'See all ' + fresh.length : 'See it'))));
@@ -5610,7 +5637,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.27 · Dec 15, 2026';
+const APP_VERSION = 'v2.28 · Dec 15, 2026';
 boot();
 
 </script>

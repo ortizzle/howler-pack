@@ -58,11 +58,11 @@ async function check() {
   recs.filter(r => r.type === 'member').forEach(m => { names[m.mid] = m.name; });
   const seen = await getJSON('seen', null), now = azNow(), first = !seen, next = { ids: {}, nudged: (seen && seen.nudged) || '', raced: (seen && seen.raced) || '' };
   const recent = addDays(now.day, -2);   // reactions are new to the worker: only recent ones, so the first check doesn't pour out old ones
-  const cheers = recs.filter(r => (r.type === 'cheer' || r.type === 'like' || r.type === 'comment' || (r.type === 'react' && r.date >= recent)) && (r.tos || [r.to]).includes(cfg.me) && r.from !== cfg.me);
+  const cheers = recs.filter(r => (r.type === 'cheer' || r.type === 'like' || r.type === 'comment' || (r.type === 'react' && r.date >= recent)) && (r.tos || [r.to]).concat(r.reTo ? [r.reTo] : []).includes(cfg.me) && r.from !== cfg.me);
   cheers.forEach(c => { next.ids[c.id] = 1; });
   if (!first) {
     const fresh = cheers.filter(c => !seen.ids[c.id]).slice(-3);
-    for (const c of fresh) await self.registration.showNotification((names[c.from] || 'Family') + (c.type === 'react' ? ' reacted ' + c.emoji + ' to your comment' : c.type === 'like' ? ' liked your day ❤️' : c.type === 'comment' ? ' commented on your day 💬' : c.reply ? ' sent you a ❤️ back' : ' cheered you ' + c.emoji), { body: c.type === 'react' ? 'Open the Chronicle to see it.' : c.type === 'like' ? (c.about || 'Open the Chronicle') : c.type === 'comment' ? c.text : c.reply ? 'They loved your cheer.' : (c.about ? 'For your ' + c.about + '. ' : '') + (c.text || 'Keep going!'), icon: './icon-192.png', badge: './icon-192.png', tag: 'cheer-' + c.id });
+    for (const c of fresh) await self.registration.showNotification((names[c.from] || 'Family') + (c.type === 'react' ? ' reacted ' + c.emoji + ' to your comment' : c.type === 'like' ? ' liked your day ❤️' : c.type === 'comment' ? (c.reTo === cfg.me ? ' replied to you 💬' : ' commented on your day 💬') : c.reply ? ' sent you a ❤️ back' : ' cheered you ' + c.emoji), { body: c.type === 'react' ? 'Open the Chronicle to see it.' : c.type === 'like' ? (c.about || 'Open the Chronicle') : c.type === 'comment' ? c.text : c.reply ? 'They loved your cheer.' : (c.about ? 'For your ' + c.about + '. ' : '') + (c.text || 'Keep going!'), icon: './icon-192.png', badge: './icon-192.png', tag: 'cheer-' + c.id });
   }
   // Workouts someone else logged for you (a family walk, taekwondo): a heads-up so you can say "I wasn't there"
   const forMe = recs.filter(r => r.type === 'workout' && r.member === cfg.me && r.by && r.by !== cfg.me);
