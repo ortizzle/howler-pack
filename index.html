@@ -551,6 +551,8 @@ label.num.missing input { border-style: dashed; border-color: var(--gold); backg
 .stats4 .m-date { display: block; font-size: 11px; color: var(--muted); }
 .rung .lb { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .rung.done .lb { color: var(--ink); font-weight: 600; }
+.hfg-next { margin-top: 8px; font-size: 14px; font-weight: 600; text-align: center; }
+.hfg-next.push { color: #7d6414; }
 .news-trail { width: 100%; max-width: 340px; margin: 0 auto; }
 .rung.cap .bx { background: repeating-linear-gradient(45deg, rgba(154,16,16,.12) 0 6px, transparent 6px 12px); border-style: solid; color: var(--accent); }
 .hold { display: flex; gap: 14px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; } .hold b { font-family: var(--fh); font-size: 18px; }
@@ -1776,6 +1778,7 @@ function coachStats(id) {
     chainWeeks: sc.chain, seasonMerit: sc.total, yearMerit: sc.year, rank: sc.rank.rank.name, primusPlace: place + ' of ' + ps.length + ' in year Laurels', isPrimus: isPrimus(id), oldWeeklyCrowns: primusCount(id),
     lastWorkout: last ? actLabel(last) + ' on ' + fmtDow(last.date) : 'none yet', packRace: rs.steps + ' of ' + rs.goal + ' ' + se.race.unit + ' toward ' + se.race.name,
     cheersReceivedThisWeek: all('cheer').filter(c => c.to === id && c.date >= weekKey(today)).length };
+  const fs = famStep(id), tp = todayPush(id); if (fs) o.familyGoalNextStep = fs.text; if (tp) o.today = tp.text;
   if (!isPup(id) && id === me()) { const t = trendSeries(se.start, se.end); if (t && t.series.length > 1) o.weightTrendPercentSinceSeasonStart = -(Math.round(t.pct * 10) / 10); }
   return o;
 }
@@ -1790,6 +1793,7 @@ async function askCoach(id) {
   const c = coachOf(id), kid = isPup(id), p = M(id).pronouns;
   const system = c.voice + ' You coach one member of the Ortiz family fitness app, The Howler Pack. ' + (kid ? c.kid + ' ' : '') +
     'Write 2 or 3 short sentences based only on the stats given, specific to their numbers. Celebrate effort and consistency over results. Address them by first name. ' +
+    (kid ? 'If familyGoalNextStep or today is given, end with one concrete next step from them (minutes, not Laurels alone), and if their marker is done, cheer that and urge them to keep pushing. ' : '') +
     (kid ? 'This is a child: talk only about movement, fun, the pack and showing up. Never mention weight, food, bodies or appearance. '
          : 'This is a parent. If a weight trend is given, mention it lightly and never shame; never suggest crash dieting. ') +
     (p ? 'Use ' + p + ' pronouns for them. ' : 'Do not assume their pronouns; use their name. ') +
@@ -3249,12 +3253,13 @@ function weighRow() {
 }
 function bannerInsights(id) {
   const sc = score(id), wk = sc.cur, out = [], today = AZ.today(), left = Math.max(0, wk.need - wk.active), dleft = 6 - dow(today);
+  const fs = famStep(id), tp = todayPush(id); if (fs) out.push([fs.icon, fs.text]); if (tp) out.push([tp.icon, tp.text]);
   if (wk.hol) out.push(['🎄', 'Holiday week: just ' + wk.need + ' days keeps your chain going.']);
   out.push(wk.standard ? ['✦', 'Standard met this week. Everything else is bonus!'] : ['📅', left + ' more Active Day' + (left === 1 ? '' : 's') + ' for your Standard' + (dleft ? ', ' + (dleft + 1) + ' days to go (today included).' : '. Today is the last day!')]);
   const ch = challengesFor(weekKey(today), id).filter(x => x.status === 'on')[0];
   if (ch) { const R_ = chResult(ch), other = ch.from === id ? ch.to : ch.from, mine = ch.from === id ? R_.a : R_.b, theirs = ch.from === id ? R_.b : R_.a;
     out.push(['⚔️', mine > theirs ? 'You lead ' + M(other).name + ' ' + mine + ' to ' + theirs + ' (' + CH_METRICS[ch.metric].label + ').' : mine < theirs ? M(other).name + ' leads you ' + theirs + ' to ' + mine + '. Time to catch up!' : 'You and ' + M(other).name + ' are tied. Who blinks first?']); }
-  const q = quests().find(x => x.to >= today && x.from <= addDays(today, 7) && !questStatus(x).done); if (q) out.push(['🏔', 'Family quest: ' + q.title + ', ' + (q.from === q.to ? fmtDow(q.to) : 'by ' + fmtDow(q.to)) + '.']);
+  const q = quests().find(x => !x.monthly && x.to >= today && x.from <= addDays(today, 7) && !questStatus(x).done); if (q) out.push(['🏔', 'Family quest: ' + q.title + ', ' + (q.from === q.to ? fmtDow(q.to) : 'by ' + fmtDow(q.to)) + '.']);
   if (sc.rank.next) out.push([sc.rank.next.icon, (sc.rank.next.min - sc.year).toLocaleString() + ' Laurels to ' + sc.rank.next.name + '.']);
   const ps = primusScores(weekKey(today)), pl = primusPlace(weekKey(today), id), lead = primusLeaders(weekKey(today));
   if (ps.length > 1) { const wl = weekLeaders(), wg = weekGap(id); out.push(['♛', wl.length === 1 && wl[0] === id ? 'You\'re the Primus this week. Hold it to Sunday!' : wl.includes(id) ? 'You share the Primus this week. One more workout takes it outright.' : wl.length ? 'Primus this week: ' + nameList(wl) + '. ' + wg.gap.toLocaleString() + ' Laurels to pass ' + (wl.length > 1 ? 'them' : M(wl[0]).name) + '.' : 'The Primus is open this week: any workout leads.']); }
@@ -3316,6 +3321,8 @@ function coachTip(id) {
   else if (g.kind === 'open') a = n1 + ', nobody has a Laurel yet this week. Your first workout takes the Primus.';
   if (!w.standard && need) b = need + ' more Active Day' + (need === 1 ? '' : 's') + ' for the Standard (+' + R0.standard + ')' + (todayActive ? '.' : ': ' + R0.activeMin + ' minutes today makes one.');
   else if (w.standard) b = 'Standard met' + (w.hol ? ' 🎄' : '') + '. Everything else this week is bonus.';
+  const fs = isPup(id) ? famStep(id) : null;
+  if (fs && fs.push) { const go_ = fs.short.replace(/^🚩 done! /, ''); b = w.standard || todayActive ? 'Your 🚩 marker is done! ' + go_ + '. Keep pushing!' : b + ' Then keep pushing: ' + go_ + '.'; }
   return (a + ' ' + b).trim() || coachLine(id);
 }
 function openCoachNotes(id) {
@@ -3673,6 +3680,32 @@ function famPeople(q) { const t = AZ.today(), mk = famMarks(q);
       .forEach(w => { m += moveMin(w); ['camp', 'mark', 'far'].forEach(x => { if (k[x] && !at[x] && m >= k[x]) at[x] = w.date; }); });
     return Object.assign({ id, m, met: !!at.mark }, k && { goal: k }, { camp: at.camp || null, mark: at.mark || null, far: at.far || null }); }); }
 function famPos(x) { const g = x.goal; if (!g) return 0; return x.m < g.mark ? x.m / g.mark * .8 : g.far ? .8 + Math.min(1, (x.m - g.mark) / (g.far - g.mark)) * .15 : .8 + Math.min(.1, (x.m - g.mark) / g.mark * .1); }
+// Keep pushing (Chris, Dec 15, 2026: "Once they hit their marker, the app should encourage them to keep pushing. And always help them
+// to break down what is needed to maximize their efforts. Perhaps through their coach"). famStep: the next step on your own trail,
+// broken down into minutes a day. todayPush (Pups): what today still pays (the Active Day, then minutes up to the effort cap).
+function famStep(id) {
+  const t = AZ.today(), q = rec(famGoalId(t.slice(0, 7))); if (!q || q.deleted || t > q.to) return null;
+  const x = famPeople(q).find(y => y.id === id); if (!x || !x.goal) return null;
+  const g = x.goal, F = FAM_MARK, days = Math.max(1, daysBetween(t, q.to) + 1), per = n => Math.ceil(n / days), st = questStatus(q);
+  const left = days === 1 ? 'today' : days + ' days left';
+  if (x.m < g.camp) return { icon: '🏕', short: (g.camp - x.m) + ' min to halfway camp (+' + F.camp + ')',
+    text: (g.camp - x.m) + ' min to halfway camp (+' + F.camp + '), then ' + (g.mark - g.camp).toLocaleString() + ' more to your 🚩 marker (+' + F.mark + '). About ' + per(g.mark - x.m) + ' min a day gets you to the marker (' + left + ').' };
+  if (!x.met) return { icon: '🚩', short: (g.mark - x.m) + ' min to your marker (+' + F.mark + ')',
+    text: (g.mark - x.m) + ' min to your 🚩 marker (+' + F.mark + '): about ' + per(g.mark - x.m) + ' min a day (' + left + ').' };
+  if (g.far && !x.far) return { icon: '✦', push: true, short: '🚩 done! ' + (g.far - x.m) + ' min to go the distance (+' + F.far + ')',
+    text: 'Your 🚩 marker is done (+' + F.mark + ')! Keep pushing: ' + (g.far - x.m) + ' more min goes the distance, as far as Mom and Dad\'s marker, for +' + F.far + '. About ' + per(g.far - x.m) + ' min a day (' + left + ').' };
+  const need = Math.max(0, q.target - st.sum);
+  return { icon: '🎁', done: true, short: need ? (g.far ? '✦ the distance! ' : '🚩 done! ') + need.toLocaleString() + ' min to the 🎁' : '🎉 the 🎁 is open',
+    text: (g.far ? '✦ You went the distance! ' : '🚩 Your marker is done! ') + (need ? 'Every minute now helps the pack open the 🎁: ' + need.toLocaleString() + ' to go between everyone, about ' + per(need) + ' a day.' : 'The 🎁 is open. Every minute still counts for the race and your badges.') };
+}
+function todayPush(id) {
+  if (!isPup(id)) return null;
+  const r = R(id), d = days(id, currentSeason())[AZ.today()] || { min: 0, eff: 0 }, m = Math.round(d.min), eff = Math.round(d.eff), capMin = r.minCap * r.minPer;
+  if (m < r.activeMin) return { icon: '📅', text: (r.activeMin - m) + ' more min today makes an Active Day (+' + r.activeDay + '). After that, every minute keeps earning, up to ' + capMin + ' min a day.' };
+  if (eff < r.minCap) { const more = (r.minCap - eff) * r.minPer, fast = Math.ceil(more / 1.5);
+    return { icon: '💪', text: 'Today is an Active Day ✓. ' + more + ' more min earns up to +' + (r.minCap - eff) + ' more today (💥 Cardio gets there in ' + fast + ').' }; }
+  return { icon: '✓', text: 'Today\'s effort is maxed (+' + r.minCap + '). Extra minutes still count for your marker and the family goal.' };
+}
 function famTrail(q, st, ppl, share, show) {
   const fam = Math.min(1, st.sum / q.target), done = st.done;
   const svg = s('svg', { viewBox: '0 0 380 158', class: 'fg-trail' + (done ? ' done' : ''), role: 'img', 'aria-label': st.sum.toLocaleString() + ' of ' + q.target.toLocaleString() + ' family minutes on the trail' });
@@ -3717,6 +3750,7 @@ function homeFamGoal(id) {
   c.appendChild(h('div', { class: 'hfg-head' }, h('b', null, '🎯 Family goal'), h('span', null, st.done ? '🎉 made it ›' : st.sum.toLocaleString() + ' / ' + q.target.toLocaleString() + ' ›')));
   c.appendChild(famTrail(q, st, ppl, q.target / ppl.length, go2));
   c.appendChild(h('div', { class: 'qwho fg-who hfg-who' }, ppl.map(x => h('span', { class: 'qchip on' + (x.met ? ' met' : ''), style: '--house:' + houseColor(x.id) }, M(x.id).name + ' ' + (x.far ? '✦' : x.met ? '✓' : Math.round(x.m / x.goal.mark * 100) + '%')))));
+  const fs = isPup(id) ? famStep(id) : null; if (fs) c.appendChild(h('div', { class: 'hfg-next' + (fs.push ? ' push' : '') }, fs.short));
   return c;
 }
 function famGoalCard() {
@@ -5576,7 +5610,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.26 · Dec 15, 2026';
+const APP_VERSION = 'v2.27 · Dec 15, 2026';
 boot();
 
 </script>
