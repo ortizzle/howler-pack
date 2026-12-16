@@ -268,6 +268,10 @@ GitHub Pages serves `main` at https://ortizzle.github.io/howler-pack/. **Every p
 - Sample data seeds steps for the parents.
 - **The Codex explains both** (`openCodex`): a 👟 Steps (parents) section, and a 🏅 Badges section listing every badge with its Gold medal, what it takes and the three levels (Pups see only theirs).
 
+## Opened from Stitch (Dec 16, 2026)
+
+- **`#log` opens the log sheet** (the Pup chooser for the girls) once on boot, then the hash is cleared. Stitch, the family's task app at `../stitch/`, links its "Howler Pack updated" task here, and reads `pack_data` read-only to tick that task when a workout is logged. Keep `pack_data`'s `{ records }` shape and `type`/`member`/`date`/`min` on workouts.
+
 ## Points reminders (Chris, Nov 30, 2026)
 
 - `ruleTip()` (from `boot`): on each person's next 3 opens, at least 3 hours apart, **a bottom sheet** (not a toast: Chris, Nov 30, 2026, the toast squeezed into a narrow column) titled "How you earn Laurels": three rules (Active Day, the Standard, the Primus: most Laurels this year), "Your week" as a **Mon–Sun calendar** (Chris, Nov 30, 2026: "M, Tu, W… more helpful"): ✓ on Active Days, ½ on days with some minutes, a gold ring on today, later days faded, and "2 of 5 Active Days · 3 to go"; then today's status, and **How points work** / **🧮 Plan today**. Pups get the 20-minute version with no MET talk.

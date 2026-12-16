@@ -5704,6 +5704,8 @@ async function boot() {
   if (join && me()) { history.replaceState(null, '', location.pathname); await joinWith(join); }
   if (me()) ensureFamily();
   render();
+  // Stitch's "Howler Pack updated" task links here: #log opens the log sheet straight away (Dec 16, 2026)
+  if (/^#log$/.test(location.hash)) { history.replaceState(null, '', location.pathname); if (me()) setTimeout(() => isPup(me()) ? openPupChooser() : openLog(), 250); }
   if (Sync.on()) { await Sync.pull(); afterSync(); }
   setTimeout(maybeNews, 1000);
   setTimeout(maybeCards, 1100);
@@ -5799,7 +5801,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.33 · Dec 15, 2026';
+const APP_VERSION = 'v2.34 · Dec 16, 2026';
 boot();
 
 </script>
