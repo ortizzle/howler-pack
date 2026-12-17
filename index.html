@@ -873,12 +873,54 @@ function s(tag, attrs) { const el = document.createElementNS(SVGNS, tag); if (at
 function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 
 // ───────────────────────── Store (namespaced, never throws)
-const Store = {
-  ns: 'pack_',
-  get(key, fallback = null) { try { const raw = localStorage.getItem(this.ns + key); return raw === null ? fallback : JSON.parse(raw); } catch (e) { return fallback; } },
-  set(key, value) { try { localStorage.setItem(this.ns + key, JSON.stringify(value)); return true; } catch (e) { return false; } },
-  remove(key) { try { localStorage.removeItem(this.ns + key); } catch (e) { /* ignore */ } },
+// Storage, step 1 (Dec 17, 2026). Every app on ortizzle.github.io shares one ~5 MB localStorage, and on Sedona's
+// phone it filled up, so saves failed silently (Stitch and Wonder Jar lost ticks and sync keys). The Pack now keeps
+// everything in IndexedDB as well (`pack_db`, store `kv`, the shape Ad Astra, Stitch and Wonder Jar use). `data` is
+// written to both: localStorage stays the copy Fuel and Stitch read (`pack_data`) while it fits. Any other key
+// localStorage refuses (the sync keys, weigh-ins) is kept in IndexedDB on this phone and read back from there.
+const KV = {
+  db: null, mem: {}, ok: false,
+  open() {
+    return new Promise(res => {
+      let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+      if (!window.indexedDB) return fin(null);
+      setTimeout(() => fin(null), 3000);   // a hung open never blocks the app (Ad Astra's lesson)
+      try { const rq = indexedDB.open('pack_db', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('kv'); rq.onsuccess = () => fin(rq.result); rq.onerror = () => fin(null); rq.onblocked = () => fin(null); } catch (e) { fin(null); }
+    });
+  },
+  async load() {   // true only when IndexedDB answered; a failed read is never treated as an empty store
+    this.db = await this.open(); if (!this.db) return false;
+    return new Promise(res => {
+      let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+      setTimeout(() => fin(false), 3000);
+      try { const out = {}, cur = this.db.transaction('kv', 'readonly').objectStore('kv').openCursor();
+        cur.onsuccess = () => { const c = cur.result; if (c) { out[c.key] = c.value; c.continue(); } else { this.mem = out; this.ok = true; fin(true); } };
+        cur.onerror = () => fin(false); } catch (e) { fin(false); }
+    });
+  },
+  put(key, value) { this.mem[key] = value; if (!this.ok) return false; try { this.db.transaction('kv', 'readwrite').objectStore('kv').put(value, key); return true; } catch (e) { return false; } },
+  del(key) { delete this.mem[key]; if (this.ok) try { this.db.transaction('kv', 'readwrite').objectStore('kv').delete(key); } catch (e) { /* ignore */ } },
 };
+const Store = {
+  ns: 'pack_', failed: false,
+  get(key, fallback = null) {
+    try { const raw = localStorage.getItem(this.ns + key); if (raw !== null) return JSON.parse(raw); } catch (e) { /* fall through to IndexedDB */ }
+    return key in KV.mem ? KV.mem[key] : fallback;
+  },
+  set(key, value) {
+    const idb = key === 'data' ? KV.put(key, value) : false;   // the records always go to IndexedDB too
+    try { localStorage.setItem(this.ns + key, JSON.stringify(value)); if (key !== 'data' && key in KV.mem) KV.del(key); return true; }
+    catch (e) { const kept = key === 'data' ? idb : KV.put(key, value); if (!kept) this.failed = true; return kept; }
+  },
+  remove(key) { try { localStorage.removeItem(this.ns + key); } catch (e) { /* ignore */ } KV.del(key); },
+};
+// The records as stored on this phone: IndexedDB's copy merged with localStorage's, each record's newest copy winning
+function storedData() {
+  let ls = null; try { const raw = localStorage.getItem('pack_data'); ls = raw ? JSON.parse(raw) : null; } catch (e) { ls = null; }
+  const a = (KV.mem.data && KV.mem.data.records) || {}, b = (ls && ls.records) || {}, out = { records: Object.assign({}, a) };
+  for (const id in b) if (!out.records[id] || (b[id].updatedAt || 0) > (out.records[id].updatedAt || 0)) out.records[id] = b[id];
+  return out;
+}
 
 // Per-phone state that sample-data mode must not touch (who I am, weigh-ins, dismissed notices)
 let PREVIEW = false;                 // sample-data mode: fixed "today", nothing saved or synced
@@ -916,7 +958,7 @@ function rid(prefix) { return prefix + '_' + Date.now().toString(36) + Math.rand
 // ───────────────────────── Data: one record map, synced. Every record has id, type, updatedAt; deletes are tombstones.
 let DB = { records: {} };
 let _ver = 0;                         // bumps on every change; scoring caches key off it
-function loadLocal() { DB = Store.get('data', { records: {} }) || { records: {} }; if (!DB.records) DB.records = {}; _ver++; }
+async function loadLocal() { await KV.load(); DB = storedData(); if (KV.ok) KV.put('data', DB); _ver++; }
 // updatedAt always moves forward, so an edit or delete in the same millisecond still wins the merge
 function stamp(id) { const prev = DB.records[id]; return Math.max(Date.now(), prev ? (prev.updatedAt || 0) + 1 : 0); }
 function put(rec) { rec.updatedAt = stamp(rec.id); DB.records[rec.id] = rec; changed(); return rec; }
@@ -5637,7 +5679,7 @@ function enterPreview() {
   _saved = { DB, me: me() }; PREVIEW = true; for (const k in PREVIEW_MEM) delete PREVIEW_MEM[k];
   DB = { records: {} }; _ver++; ensureFamily(); Local.set('me', _saved.me || 'chris'); seedSample(); _ver++; TAB = 'today'; render(); scrollTo(0, 0); setTimeout(laterSplash, 800);
 }
-function exitPreview() { PREVIEW = false; DB = _saved ? _saved.DB : Store.get('data', { records: {} }); _ver++; _saved = null; render(); scrollTo(0, 0); }
+function exitPreview() { PREVIEW = false; DB = _saved ? _saved.DB : storedData(); _ver++; _saved = null; render(); scrollTo(0, 0); }
 function seedSample() {
   let a = 7; const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const kidsIds = memberIds().filter(isPup), adults = memberIds().filter(x => !isPup(x)), list = [];
@@ -5699,7 +5741,7 @@ async function handleShare() {
   } catch (e) { toast('Could not read what was shared.'); }
 }
 async function boot() {
-  loadLocal();
+  await loadLocal();
   const join = readJoin(location.hash);
   if (join && me()) { history.replaceState(null, '', location.pathname); await joinWith(join); }
   if (me()) ensureFamily();
@@ -5801,7 +5843,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.34 · Dec 16, 2026';
+const APP_VERSION = 'v2.35 · Dec 17, 2026';
 boot();
 
 </script>
