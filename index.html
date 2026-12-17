@@ -1143,6 +1143,9 @@ const RULES = {
   // 👟 Steps (Chris, Dec 7, 2026): 10,000 steps = +10 Laurels, +1 for each 1,000 more, up to +20 a day (20,000 steps). Bonus only:
   // steps never add minutes, effort or Active Days, so a logged walk isn't counted twice.
   steps: { goal: 10000, pts: 10, per1k: 1, cap: 20 },
+  // From Season 1 (Chris, Dec 17, 2026: "reduce the bonus for 10k to 5 … if you do 7 in a row, you get 35"; "every 7 consecutive days,
+  // regardless of the week"): a 10K day is +5 (+1 per 1,000 more, up to +15), and every 7th day in a row pays +35. December is unchanged.
+  stepsS1: { from: '2027-01-04', pts: 5, cap: 15, streak: 7, streakPts: 35 },
   // A goal earns Laurels only if its target is at least 80% of your usual pace (Chris, Dec 1, 2026), so goals stretch you
   goalFloor: 0.8,
 };
@@ -1413,7 +1416,8 @@ function score(id, se) {
     // synced awards: progress (from private weigh-ins), goals, Primus
     all('award').filter(a => a.member === id && a.date >= se.start && a.date <= se.end && !GOAL_FREE.test(a.id)).forEach(a => add(a.date, a.cat, a.label, a.pts));
     // 👟 steps (Chris, Dec 7, 2026)
-    if (!pup) all('steps').filter(x => x.member === id && x.date >= se.start && x.date <= end).forEach(x => { const p = stepPts(x.steps); if (p) add(x.date, 'bonus', '👟 ' + x.steps.toLocaleString() + ' steps', p); });
+    if (!pup) all('steps').filter(x => x.member === id && x.date >= se.start && x.date <= end).forEach(x => { const p = stepPts(x.steps, x.date); if (p) add(x.date, 'bonus', '👟 ' + x.steps.toLocaleString() + ' steps', p); });
+    if (!pup) stepRuns(id).filter(r => r.n % RULES.stepsS1.streak === 0 && r.date >= se.start && r.date <= end).forEach(r => add(r.date, 'bonus', '🔥 10K streak · ' + r.n + ' days in a row', RULES.stepsS1.streakPts));
     // race rewards are shared by everyone
     raceRewards(se).forEach(x => add(x.date, 'bonus', x.label, x.pts));
     // Pups' growth: beating their own best (counted from The Passage on, never in Practice Week)
@@ -4419,6 +4423,7 @@ const BADGES = [
   { key: 'standard', name: 'Standard Bearer', glyph: 'flag', field: '#1d2c4a', tiers: [2, 10, 30], unit: 'Standards', one: 'Standard', what: 'Meet the weekly Standard.' },
   { key: 'chain', name: 'Iron Chain', glyph: 'chain', field: '#3b404c', tiers: [2, 15, 30], unit: 'links', one: 'link', what: 'Meet the Standard week after week. Each week adds a link to your chain (a miss takes one off). 15 links turns it silver, 30 gold.' },
   { key: 'days', name: 'Paw Prints', glyph: 'paw', field: '#1f4d2e', tiers: [10, 75, 250], unit: 'Active Days', one: 'Active Day', what: 'Every Active Day leaves a print.' },
+  { key: 'streak', name: 'Unbroken', glyph: 'steps', field: '#7a2f16', tiers: [7, 21, 60], unit: 'days of 10K in a row', one: 'day of 10K in a row', what: 'Walk 10,000 steps day after day. Your longest run counts; a missed day starts a new one. Every 7 in a row pays +35 Laurels.', only: 'proctor' },
   { key: 'steps', name: 'Ten Thousand', glyph: 'steps', field: '#5b3a1c', tiers: [7, 40, 120], unit: 'days of 10K steps', one: 'day of 10K steps', what: 'Walk 10,000 steps in a day. Enter them on the Goals tab.', only: 'proctor' },
   { key: 'together', name: 'Pack Together', glyph: 'pack', field: '#46206e', tiers: [5, 50, 200], unit: 'workouts together', one: 'workout together', what: 'Work out with someone in the family.' },
   { key: 'voice', name: 'Voice of the Pack', glyph: 'howl', field: '#14535a', tiers: [15, 200, 750], unit: 'cheers sent', one: 'cheer sent', what: 'Cheer, like and comment on the family\'s workouts.' },
@@ -4454,6 +4459,7 @@ function badgeValues(id) {
       primus: weeksWonDates(id).sort().map(d => ({ date: d, t: '♛ Primus · ' + wkOf(d) })), standard: stdD.map(d => ({ date: d, t: '✦ Standard met · ' + wkOf(d) })),
       chain: chain.map((d, k) => ({ date: d, t: '🔗 Link ' + (k + 1) + ' · ' + wkOf(d) })),
       days: ses.flatMap(se => { const dm = score(id, se).days; return Object.keys(dm).filter(d => dm[d].active); }).sort().map(d => ({ date: d, t: 'Active Day', m: (dayMin[d] || 0) + ' min' })),
+      streak: isPup(id) ? [] : (() => { const at = []; stepRuns(id).filter(r => r.date <= t).forEach(r => { if (!at[r.n - 1]) at[r.n - 1] = { date: r.date, t: '🔥 ' + r.n + ' in a row', m: (stepsOf(id, r.date) || 0).toLocaleString() }; }); return at; })(),
       steps: isPup(id) ? [] : all('steps').filter(x => x.member === id && x.date <= t && x.steps >= RULES.steps.goal).map(x => ({ date: x.date, t: '👟 Steps', m: x.steps.toLocaleString() })),
       together: tog.map(w => Object.assign(wkI(w), { t: ((ACT[w.act] || {}).icon || '•') + ' ' + actLabel(w) + ' with ' + nameList([...gc[w.group]].filter(x => x !== id)) })),
       voice: all('cheer').concat(all('like'), all('comment')).filter(c => c.from === id && !c.reply && !(c.tos || [c.to]).includes(id))
@@ -4988,7 +4994,18 @@ document.head.appendChild(h('style', { id: 'card-css' }, CARD_CSS));
 
 // ───────────────────────── 👟 Steps (Chris, Dec 7, 2026: "a walking input for making 10,000 steps … 10L with an extra point for each 1,000 over")
 // Typed in from the phone's own step count: a web app can't read Health Connect or Apple Health. One `steps` record per person per day, synced.
-function stepPts(n) { const S = RULES.steps; return n >= S.goal ? Math.min(S.cap, S.pts + Math.floor((n - S.goal) / 1000) * S.per1k) : 0; }
+function stepRule(d) { const S = RULES.steps, N = RULES.stepsS1; return (d || AZ.today()) >= N.from ? Object.assign({}, S, { pts: N.pts, cap: N.cap }) : S; }
+function stepPts(n, d) { const S = stepRule(d); return n >= S.goal ? Math.min(S.cap, S.pts + Math.floor((n - S.goal) / 1000) * S.per1k) : 0; }
+// 🔥 10K streaks: consecutive days with 10,000+ steps, counted from Season 1. A day under 10K, skipped or never entered breaks it.
+function stepRuns(id) {   // [{ date, n }]: each 10K day and how long the run is on that day
+  const N = RULES.stepsS1, days = all('steps').filter(x => x.member === id && x.date >= N.from && x.steps >= RULES.steps.goal).map(x => x.date).sort(), out = [];
+  days.forEach((d, i) => { const n = i && days[i - 1] === addDays(d, -1) ? out[i - 1].n + 1 : 1; out.push({ date: d, n }); });
+  return out;
+}
+function stepStreak(id) {   // the run going now: ends today, or yesterday while today has no steps yet
+  const t = AZ.today(), runs = stepRuns(id), last = runs[runs.length - 1]; if (!last) return 0;
+  return last.date === t || (last.date === addDays(t, -1) && stepsOf(id, t) == null) ? last.n : 0;
+}
 function stepsOf(id, d) { const r = rec('steps_' + id + '_' + d); return r ? r.steps : null; }
 function saveSteps(id, day, n) {
   const key = 'steps_' + id + '_' + day, old = rec(key);
@@ -5006,7 +5023,7 @@ function stepsPrompt() {
   const id = me(); if (!id || isPup(id) || preseason()) return null;
   const t = AZ.today(), hr = AZ.hour(), day = hr >= 17 ? t : hr < 12 ? addDays(t, -1) : null; if (!day) return null;
   const skip = Local.get('steps_skip', {}) || {}; if (stepsOf(id, day) != null || skip[day]) return null;
-  const S = RULES.steps, when = day === t ? 'today' : 'yesterday';
+  const S = stepRule(day), when = day === t ? 'today' : 'yesterday';
   const inp = h('input', { class: 'txt steps-in', type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'e.g. 10,400', 'aria-label': 'Steps ' + when });
   const num = () => +String(inp.value).replace(/[^0-9]/g, '') || 0;
   return h('div', { class: 'steps-need' }, h('p', null, h('b', null, '👟 Steps ' + when + '?'), ' 10,000 earns +' + S.pts + ' Laurels, +' + S.per1k + ' per 1,000 more.'),
@@ -5023,7 +5040,7 @@ function skipSteps(day, on) {
 }
 let stepsPick = null;   // the day picked on the card, kept for 5 minutes so Save / Skip (which redraw the tab) don't jump back to Today
 function stepsCard(id) {
-  const S = RULES.steps, t = AZ.today(), c = card('👟 STEPS', '10K = +' + S.pts + ' · +' + S.per1k + ' per 1,000 more', 'steps-card'), body = h('div');
+  const S = stepRule(AZ.today()), N = RULES.stepsS1, t = AZ.today(), c = card('👟 STEPS', t >= N.from ? '10K = +' + S.pts + ' · 🔥 ' + N.streak + ' in a row = +' + N.streakPts : '10K = +' + S.pts + ' · +' + S.per1k + ' per 1,000 more', 'steps-card'), body = h('div');
   let day = stepsPick && Date.now() - stepsPick.at < 300000 && stepsPick.d >= (weekKey(t) < addDays(t, -2) ? weekKey(t) : addDays(t, -2)) && stepsPick.d <= t ? stepsPick.d : t;
   function draw() {
     clear(body);
@@ -5033,19 +5050,21 @@ function stepsCard(id) {
     const inp = h('input', { class: 'txt steps-in', type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'e.g. 10,400', 'aria-label': 'Steps for ' + (day === t ? 'today' : fmtDow(day)) });
     if (cur != null) inp.value = cur.toLocaleString();
     const pv = h('small', { class: 'steps-pv' }), num = () => +String(inp.value).replace(/[^0-9]/g, '') || 0;
-    const upd = () => { const n = num(), p = stepPts(n); pv.textContent = !n ? 'Type the number from your phone\'s step counter.' : p ? '= +' + p + ' Laurels' + (p >= S.cap ? ' (the most for a day)' : '') : (S.goal - n).toLocaleString() + ' more steps for +' + S.pts; pv.classList.toggle('go', p > 0); };
+    const upd = () => { const n = num(), p = stepPts(n, day); pv.textContent = !n ? 'Type the number from your phone\'s step counter.' : p ? '= +' + p + ' Laurels' + (p >= S.cap ? ' (the most for a day)' : '') : (S.goal - n).toLocaleString() + ' more steps for +' + S.pts; pv.classList.toggle('go', p > 0); };
     inp.addEventListener('input', upd); upd();
     const save = h('button', { class: 'btn-primary steps-save', type: 'button', onclick: () => { stepsPick = { d: day, at: Date.now() }; saveSteps(id, day, num()); } }, cur != null ? 'Update' : 'Save');
     body.appendChild(h('div', { class: 'steps-row' }, inp, save)); body.appendChild(pv);
     if (cur == null) { const sk = stepsSkipped(day), wd_ = day === t ? 'today' : day === addDays(t, -1) ? 'yesterday' : fmtDow(day);
       body.appendChild(h('button', { class: 'btn-ghost steps-skip' + (sk ? ' on' : ''), type: 'button', 'aria-pressed': sk ? 'true' : 'false', onclick: () => { stepsPick = { d: day, at: Date.now() }; skipSteps(day, !sk); } }, sk ? '✓ Skipped ' + wd_ + ' (under 10K) · undo' : 'Under 10K ' + wd_ + ' · skip')); }
     const wk = weekKey(t), strip = h('div', { class: 'steps-week' }); let wp = 0, wd = 0;
-    range(wk, addDays(wk, 6)).forEach(d => { const n = stepsOf(id, d), p = n ? stepPts(n) : 0; wp += p; if (p) wd++;
+    range(wk, addDays(wk, 6)).forEach(d => { const n = stepsOf(id, d), p = n ? stepPts(n, d) : 0; wp += p; if (p) wd++;
       const past = d <= t, lbl = n == null ? 'no steps yet' : n.toLocaleString() + ' steps';
       strip.appendChild(h(past ? 'button' : 'div', { class: 'sw-d' + (p ? ' hit' : '') + (d === t ? ' today' : '') + (d > t ? ' later' : '') + (d === day ? ' pick' : ''),
         ...(past ? { type: 'button', 'aria-pressed': d === day ? 'true' : 'false', 'aria-label': fmtDow(d) + ': ' + lbl + '. Enter steps for this day', onclick: () => { day = d; stepsPick = { d, at: Date.now() }; draw(); } } : {}) }, h('small', null, DOWS[dow(d)].slice(0, 2)),
         h('b', null, n == null ? (stepsSkipped(d) ? '–' : '·') : n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'K' : String(n)), h('i', null, p ? '+' + p : ''))); });
     body.appendChild(strip);
+    if (t >= addDays(N.from, -7)) { const k = stepStreak(id), left = N.streak - (k % N.streak);
+      body.appendChild(h('p', { class: 'steps-streak' }, t < N.from ? '🔥 From Jan 4: every ' + N.streak + ' days of 10K in a row = +' + N.streakPts + ' Laurels.' : k ? '🔥 ' + k + ' day' + (k === 1 ? '' : 's') + ' in a row · ' + (left === N.streak ? 'streak bonus earned! ' + N.streak + ' more for the next +' + N.streakPts : left + ' more for +' + N.streakPts) : '🔥 Start a streak: ' + N.streak + ' days of 10K in a row = +' + N.streakPts + ' Laurels.')); }
     body.appendChild(h('p', { class: 'hint' }, (wd ? wd + ' day' + (wd === 1 ? '' : 's') + ' of 10K this week · +' + wp + ' Laurels. ' : '') + 'Tap a day above to enter or fix it. Steps are a bonus: they don\'t add minutes or Active Days, because a walk you log already earns those.'));
   }
   draw(); c.appendChild(body); return c;
@@ -5494,7 +5513,7 @@ function openCodex() {
   sec('Seasons keep it fresh', 'Each quarter brings a new race toward a holiday, new season goals and lore to unlock; goals also reset every month. Seasons run whole weeks (Monday to Sunday), so no week is ever split. Your color at the end of each season goes in the Hall of Honors.');
   table(SEASONS.map(x => [x.name + (x.sub ? ' · ' + x.sub : ''), fmtShort(x.start) + ' – ' + fmtShort(x.end)]));
   sec('The Primus and the Arch Primus', 'The Primus is whoever earns the most Laurels this week (Monday to Sunday); it\'s a title, with no bonus Laurels. The Arch Primus is whoever has the most Laurels this year, live, every day. A tie at the top means they share it. Until ' + fmtShort('2026-12-04') + ' the weekly crown also paid +' + RULES.primus + '; those crowns stay in everyone\'s Laurels.');
-  if (!isPup(me())) sec('👟 Steps (parents)', (() => { const S = RULES.steps; return 'Walk ' + S.goal.toLocaleString() + ' steps in a day for +' + S.pts + ' Laurels, plus +' + S.per1k + ' for every 1,000 more, up to +' + S.cap + ' a day (' + (S.goal + (S.cap - S.pts) * 1000).toLocaleString() + ' steps). Type the number from your phone\'s step counter on the Goals tab: today, yesterday or the day before. Steps are a bonus: they don\'t add minutes, effort or Active Days, because a walk you log already earns those. They count toward the Primus like any Laurel, and "Days of 10,000 steps" can be a goal. Steps are for the parents for now.'; })());
+  if (!isPup(me())) sec('👟 Steps (parents)', (() => { const S = stepRule(), N = RULES.stepsS1, s1 = AZ.today() >= N.from; return (s1 ? '' : 'Through The Passage: ') + 'Walk ' + S.goal.toLocaleString() + ' steps in a day for +' + S.pts + ' Laurels, plus +' + S.per1k + ' for every 1,000 more, up to +' + S.cap + ' a day (' + (S.goal + (S.cap - S.pts) * 1000).toLocaleString() + ' steps). Type the number from your phone\'s step counter on the Goals tab: today, yesterday or the day before. Steps are a bonus: they don\'t add minutes, effort or Active Days, because a walk you log already earns those. They count toward the Primus like any Laurel, and "Days of 10,000 steps" can be a goal. Steps are for the parents for now.' + (s1 ? '' : ' From Season 1 (Jan 4) a 10K day is +' + N.pts + ' (+1 per 1,000 more, up to +' + N.cap + ')') + ' 🔥 Every ' + N.streak + ' days of 10K in a row' + (s1 ? '' : ' (from Jan 4)') + ' pays +' + N.streakPts + ' Laurels, and it keeps paying: day ' + N.streak + ', ' + N.streak * 2 + ', ' + N.streak * 3 + '… A day under 10K, skipped or not entered starts a new streak. Your longest streak is the Unbroken badge.'; })());
   sec('🏅 Badges', 'Badges show what you\'ve done. They\'re kept for good and don\'t add Laurels. Each one has three levels: Bronze, then Silver, then Gold (Gold wears a ✦ and takes most of a year). When someone earns one it shows in the Chronicle, so the pack can cheer it. Yours are on Progress; open anyone\'s Pack card to see theirs.');
   body.appendChild(h('div', { class: 'cx-badges' }, BADGES.filter(b => !b.only || b.only === (isPup(me()) ? 'pup' : 'proctor') || !isPup(me())).map(b => h('div', { class: 'cx-bdg' }, badgeMedal(b, 3, 44),
     h('div', null, h('b', null, b.name + (b.only === 'pup' && !isPup(me()) ? ' (Pups)' : b.only === 'proctor' && !isPup(me()) ? ' (parents)' : '')), h('small', null, b.what + ' Bronze ' + b.tiers[0].toLocaleString() + ' · Silver ' + b.tiers[1].toLocaleString() + ' · Gold ' + b.tiers[2].toLocaleString() + ' ' + b.unit + '.'))))));
@@ -5843,7 +5862,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.35 · Dec 17, 2026';
+const APP_VERSION = 'v2.36 · Dec 17, 2026';
 boot();
 
 </script>
