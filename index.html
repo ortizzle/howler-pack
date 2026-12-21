@@ -267,7 +267,7 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 /* logging */
 .logbox { margin-top: 16px; }
 .cb-tiles:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr; }
-.home-race .card-t { align-items: center; } .hr-share { min-width: 44px; min-height: 44px; font-size: 20px; border-radius: 10px; margin: -10px -6px -10px 0; }
+.home-race .card-t { align-items: center; } .hr-tools { display: flex; align-items: center; gap: 6px; margin: -10px -6px -10px 0; } .hr-tools .hr-share { margin: 0; } .hr-cmp { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--accent); font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; white-space: nowrap; } .hr-share { min-width: 44px; min-height: 44px; font-size: 20px; border-radius: 10px; margin: -10px -6px -10px 0; }
 .hr-when { font-size: 13px; color: var(--muted); margin: -4px 0 4px; }
 .hr-row { display: grid; grid-template-columns: 22px 1fr 118px; gap: 8px; align-items: center; width: 100%; min-height: 64px; margin: 6px 0; padding: 7px 6px 7px 8px; text-align: left;
   border-left: 6px solid var(--c); border-radius: 4px 10px 10px 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 8%, transparent), transparent 62%); }
@@ -3655,7 +3655,8 @@ function homeRace() {
   // Each row wears its Color as a bracket on the left, and the year sits small under the week (Chris, Dec 12, 2026: race 1 of 3)
   const arch = primusLeaders(), yr = Object.fromEntries(memberIds().map(i => [i, score(i).year])), yPlace = i => 1 + memberIds().filter(j => yr[j] > yr[i]).length;
   const c = h('div', { class: 'card home-race' }, h('div', { class: 'card-t' }, h('span', null, '♛ RACE FOR PRIMUS'),
-    past ? null : h('button', { class: 'hr-share', type: 'button', 'aria-label': 'Share the race as a picture', onclick: openRaceShare }, '📤')));
+    h('span', { class: 'hr-tools' }, memberIds().length > 1 ? h('button', { class: 'hr-cmp', type: 'button', 'aria-label': 'Compare your week with someone', onclick: () => openCompare(me(), null, raceBack) }, '⚖️ Compare') : null,
+      past ? null : h('button', { class: 'hr-share', type: 'button', 'aria-label': 'Share the race as a picture', onclick: openRaceShare }, '📤'))));
   if (canBack) c.appendChild(h('div', { class: 'seg hr-seg', role: 'tablist' }, [['This week', 0], ['Last week', 1]].map(([l, v]) => { const on = v ? past : !past; return h('button', { class: 'seg-b' + (on ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(on), onclick: () => { raceBack = v; render(); } }, l); })));
   if (past) c.appendChild(h('div', { class: 'hr-step' },
     h('button', { class: 'hr-arr', type: 'button', 'aria-label': 'The week before', disabled: raceBack >= maxBack ? true : null, onclick: () => { raceBack++; render(); } }, '‹'),
@@ -5940,7 +5941,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.37 · Dec 21, 2026';
+const APP_VERSION = 'v2.38 · Dec 21, 2026';
 boot();
 
 </script>
