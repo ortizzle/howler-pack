@@ -454,6 +454,28 @@ body.pup .fab { font-family: var(--fp); font-weight: 800; }
 .fld { display: block; font-family: var(--fh); font-weight: 700; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
 .fld small { font-family: var(--fb); font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 12px; }
 .act-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pt-wk { display: flex; justify-content: space-between; align-items: center; }
+.pt-cmp-btn { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--accent); font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; }
+.cmp-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; } .cmp-pick > span { font-size: 14px; color: var(--muted); }
+.cmp-pick .chip-btn.on { border-color: var(--house); box-shadow: inset 0 0 0 1px var(--house); }
+.cmp-heads { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin: 8px 0; }
+.cmp-who { display: flex; flex-direction: column; align-items: center; padding: 10px 6px; border-radius: 12px; background: color-mix(in srgb, var(--house) 10%, transparent); border-top: 4px solid var(--house); }
+.cmp-who b { font-size: 26px; color: var(--house); line-height: 1.1; } .cmp-who small { font-size: 13px; color: var(--muted); } .cmp-vs { color: var(--muted); font-size: 13px; }
+.cmp-ans { margin: 6px 0 10px; }
+.pt-tot.cmp-nav .cmp-tw b { font-size: 19px; } .pt-tot.cmp-nav .cmp-tw small { font-size: 13px; color: var(--muted); }
+.cmp-colh { display: grid; grid-template-columns: 1.3fr 1fr 1fr .8fr; gap: 6px; padding: 0 11px; font-size: 12px; font-weight: 700; } .cmp-colh span:last-child { text-align: right; color: var(--muted); font-weight: 400; }
+.cmp-key { text-transform: none; letter-spacing: 0; font-size: 12px; } .cmp-key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 4px 0 2px; }
+.cmp-tbl { display: flex; flex-direction: column; gap: 6px; }
+.cmp-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr .8fr; gap: 6px; align-items: center; min-height: 52px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; text-align: left; }
+.cmp-row.diff { border-color: var(--gold); background: rgba(201,162,39,.1); }
+.cmp-k { font-size: 14px; font-weight: 700; } .cmp-v { display: flex; flex-direction: column; } .cmp-v b { font-size: 17px; } .cmp-v small { font-size: 12px; color: var(--muted); }
+.cmp-v.win b { color: var(--good, #2e7d32); } .cmp-d { text-align: right; font-weight: 800; font-size: 15px; color: var(--muted); } .cmp-d.a, .cmp-d.b { color: var(--accent); }
+.cmp-open { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 2px 2px 6px; }
+.cmp-lines { border-left: 4px solid var(--house); padding-left: 8px; } .cmp-lines > small { font-size: 12px; color: var(--muted); font-weight: 700; }
+.cmp-l { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; padding: 3px 0; border-bottom: 1px dashed var(--line); } .cmp-l.none { color: var(--muted); }
+.cmp-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cmp-day { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-radius: 10px; background: var(--panel2); } .cmp-day.later { opacity: .45; }
+.cmp-day small { font-size: 12px; color: var(--muted); } .cmp-day b { font-size: 14px; border-radius: 6px; } .cmp-day b.win { background: color-mix(in srgb, var(--house) 22%, transparent); }
 .act-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); margin-bottom: 10px; }
 .act-tab { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 15px; }
 .act-tab.on { background: var(--panel); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
@@ -796,7 +818,7 @@ button.sw-d { min-height: 52px; border: 0; font: inherit; color: inherit; cursor
 .pt-w { border: 1px solid rgba(120,90,40,.2); border-radius: 12px; padding: 8px 10px; margin: 8px 0; background: #fff; } .pt-w.day { background: var(--panel2); border-style: dashed; }
 .pt-wh { display: grid; grid-template-columns: 30px 1fr auto; gap: 6px; align-items: center; font-size: 15px; } .pt-wh strong { color: #9a1010; font-size: 18px; }
 .pt-wl { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0 3px 36px; font-size: 13.5px; color: var(--muted); }
-.pt-wk { letter-spacing: .08em; font-size: 11px; text-transform: uppercase; opacity: .65; margin: 18px 2px 6px; }
+.pt-wk { letter-spacing: .08em; font-size: 11px; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, transparent); margin: 18px 2px 6px; }
 .pt-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pt-tile { display: grid; grid-template-columns: 28px 1fr auto; gap: 6px; align-items: center; padding: 10px 8px; border-radius: 12px; background: var(--panel2); } .pt-tile b { display: block; font-size: 14px; } .pt-tile small { font-size: 12px; opacity: .75; } .pt-tile strong { color: #8a6a10; font-size: 16px; }
 .pt-more { margin-top: 14px; }
@@ -1556,6 +1578,65 @@ function ptInsight(id, W, x) {
   if (!bits.length && !mv.length) bits.push('No workout logged this day. ' + (x.lines.length === 1 ? 'The +' + Math.round(x.lines[0].pts) + ' is ' + ptLabel(x.lines[0], id).replace(/^\w/, c => c.toLowerCase()) + '.' : 'These Laurels came from the week, not a workout.'));
   return bits.join(' ');
 }
+// The week by kind, shared by the points sheet and Compare: the six tiles, each with its own ledger lines
+function ptKinds(id, W) { const L = W.led, n1 = (n, a, b) => n + (n === 1 ? a : b);
+  return [['move', '🏃', 'Moving', L.filter(e => e.cat === 'effort'), n => n1(n, ' workout', ' workouts')],
+    ['days', '📅', 'Active Days', L.filter(e => e.label === 'Active Day' || /^Showing up/.test(e.label)), () => W.have + ' of ' + W.need],
+    ['std', '🔗', 'Standard & chain', L.filter(e => e.cat === 'consistency' && (e.label === 'Weekly Standard met' || /^Chain/.test(e.label))), () => W.have >= W.need ? 'Standard met ✦' : 'weeks in a row'],
+    ['tog', '🤝', 'Together', L.filter(e => /^Together/.test(e.label)), n => n1(n, ' time', ' times')],
+    ['cheer', '📣', 'Cheering', L.filter(e => e.cat === 'together' && !/^Together/.test(e.label)), n => n + ' sent'],
+    ['extra', '⭐', isPup(id) ? 'Growth & extras' : 'Extras', L.filter(e => e.cat === 'bonus' || e.cat === 'progress'), n => n1(n, ' bonus', ' bonuses')]]
+    .map(k => ({ k: k[0], ic: k[1], name: k[2], lines: k[3], pts: Math.round(k[3].reduce((s, e) => s + e.pts, 0)), sub: k[4](k[3].length) })); }
+// ⚖️ Compare two people's week (Chris, Dec 21, 2026: "Girls did exactly same output but River is leading Primus for the week. What's the difference?").
+// The six kinds side by side with the gap on each, a one-line answer on top, and each row opens to both people's lines.
+function openCompare(a, b, back) {
+  const others = x => memberIds().filter(y => y !== x);
+  back = back || 0;
+  if (!b || b === a) { const ws = weekScores(addDays(weekKey(AZ.today()), -7 * back)), mine = (ws.find(x => x.id === a) || { score: 0 }).score;
+    b = others(a).sort((x, y) => Math.abs((ws.find(z => z.id === x) || { score: 0 }).score - mine) - Math.abs((ws.find(z => z.id === y) || { score: 0 }).score - mine))[0]; }
+  const body = h('div', { class: 'cmp-sheet' }), open = new Set();
+  const hide = id => !isPup(id) && (isPup(me()) || (id !== me() && !M(id).share));
+  const nm = id => id === me() ? 'You' : M(id).name;
+  function draw() {
+    clear(body);
+    const A = ptWeek(a, back), B = ptWeek(b, back), KA = ptKinds(a, A), KB = ptKinds(b, B), first = addDays(weekKey(AZ.today()), -7 * (back + 1)) < weekKey(SEASONS[0].start);
+    body.appendChild(h('div', { class: 'cmp-pick' }, h('span', null, nm(a) + ' vs'), others(a).map(id => h('button', { class: 'chip-btn' + (id === b ? ' on' : ''), type: 'button', style: '--house:' + houseColor(id), 'aria-pressed': id === b ? 'true' : 'false', onclick: () => { b = id; open.clear(); draw(); } }, M(id).name))));
+    body.appendChild(h('div', { class: 'pt-tot cmp-nav' },
+      h('button', { class: 'icon-btn pt-nav', type: 'button', 'aria-label': 'Week before', disabled: first ? true : null, onclick: () => { back++; open.clear(); draw(); } }, '‹'),
+      h('div', { class: 'pt-tw cmp-tw' }, h('b', null, back === 0 ? 'This week' : back === 1 ? 'Last week' : 'Week of ' + fmtShort(A.wk)), h('small', null, fmtShort(A.wk) + ' – ' + fmtShort(A.end))),
+      h('button', { class: 'icon-btn pt-nav', type: 'button', 'aria-label': 'Week after', disabled: back === 0 ? true : null, onclick: () => { back--; open.clear(); draw(); } }, '›')));
+    const head = (id, W) => h('div', { class: 'cmp-who', style: '--house:' + houseColor(id) }, h('small', null, nm(id)), h('b', null, W.total.toLocaleString()), h('small', null, W.have + ' of ' + W.need + ' days'));
+    body.appendChild(h('div', { class: 'cmp-heads' }, head(a, A), h('span', { class: 'cmp-vs' }, 'vs'), head(b, B)));
+    // the answer in one line: who's ahead and which kinds make up the gap
+    const kn = k => k.k === 'extra' ? (isPup(a) && isPup(b) ? 'Growth & extras' : 'Extras') : k.name;
+    const diffs = KA.map((k, i) => ({ k, d: k.pts - KB[i].pts })).filter(x => x.d).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)), gap = A.total - B.total;
+    const forA = diffs.filter(x => x.d > 0).map(x => kn(x.k) + ' +' + x.d), forB = diffs.filter(x => x.d < 0).map(x => kn(x.k) + ' +' + (-x.d));
+    const ahead = (id, by) => (id === me() ? 'You are' : M(id).name + ' is') + ' ahead by ' + by + '.';
+    const more = (id, l) => l.length ? ' ' + (id === me() ? 'You' : M(id).name) + ' got more ' + l.join(', ') + '.' : '';
+    const ans = gap > 0 ? ahead(a, gap) + more(a, forA) + more(b, forB) : gap < 0 ? ahead(b, -gap) + more(b, forB) + more(a, forA) : diffs.length ? 'Tied.' + more(a, forA) + more(b, forB) : 'Exactly the same week.';
+    body.appendChild(h('p', { class: 'pt-ins cmp-ans' }, '💡 ' + ans));
+    // the six kinds side by side
+    const tbl = h('div', { class: 'cmp-tbl' }), colName = id => h('span', { style: 'color:' + houseColor(id) }, nm(id));
+    tbl.appendChild(h('div', { class: 'cmp-colh', 'aria-hidden': 'true' }, h('span'), colName(a), colName(b), h('span', null, 'gap')));
+    KA.forEach((ka, i) => { const kb = KB[i], d = ka.pts - kb.pts; if (!ka.pts && !kb.pts) return;
+      const isOpen = open.has(ka.k), cell = (k, win) => h('span', { class: 'cmp-v' + (win ? ' win' : '') }, h('b', null, '+' + k.pts), h('small', null, k.sub));
+      tbl.appendChild(h('button', { class: 'cmp-row' + (d ? ' diff' : ''), type: 'button', 'aria-expanded': isOpen ? 'true' : 'false', onclick: () => { isOpen ? open.delete(ka.k) : open.add(ka.k); draw(); } },
+        h('span', { class: 'cmp-k' }, h('span', { 'aria-hidden': 'true' }, ka.ic), ' ' + kn(ka)),
+        cell(ka, d > 0), cell(kb, d < 0), h('span', { class: 'cmp-d' + (d ? (d > 0 ? ' a' : ' b') : '') }, d ? (d > 0 ? '◂ ' : '') + Math.abs(d) + (d < 0 ? ' ▸' : '') : '=')));
+      if (isOpen) { const lines = (k, id) => h('div', { class: 'cmp-lines', style: '--house:' + houseColor(id) }, h('small', null, nm(id)),
+          k.lines.length ? k.lines.slice().sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0).map(e => h('div', { class: 'cmp-l' }, h('span', null, DOWS[dow(e.date)].slice(0, 2) + ' · ' + ptLabel(e, id, hide(id)).replace(/ · [\d.]+ MET/, '')), h('b', null, '+' + Math.round(e.pts)))) : h('div', { class: 'cmp-l none' }, 'Nothing'));
+        tbl.appendChild(h('div', { class: 'cmp-open' }, lines(ka, a), lines(kb, b))); } });
+    body.appendChild(tbl);
+    body.appendChild(h('p', { class: 'hint' }, 'Tap a row to see both lists. Same workouts can still earn different Laurels: cheers sent, Together, family-goal markers and personal bests count too.'));
+    // day by day
+    body.appendChild(h('div', { class: 'pt-wk' }, h('span', null, 'Day by day'), h('span', { class: 'cmp-key' }, h('i', { style: 'background:' + houseColor(a) }), nm(a) + ' on top · ', h('i', { style: 'background:' + houseColor(b) }), nm(b))));
+    body.appendChild(h('div', { class: 'cmp-days' }, A.days.map((x, i) => { const y = B.days[i];
+      return h('div', { class: 'cmp-day' + (x.future ? ' later' : '') }, h('small', null, DOWS[dow(x.d)].slice(0, 2)),
+        h('b', { class: x.pts > y.pts ? 'win' : '', style: '--house:' + houseColor(a) }, x.future ? '·' : x.pts), h('b', { class: y.pts > x.pts ? 'win' : '', style: '--house:' + houseColor(b) }, y.future ? '·' : y.pts)); })));
+    body.appendChild(h('div', { class: 'two pt-more' }, [a, b].map(id => h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openPoints(id, { day: A.end < AZ.today() ? A.end : AZ.today() }); } }, nm(id) === 'You' ? 'Your week ›' : M(id).name + '\'s week ›'))));
+  }
+  const close = openModal('⚖️ Compare the week', body); draw();
+}
 function openPoints(id, opts) {
   opts = opts || {};
   const m = M(id), hideWt = !isPup(id) && (isPup(me()) || (id !== me() && !m.share)), body = h('div', { class: 'pt-sheet' });
@@ -1600,12 +1681,9 @@ function openPoints(id, opts) {
     }
     body.appendChild(card);
     // the week by kind
-    const L = W.led, kinds = [['🏃', 'Moving', L.filter(e => e.cat === 'effort'), n => n + (n === 1 ? ' workout' : ' workouts')], ['📅', 'Active Days', L.filter(e => e.label === 'Active Day' || /^Showing up/.test(e.label)), () => W.have + ' of ' + W.need],
-      ['🔗', 'Standard & chain', L.filter(e => e.cat === 'consistency' && (e.label === 'Weekly Standard met' || /^Chain/.test(e.label))), () => W.have >= W.need ? 'Standard met ✦' : 'weeks in a row'],
-      ['🤝', 'Together', L.filter(e => /^Together/.test(e.label)), n => n + (n === 1 ? ' time' : ' times')], ['📣', 'Cheering', L.filter(e => e.cat === 'together' && !/^Together/.test(e.label)), n => n + ' sent'],
-      ['⭐', isPup(id) ? 'Growth & extras' : 'Extras', L.filter(e => e.cat === 'bonus' || e.cat === 'progress'), n => n + (n === 1 ? ' bonus' : ' bonuses')]]
-      .map(k => [k[0], k[1], Math.round(k[2].reduce((s, e) => s + e.pts, 0)), k[3](k[2].length)]).filter(k => k[2]);
-    if (kinds.length) { body.appendChild(h('div', { class: 'pt-wk' }, (back === 0 ? 'This week' : back === 1 ? 'Last week' : 'That week') + ', by kind'));
+    const kinds = ptKinds(id, W).map(k => [k.ic, k.name, k.pts, k.sub]).filter(k => k[2]);
+    if (kinds.length) { body.appendChild(h('div', { class: 'pt-wk' }, h('span', null, (back === 0 ? 'This week' : back === 1 ? 'Last week' : 'That week') + ', by kind'),
+        memberIds().length > 1 ? h('button', { class: 'pt-cmp-btn', type: 'button', onclick: () => { close(); openCompare(id, null, back); } }, '⚖️ Compare') : null));
       body.appendChild(h('div', { class: 'pt-tiles' }, kinds.map(k => h('div', { class: 'pt-tile' }, h('span', { class: 'pt-ic', 'aria-hidden': 'true' }, k[0]), h('div', null, h('b', null, k[1]), h('small', null, k[3])), h('strong', null, pts(k[2])))))); }
     body.appendChild(h('div', { class: 'two pt-more' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openMeritList(id, 'month'); } }, 'This month'), h('button', { class: 'btn-ghost', type: 'button', onclick: () => { close(); openMeritList(id, 'year'); } }, 'All year · ' + score(id).year.toLocaleString())));
     body.appendChild(h('p', { class: 'hint' }, 'Every line here is one the Laurels total is added up from. ', h('button', { class: 'linklike', type: 'button', onclick: () => { close(); openCodex(); } }, 'How points work ›')));
@@ -5862,7 +5940,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.36 · Dec 17, 2026';
+const APP_VERSION = 'v2.37 · Dec 21, 2026';
 boot();
 
 </script>
