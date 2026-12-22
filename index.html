@@ -920,19 +920,23 @@ const KV = {
         cur.onerror = () => fin(false); } catch (e) { fin(false); }
     });
   },
-  put(key, value) { this.mem[key] = value; if (!this.ok) return false; try { this.db.transaction('kv', 'readwrite').objectStore('kv').put(value, key); return true; } catch (e) { return false; } },
+  put(key, value, done) { this.mem[key] = value; if (!this.ok) return false; try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(value, key); if (done) tx.oncomplete = done; return true; } catch (e) { return false; } },
   del(key) { delete this.mem[key]; if (this.ok) try { this.db.transaction('kv', 'readwrite').objectStore('kv').delete(key); } catch (e) { /* ignore */ } },
 };
 const Store = {
   ns: 'pack_', failed: false,
   get(key, fallback = null) {
+    // Any key but `data` is in KV only when localStorage refused it, so that copy is the newer one (Dec 22, 2026: with the space
+    // full, a new weigh-in was saved here and the old list was read back)
+    if (key !== 'data' && key in KV.mem) return KV.mem[key];
     try { const raw = localStorage.getItem(this.ns + key); if (raw !== null) return JSON.parse(raw); } catch (e) { /* fall through to IndexedDB */ }
     return key in KV.mem ? KV.mem[key] : fallback;
   },
   set(key, value) {
     const idb = key === 'data' ? KV.put(key, value) : false;   // the records always go to IndexedDB too
     try { localStorage.setItem(this.ns + key, JSON.stringify(value)); if (key !== 'data' && key in KV.mem) KV.del(key); return true; }
-    catch (e) { const kept = key === 'data' ? idb : KV.put(key, value); if (!kept) this.failed = true; return kept; }
+    catch (e) { const kept = key === 'data' ? idb : KV.put(key, value, () => { if (KV.mem[key] === value) try { localStorage.removeItem(this.ns + key); } catch (e) { /* ignore */ } });   // then the old copy goes, for Fuel and Stitch too
+      if (!kept) this.failed = true; return kept; }
   },
   remove(key) { try { localStorage.removeItem(this.ns + key); } catch (e) { /* ignore */ } KV.del(key); },
 };
@@ -1872,7 +1876,7 @@ function syncGoalAndPrimusAwards() {
 const AI_MODEL = 'claude-opus-5-5';
 function getKey() {
   const k = Store.get('anthropic_key', ''); if (k) return k;
-  try { const f = localStorage.getItem('fuel_anthropic_key'); return f ? JSON.parse(f) : ''; } catch (e) { return ''; }   // reuse Fuel's key on this phone
+  try { return fuelKey('anthropic_key') || ''; } catch (e) { return ''; }   // reuse Fuel's key on this phone
 }
 function keySource() { return Store.get('anthropic_key', '') ? 'pack' : getKey() ? 'fuel' : ''; }
 async function claude(body) {
@@ -2249,9 +2253,33 @@ function cheerOn(id) { const p = chronoPosts(21).find(x => postTo(x).includes(id
 
 // ───────────────────────── Fuel (ortizzle.github.io/fuel): read-only, same site, this phone only
 const FUEL_URL = 'https://ortizzle.github.io/fuel/';
+// Fuel keeps its log in IndexedDB too since Dec 22, 2026 (`fuel_db`, read only and never created here). FUEL_KV is refreshed on
+// open and each time the Pack comes back to the front.
+let FUEL_KV = {};
+async function loadFuelKV() {
+  try {
+    if (!window.indexedDB || !indexedDB.databases || !(await indexedDB.databases()).some(d => d.name === 'fuel_db')) return;
+    FUEL_KV = await new Promise(res => {
+      let done = false; const fin = v => { if (!done) { done = true; res(v || FUEL_KV); } }; setTimeout(fin, 3000);
+      const rq = indexedDB.open('fuel_db'); rq.onerror = () => fin();
+      rq.onupgradeneeded = () => { try { rq.transaction.abort(); } catch (e) { /* ignore */ } fin(); };
+      rq.onsuccess = () => { const db = rq.result; try { const out = {}, cur = db.transaction('kv').objectStore('kv').openCursor();
+        cur.onsuccess = () => { const c = cur.result; if (c) { out[c.key] = c.value; c.continue(); } else { db.close(); fin(out); } }; cur.onerror = () => { db.close(); fin(); }; } catch (e) { db.close(); fin(); } };
+    });
+  } catch (e) { /* keep what we had */ }
+}
+function fuelKey(k) {   // Fuel holds a key in fuel_db only when localStorage refused it; its log is in both, newest copy of each entry wins
+  let ls = null; try { ls = JSON.parse(localStorage.getItem('fuel_' + k) || 'null'); } catch (e) { ls = null; }
+  const kv = FUEL_KV[k]; if (k !== 'data') return kv !== undefined ? kv : ls;
+  if (!kv || !kv.records || !ls || !ls.records) return kv && kv.records ? kv : ls;
+  if ((kv.epoch || 0) !== (ls.epoch || 0)) return (kv.epoch || 0) > (ls.epoch || 0) ? kv : ls;
+  const out = { records: Object.assign({}, kv.records) };
+  for (const id in ls.records) if (!out.records[id] || (ls.records[id].updatedAt || 0) >= (out.records[id].updatedAt || 0)) out.records[id] = ls.records[id];
+  return out;
+}
 function readFuel(date) {
   try {
-    const data = JSON.parse(localStorage.getItem('fuel_data') || 'null'), set = JSON.parse(localStorage.getItem('fuel_settings') || 'null');
+    const data = fuelKey('data'), set = fuelKey('settings');
     if (!data || !data.records) return null;
     const t = { kcal: 0, protein: 0, entries: 0 };
     Object.values(data.records).forEach(e => { if (e && e.type === 'entry' && !e.deleted && e.date === date && e.per) { const n = e.servings || 1; t.kcal += (e.per.kcal || 0) * n; t.protein += (e.per.protein || 0) * n; t.entries++; } });
@@ -2471,7 +2499,7 @@ function planGain(id, items) {
 const FUEL_EAT_BACK = 0.5;
 function calcWeightLb() {
   const w = weighins().filter(x => x.lbs > 0).sort((a, b) => a.date < b.date ? 1 : -1)[0]; if (w) return { lb: w.lbs, from: 'your last weigh-in' };
-  try { const f = JSON.parse(localStorage.getItem('fuel_settings') || 'null'), lb = f && f.profile && Number(f.profile.weightLb); if (lb > 0) return { lb, from: 'Fuel' }; } catch (e) {}
+  try { const f = fuelKey('settings'), lb = f && f.profile && Number(f.profile.weightLb); if (lb > 0) return { lb, from: 'Fuel' }; } catch (e) {}
   return null;
 }
 function calcKcal(met, min, lb) { return lb ? Math.round(met * lb * 0.4536 * min / 60) : null; }
@@ -5840,6 +5868,8 @@ async function handleShare() {
 }
 async function boot() {
   await loadLocal();
+  loadFuelKV().then(() => { if (FUEL_KV.data && !PREVIEW && TAB === 'progress') render(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadFuelKV(); });
   const join = readJoin(location.hash);
   if (join && me()) { history.replaceState(null, '', location.pathname); await joinWith(join); }
   if (me()) ensureFamily();
@@ -5941,7 +5971,7 @@ function cheerToast(fresh) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.38 · Dec 21, 2026';
+const APP_VERSION = 'v2.39 · Dec 22, 2026';
 boot();
 
 </script>
