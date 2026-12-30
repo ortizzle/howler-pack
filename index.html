@@ -408,6 +408,9 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .bt-who { padding: 0 12px; font: 600 12.5px 'Manrope', system-ui, sans-serif; color: var(--muted); }
 .reply-to { display: flex; align-items: center; gap: 6px; background: #f3e8d4; border-radius: 8px; padding: 0 0 0 10px; margin-bottom: 6px; font: 600 12.5px 'Manrope', system-ui, sans-serif; color: var(--ink2); } .reply-to span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bub-acts { display: flex; gap: 6px; margin: 4px 0 8px 33px; } .bub-a { flex: 1; min-height: 44px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 13.5px; }
+.bub-a.sq { flex: 0 0 48px; padding: 0; font-size: 16px; } .bub-a { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.msg-item + .msg-item { border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); padding-top: 4px; } .ai-row.msg-reply { margin: 6px 0 10px 33px; display: flex; gap: 6px; align-items: center; } .msg-reply .icon-btn { flex: none; } .ai-row.msg-reply .txt { min-width: 0; flex: 1; }
+.frow.post-wait { background: color-mix(in srgb, #f2c94c 14%, transparent); } .frow.post-wait .pr-last { font-weight: 700; } .frow.post-wait .pr-new { white-space: nowrap; flex: none; }
 .praise .card-t { align-items: center; } .praise .card-t .cz-b { text-transform: none; letter-spacing: 0; font-family: var(--fb); font-size: 13.5px; }
 .cz-b { min-height: 44px; border-radius: 10px; padding: 0 10px; font-size: 13px; background: #fff; border: 1px solid var(--line); white-space: nowrap; } .cz-b.pri { background: var(--accent); color: #fff; border: 0; }
 .hcs-open { width: 100%; min-height: 44px; font-size: 13.5px; margin-top: 2px; }
@@ -2134,7 +2137,7 @@ function threadRoot(x, pool) { let r = x, n = 0; while (r.replyTo && n++ < 20) {
 // otherwise its Chronicle post opens with every comment showing. Older than the feed's 21 days: a toast says so.
 function flashBub(el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('bub-glow'); void el.offsetWidth; el.classList.add('bub-glow'); setTimeout(() => el.classList.remove('bub-glow'), 1800); }
 function jumpToMsg(r) { document.querySelectorAll('.bub-tray').forEach(t => t.remove());
-  const el = document.querySelector('.bub[data-cid="' + r.id + '"]'); if (el) { flashBub(el); return; }
+  const el = document.querySelector('.frow .bub[data-cid="' + r.id + '"]') || (TAB === 'chronicle' ? null : document.querySelector('.bub[data-cid="' + r.id + '"]')); if (el) { flashBub(el); return; }
   const pid = postIdFor(r); if (!document.querySelector('[data-post="' + pid + '"]')) goChronicle({ who: 'all' });
   CHRON.all = CHRON.all || new Set(); CHRON.all.add(pid); CHRON.exp = pid; CHRON.flash = r.id;
   CHRON.thr = CHRON.thr || new Set(); CHRON.thr.add(threadRoot(r).id); render(); }
@@ -2151,19 +2154,19 @@ function postSummary(p) {
 function postRow(p) {
   const mine = postTo(p).includes(me()), likes = all('like').filter(l => l.post === p.id), iLiked = likes.some(l => l.from === me());
   const talk = all('comment').filter(c => c.post === p.id).concat(all('cheer').filter(c => !c.reply && c.text && (p.aliases || [p.id]).includes(cheerPost(c)))).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-  const open = CHRON.exp === p.id, isNew = CHRON.fresh && CHRON.fresh.has(p.id), who = postTo(p), col = houseColor(p.member);
+  const open = CHRON.exp === p.id, forMe = talk.filter(msgWaiting), isNew = forMe.length || (CHRON.fresh && CHRON.fresh.has(p.id)), who = postTo(p), col = houseColor(p.member);
   const names = h('b', { class: 'pr-names' }, who.map((x, i) => [i ? (i === who.length - 1 ? ' & ' : ', ') : '', h('span', { style: 'color:' + houseColor(x) }, x === me() ? 'You' : M(x).name)]));
   const av = p.kind === 'ms' && p.badge ? h('span', { class: 'pr-medal' }, badgeMedal(BADGE[p.badge.key], p.badge.tier, 34))
     : p.kind === 'ms' ? h('span', { class: 'pr-ic' }, p.icon)
     : h('span', { class: 'pr-av', style: '--c:' + col }, M(p.member).name[0], who.length > 1 ? h('i', null, '+' + (who.length - 1)) : null);
   const facts = [];
-  if (p.kind === 'day') { const ps = who.map(x => dayLaurels(x, p.date).pts), lo = Math.min(...ps), hi = Math.max(...ps); facts.push(h('span', { class: 'pr-lr' }, '+' + lo + (hi > lo ? '–' + hi : '') + ' 🌿')); }
-  if (likes.length) facts.push(h('span', { class: 'pr-hot' }, '❤️ ' + likes.length));
-  if (talk.length) { const last = talk[talk.length - 1], t = String(last.text || '').trim();
-    facts.push(h('span', { class: 'pr-hot pr-last' }, '💬 ' + (talk.length > 1 ? talk.length + ' · ' : '') + (last.from === me() ? 'You' : M(last.from) ? M(last.from).name : '') + ': “' + (t.length > 34 ? t.slice(0, 32) + '…' : t) + '”')); }
+  if (p.kind === 'day' && !(forMe.length && !open)) { const ps = who.map(x => dayLaurels(x, p.date).pts), lo = Math.min(...ps), hi = Math.max(...ps); facts.push(h('span', { class: 'pr-lr' }, '+' + lo + (hi > lo ? '–' + hi : '') + ' 🌿')); }
+  if (likes.length && !(forMe.length && !open)) facts.push(h('span', { class: 'pr-hot' }, '❤️ ' + likes.length));
+  if (talk.length) { const last = forMe[forMe.length - 1] || talk[talk.length - 1], t = String(last.text || '').trim();
+    facts.push(h('span', { class: 'pr-hot pr-last' }, (forMe.length ? '' : '💬 ' + (talk.length > 1 ? talk.length + ' · ' : '')) + (last.from === me() ? 'You' : M(last.from) ? M(last.from).name : '') + ': “' + (t.length > 34 ? t.slice(0, 32) + '…' : t) + '”')); }
   if (p.card && p.kind === 'ms') facts.push(h('span', null, '🃏 card'));
-  if (isNew) facts.push(h('span', { class: 'pr-new' }, 'NEW'));
-  const row = h('div', { class: 'frow' + (open ? ' open' : '') + (isNew ? ' post-new' : ''), 'data-post': p.id, style: '--pc:' + col });
+  if (isNew) facts.unshift(h('span', { class: 'pr-new' }, forMe.length ? '💬 ' + forMe.length + ' for you' : 'NEW'));
+  const row = h('div', { class: 'frow' + (open ? ' open' : '') + (isNew ? ' post-new' : '') + (forMe.length ? ' post-wait' : ''), 'data-post': p.id, style: '--pc:' + col });
   row.appendChild(h('div', { class: 'pr-line' },
     h('button', { class: 'pr-main', type: 'button', 'aria-expanded': String(open), onclick: () => { CHRON.exp = open ? null : p.id; if (CHRON.open !== CHRON.exp) CHRON.open = null; render(); } },
       av, h('span', { class: 'pr-mid' },
@@ -2206,14 +2209,14 @@ function postCard(p, o) { o = o || {};
   const threads = [], byRoot = {};
   talk.forEach(x => { const r = threadRoot(x, talk); if (!byRoot[r.id]) { byRoot[r.id] = { root: r, replies: [], last: 0 }; threads.push(byRoot[r.id]); } const t = byRoot[r.id]; if (x !== r) t.replies.push(x); t.last = Math.max(t.last, x.createdAt || 0); });
   threads.sort((a, b) => a.last - b.last);
-  const showAll = CHRON.all && CHRON.all.has(p.id), shownT = showAll ? threads : threads.slice(-3);
+  const showAll = CHRON.all && CHRON.all.has(p.id), waits = t => msgWaiting(t.root) || t.replies.some(msgWaiting), shownT = showAll ? threads : threads.filter((t, i) => i >= threads.length - 3 || waits(t));
   if (threads.length > shownT.length) c.appendChild(h('button', { class: 'linklike', type: 'button', onclick: () => { CHRON.all = CHRON.all || new Set(); CHRON.all.add(p.id); render(); } }, 'Show all ' + talk.length + ' comments'));
   const replyTo = x => { CHRON.open = p.id; CHRON.exp = p.id; CHRON.reply = x.from !== me() && bubText(x) ? x : null; render(); setTimeout(() => { const i = document.querySelector('.post-input'); if (i) i.focus(); }, 30); };
-  const one = (x, nested) => bubble(x, { nested, fresh: CHRON.fresh && CHRON.fresh.has(x.id), onReply: replyTo, onDel: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } });
+  const one = (x, nested) => bubble(x, { nested, fresh: msgWaiting(x), onReply: replyTo, onDel: () => { del(x.id); render(); toast('Removed', 'Undo', () => { put(Object.assign({}, x, { deleted: false })); render(); }); } });
   CHRON.thr = CHRON.thr || new Set();
   const tip = swipeTip(talk); if (tip) c.appendChild(tip);
   shownT.forEach(t => { c.appendChild(one(t.root, false)); if (!t.replies.length) return;
-    const open = CHRON.thr.has(t.root.id) || (CHRON.fresh && CHRON.fresh.has(p.id)), n = t.replies.length;
+    const open = CHRON.thr.has(t.root.id) || t.replies.some(msgWaiting) || (CHRON.fresh && CHRON.fresh.has(p.id)), n = t.replies.length;
     const box = h('div', { class: 'thr', style: '--tc:' + houseColor(t.root.from) });
     box.appendChild(h('button', { class: 'thr-tog', type: 'button', 'aria-expanded': String(open), onclick: () => { if (open) { CHRON.thr.delete(t.root.id); if (CHRON.fresh) CHRON.fresh.delete(p.id); } else CHRON.thr.add(t.root.id); render(); } },
       open ? '↩ Hide replies' : '↩ ' + n + (n === 1 ? ' reply' : ' replies') + ' · ' + [...new Set(t.replies.map(x => x.from === me() ? 'You' : M(x.from) ? M(x.from).name : ''))].join(', ')));
@@ -2230,7 +2233,8 @@ function postCard(p, o) { o = o || {};
   return c;
 }
 function renderChronicle(main) {
-  const fresh = unseenCheers(); if (fresh.length) { CHRON.fresh = new Set(fresh.map(x => x.post || cheerPost(x))); markCheersSeen(); setTimeout(() => document.querySelectorAll('.tab-badge').forEach(b => b.remove()), 0); }
+  const fresh = unseenCheers(); if (fresh.length) { CHRON.fresh = new Set(fresh.filter(x => !isWords(x)).map(x => x.post || cheerPost(x))); markCheersSeen(); setTimeout(refreshTabBadge, 0); }
+  const inbox = msgInbox(); if (inbox) main.appendChild(inbox);
   const top = card('📜 THE CHRONICLE', 'the pack\'s days, together');
   top.appendChild(h('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Like or comment on anyone\'s day: ❤️ +' + RULES.like + ' Laurel, 💬 +' + RULES.comment + ' (up to ' + RULES.praiseDailyMax + ' a day). Reacting to a comment is free. ' + (praiseLeftToday() ? praiseLeftToday() + ' left today.' : 'You\'ve earned today\'s praise Laurels. Likes and comments still count for the pack!')));
   top.appendChild(h('div', { class: 'chips ex-scroll' }, [['all', 'Everyone']].concat(memberIds().map(id => [id, id === me() ? 'Me' : M(id).name])).map(([k, l]) => h('button', { class: 'chip-btn' + (CHRON.who === k ? ' on' : ''), type: 'button', onclick: () => { CHRON.who = k; CHRON.more = 0; render(); } }, l))));
@@ -2246,7 +2250,7 @@ function renderChronicle(main) {
   if (posts.length > n) main.appendChild(h('button', { class: 'btn-ghost', type: 'button', onclick: () => { CHRON.more += 30; render(); } }, 'Show more'));
   if (CHRON.open && !document.querySelector('[data-post="' + CHRON.open + '"]')) CHRON.open = null;
   if (CHRON.scrollTo) { const id = CHRON.scrollTo; CHRON.scrollTo = null; setTimeout(() => { const el = document.querySelector('[data-post="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center' }); }, 50); }
-  if (CHRON.flash) { const id = CHRON.flash; CHRON.flash = null; setTimeout(() => { const el = document.querySelector('.bub[data-cid="' + id + '"]'); if (el) flashBub(el); else toast('That message is older than the Chronicle goes back'); }, 80); }
+  if (CHRON.flash) { const id = CHRON.flash; CHRON.flash = null; setTimeout(() => { const el = document.querySelector('.frow .bub[data-cid="' + id + '"]'); if (el) flashBub(el); else toast('That message is older than the Chronicle goes back'); }, 80); }
 }
 // "Cheer Kat" → her newest post in the Chronicle with the comment box open
 function cheerOn(id) { const p = chronoPosts(21).find(x => postTo(x).includes(id) && x.kind === 'day'); if (!p) { openCheerNote(id); return; } goChronicle({ who: 'all', open: p.id }); CHRON.scrollTo = p.id; render(); }
@@ -3406,8 +3410,61 @@ function stripePrompt() {
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 function forWho(c) { return (c.tos || [c.to]).concat(c.reTo ? [c.reTo] : []); }
 function unseenCheers() { const at = Local.get('cheers_seen_at', 0), since = addDays(AZ.today(), -7); return all('cheer').concat(all('like'), all('comment')).filter(c => forWho(c).includes(me()) && c.from !== me() && (c.createdAt || 0) > at && c.date >= since).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); }
+// 💬 Waiting for you (Chris, Dec 30, 2026: "highlight those chats that have an unread response … respond to them as efficiently as possible"):
+// a comment or worded cheer to you from the last 7 days stays waiting until you reply, react or tap ✓. Seeing it doesn't clear it.
+// Replies and reactions sync; the ✓ is kept on this phone (pack_msgs_done). An untargeted comment of yours answers what was on that post before it.
+function isWords(c) { return (c.type === 'comment' || (c.type === 'cheer' && !c.reply)) && !!(c.text && c.text.trim()); }
+function msgWaiting(x) {
+  if (!isWords(x) || x.deleted || x.from === me() || !M(x.from) || !forWho(x).includes(me()) || (x.date || '') < addDays(AZ.today(), -6)) return false;
+  if ((Local.get('msgs_done', {}) || {})[me() + '|' + x.id] || myReact(x) || (x.type === 'cheer' && heartFor(x))) return false;
+  const at = x.createdAt || 0, root = threadRoot(x).id, pid = x.post || cheerPost(x);
+  return !all('comment').some(c => c.from === me() && (c.createdAt || 0) > at && (c.replyTo ? threadRoot(c).id === root : c.post === pid));
+}
+function waitingMsgs() { return all('comment').concat(all('cheer')).filter(msgWaiting).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); }
+function msgDone(list, on) { const since = Date.now() - 14 * 864e5, k = Local.get('msgs_done', {}) || {}; Object.keys(k).forEach(x => { if (k[x] < since) delete k[x]; });
+  list.forEach(x => { if (on) k[me() + '|' + x.id] = Date.now(); else delete k[me() + '|' + x.id]; }); Local.set('msgs_done', k); }
+function newForMe() { return unseenCheers().filter(c => !isWords(c)).length + waitingMsgs().length; }
+function refreshTabBadge() { const n = newForMe(), b = document.querySelector('.tab-badge'); if (!b) return; if (n) { b.textContent = String(n); b.setAttribute('aria-label', n + ' for you'); } else b.remove(); }
+// One waiting message, answered right where it is (Home and the top of the Chronicle): ❤️, Reply (the box opens under it), See it, ✓
+let MSG = { open: null, draft: '', more: false };
+function msgLeft() { const n = waitingMsgs().length; return n ? ' · ' + n + ' left' : ' · all caught up ✓'; }
+function msgReact(x, e) { const r = reactRec(x, e); put(r); if (MSG.open === x.id) MSG.open = null; render(); toast(e + ' to ' + M(x.from).name + msgLeft(), 'Undo', () => { del(r.id); render(); }); }
+function msgSend(x) {
+  const text = MSG.draft.trim(); if (!text) return;
+  const pid = x.post || cheerPost(x), p = chronoPosts(21).find(q => q.id === pid || (q.aliases || []).includes(pid)) || { id: pid, kind: 'note', member: x.to, members: x.tos || [x.to], date: x.aboutDate || x.date };
+  MSG.open = null; MSG.draft = ''; addComment(p, text, x); toast('💬 Sent to ' + M(x.from).name + msgLeft());
+}
+function msgItem(x) {
+  const openReply = () => { if (MSG.open !== x.id) MSG.draft = ''; MSG.open = x.id; render(); const i = document.querySelector('.msg-input'); if (i) { i.focus({ preventScroll: true }); setTimeout(() => { if (i.isConnected) i.scrollIntoView({ block: 'center' }); }, 60); } };
+  const box = h('div', { class: 'msg-item', 'data-msg': x.id }, bubble(x, { big: true, fresh: true, quote: true, about: praiseAbout(x), onReply: openReply, onReact: e => msgReact(x, e), acts: MSG.open === x.id ? null : [
+    h('button', { class: 'bub-a sq', type: 'button', 'aria-label': 'Send ' + M(x.from).name + ' a ❤️', onclick: () => msgReact(x, '❤️') }, '❤️'),
+    h('button', { class: 'bub-a', type: 'button', onclick: openReply }, '💬 Reply'),
+    h('button', { class: 'bub-a', type: 'button', onclick: () => seeMsg(x) }, '👀 See it'),
+    h('button', { class: 'bub-a sq', type: 'button', 'aria-label': 'Done, no answer needed', title: 'Done, no answer needed', onclick: () => { msgDone([x], true); render(); toast('✓ Done' + msgLeft(), 'Undo', () => { msgDone([x], false); render(); }); } }, '✓')] }));
+  if (MSG.open === x.id) {
+    const inp = h('input', { class: 'txt msg-input', type: 'text', maxlength: '200', placeholder: 'Reply to ' + M(x.from).name + '…', 'aria-label': 'Reply to ' + M(x.from).name, value: MSG.draft });
+    inp.value = MSG.draft; inp.addEventListener('input', () => { MSG.draft = inp.value; }); inp.addEventListener('keydown', e => { if (e.key === 'Enter') msgSend(x); });
+    box.appendChild(h('div', { class: 'ai-row msg-reply' }, inp, h('button', { class: 'chip-btn', type: 'button', onclick: () => msgSend(x) }, 'Send'),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close the reply', onclick: () => { MSG.open = null; MSG.draft = ''; render(); } }, '✕')));
+  }
+  return box;
+}
+function msgList(list) { const out = [], n = MSG.more ? list.length : 3, i = list.findIndex(x => x.id === MSG.open), shown = list.filter((x, k) => k < n || k === i);
+  shown.forEach(x => out.push(msgItem(x)));
+  if (list.length > 3) out.push(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(MSG.more), onclick: () => { MSG.more = !MSG.more; render(); } }, MSG.more ? '▴ Show less' : '▾ Show ' + (list.length - shown.length) + ' more'));
+  return out; }
+// Its post, open, with that message glowing
+function seeMsg(x) { if (TAB !== 'chronicle') goChronicle({ who: 'all' }); jumpToMsg(x); }
+function msgInbox() {
+  const list = waitingMsgs(); if (!list.length) return null;
+  const c = h('div', { class: 'card praise msg-inbox' }, h('div', { class: 'card-t' }, h('span', null, '💬 FOR YOU · ' + list.length),
+    list.length > 1 ? h('button', { class: 'cz-b pri', type: 'button', onclick: () => backToAll(list) }, '❤️ back to all') : null));
+  const tip = swipeTip(list.slice(0, 3)); if (tip) c.appendChild(tip);
+  msgList(list).forEach(x => c.appendChild(x));
+  return c;
+}
 function markCheersSeen() { Local.set('cheers_seen_at', Date.now()); updateBadge(); }
-function updateBadge() { try { const n = PREVIEW || !me() ? 0 : unseenCheers().length; if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) { /* badges unsupported */ } }
+function updateBadge() { try { const n = PREVIEW || !me() ? 0 : newForMe(); if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) { /* badges unsupported */ } }
 function cheerRow(x, back) {
   return h('div', { class: 'cheer-row' }, h('span', { class: 'ce' }, x.emoji), h('span', { class: 'ct' }, M(x.from).name + (x.type === 'like' ? ' liked your day' : x.type === 'comment' ? ' commented: "' + x.text + '"' : x.text ? ': "' + x.text + '"' : x.reply ? ' sent a ❤️ back' : ' cheered you on'), cheerFor(x) ? h('small', { class: 'cheer-for' }, cheerFor(x)) : null, h('small', null, fmtDow(x.date))),
     x.type === 'like' || x.type === 'comment' ? h('button', { class: 'chip-btn', type: 'button', onclick: () => { const ms = document.querySelectorAll('.modal-back'); ms.forEach(m => m.remove()); goChronicle({ fresh: new Set([x.post]) }); CHRON.scrollTo = x.post; render(); } }, 'See ›') :
@@ -3743,27 +3800,24 @@ function praiseAbout(c) { const own = (c.tos || [c.to]).includes(me()), who = ow
   return c.about ? 'on ' + who + c.about.replace(/^\S+\s/, '') + (c.aboutDate ? ' · ' + fmtDow(c.aboutDate) : '') : c.date ? fmtDow(c.date) : ''; }
 // 💬 What the pack said: its own card under Needs you (Chris, Dec 12, 2026, option 2: Needs you is to-dos only).
 // New ones keep their NEW tag for this visit; they're marked seen a few seconds after Home shows them (after the big cheer card has had its turn).
-let praiseMore = false, praiseFresh = new Set(), praiseMarkT = 0;
+let praiseFresh = new Set(), praiseMarkT = 0;
 function noteFresh() { const u = unseenCheers(); u.forEach(c => praiseFresh.add(c.id));
-  if (u.length && !praiseMarkT && !PREVIEW) praiseMarkT = setTimeout(() => { praiseMarkT = 0; markCheersSeen(); document.querySelectorAll('.tab-badge').forEach(b => b.remove()); }, 2500); }
+  if (u.length && !praiseMarkT && !PREVIEW) praiseMarkT = setTimeout(() => { praiseMarkT = 0; markCheersSeen(); refreshTabBadge(); }, 2500); }
 // Only new comments are bubbles; the rest of the last 7 days is the usual cheer list (Chris, Dec 12, 2026). Older ones live in the Chronicle.
 let praiseListMore = false;
 function praiseCard(id) {
   const all_ = praiseFor(id); if (!all_.length) return null;
   noteFresh();
-  const since = addDays(AZ.today(), -6), isWords = c => !!(c.text && c.text.trim());
-  const bubbles = all_.filter(c => praiseFresh.has(c.id) && isWords(c)), shown = praiseMore ? bubbles : bubbles.slice(0, 3);
-  const list = all_.filter(c => !bubbles.includes(c) && (praiseFresh.has(c.id) || (c.date || '') >= since)), listShown = praiseListMore ? list : list.slice(0, 5);
+  const since = addDays(AZ.today(), -6), bubbles = waitingMsgs();
+  const list = all_.filter(c => !bubbles.some(b => b.id === c.id) && (praiseFresh.has(c.id) || (c.date || '') >= since)), listShown = praiseListMore ? list : list.slice(0, 5);
   if (!bubbles.length && !list.length) return null;
-  const todo = all_.filter(x => praiseFresh.has(x.id) && x.type !== 'like' && (isWords(x) ? !myReact(x) : !heartFor(x)));
-  const nNew = all_.filter(x => praiseFresh.has(x.id)).length;
+  const todo = bubbles.concat(all_.filter(x => praiseFresh.has(x.id) && x.type === 'cheer' && !isWords(x) && !heartFor(x)));
+  const nNew = all_.filter(x => praiseFresh.has(x.id) && !isWords(x)).length + bubbles.length;
   const box = h('div', { class: 'card praise' }, h('div', { class: 'card-t' }, h('span', null, '💬 WHAT THE PACK SAID'),
     todo.length ? h('button', { class: 'cz-b pri', type: 'button', onclick: () => backToAll(todo) }, '❤️ back to all') : h('span', { class: 'r' }, nNew ? nNew + ' new' : 'this week')));
-  const tip = swipeTip(shown); if (tip) box.appendChild(tip);
-  shown.forEach(c => box.appendChild(bubble(c, { big: true, fresh: true, quote: true, about: praiseAbout(c), onReply: x => openPostFor(x, true), acts: [
-    h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, true) }, '💬 Reply'),
-    h('button', { class: 'bub-a', type: 'button', onclick: () => openPostFor(c, false) }, '👀 See it')] })));
-  if (bubbles.length > 3) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseMore), onclick: () => { praiseMore = !praiseMore; render(); } }, praiseMore ? '▴ Show less' : '▾ Show ' + (bubbles.length - 3) + ' more new'));
+  const tip = swipeTip(bubbles.slice(0, 3)); if (tip) box.appendChild(tip);
+  if (bubbles.length) box.appendChild(h('div', { class: 'lbl-sm' }, 'Waiting for you · ' + bubbles.length));
+  msgList(bubbles).forEach(x => box.appendChild(x));
   if (list.length) { const l = h('div', { class: 'pr-week' }, bubbles.length ? h('div', { class: 'lbl-sm' }, 'Earlier this week') : null); listShown.forEach(c => l.appendChild(cheerRow(c, true))); box.appendChild(l); }
   if (list.length > 5) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseListMore), onclick: () => { praiseListMore = !praiseListMore; render(); } }, praiseListMore ? '▴ Show less' : '▾ Show ' + (list.length - 5) + ' more'));
   if (bubbles.length) box.appendChild(h('p', { class: 'pr-hint' }, 'Reactions are free · Laurels are for praise you start'));
@@ -5844,8 +5898,8 @@ function render() {
   tb.hidden = false;
   const se = currentSeason();
   document.getElementById('season').textContent = (preseason() ? 'Starts ' + fmtShort(se.start) : se.name + ' · ' + se.sub) + ' · ' + M(id).name;
-  const nCheer = unseenCheers().length, dotTab = newsDot(id);
-  [['today', '🏠', 'Today'], ['progress', '📈', 'Progress'], ['goals', '🎯', 'Goals'], ['pack', '🐺', 'Pack'], ['chronicle', '📜', 'Chronicle']].forEach(t => tb.appendChild(h('button', { class: TAB === t[0] ? 'on' : '', type: 'button', 'aria-current': TAB === t[0] ? 'page' : null, onclick: () => go(t[0]) }, h('span', { 'aria-hidden': 'true' }, t[1]), t[2], t[0] === 'chronicle' && nCheer ? h('i', { class: 'tab-badge', 'aria-label': nCheer + ' new for you' }, String(nCheer)) : t[0] === dotTab ? h('i', { class: 'tab-new', 'aria-label': 'Something new here' }, 'NEW') : null)));
+  const nCheer = newForMe(), dotTab = newsDot(id);
+  [['today', '🏠', 'Today'], ['progress', '📈', 'Progress'], ['goals', '🎯', 'Goals'], ['pack', '🐺', 'Pack'], ['chronicle', '📜', 'Chronicle']].forEach(t => tb.appendChild(h('button', { class: TAB === t[0] ? 'on' : '', type: 'button', 'aria-current': TAB === t[0] ? 'page' : null, onclick: () => go(t[0]) }, h('span', { 'aria-hidden': 'true' }, t[1]), t[2], t[0] === 'chronicle' && nCheer ? h('i', { class: 'tab-badge', 'aria-label': nCheer + ' for you' }, String(nCheer)) : t[0] === dotTab ? h('i', { class: 'tab-new', 'aria-label': 'Something new here' }, 'NEW') : null)));
   updateBadge();
   if (!PREVIEW && !toastNewCheers.done) { toastNewCheers.done = true; setTimeout(toastNewCheers, 900); setTimeout(toastNewReacts, 3500); }
   const fab = document.getElementById('fab'); fab.hidden = false; fab.className = 'fab icon-fab'; fab.setAttribute('aria-label', isPup(id) ? 'I moved! Log something' : 'Log a workout');
@@ -5970,8 +6024,13 @@ function cheerToast(fresh) {
   const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show');   // the cheer gets the spotlight
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(close, 10000);
 }
-function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) render(); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.39 · Dec 22, 2026';
+// A sync redraws the screen: a half-typed reply or comment stays in its box, with the cursor where it was
+function keepTyping(draw) {
+  const i = document.activeElement, cls = i && i.classList.contains('msg-input') ? '.msg-input' : i && i.classList.contains('post-input') ? '.post-input' : null, v = cls ? i.value : '', s = cls ? i.selectionStart : 0, y = scrollY;
+  draw(); const n = cls && document.querySelector(cls); if (n) { n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(s, s); } catch (e) { /* fine */ } scrollTo(0, y); }
+}
+function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
+const APP_VERSION = 'v2.40 · Dec 30, 2026';
 boot();
 
 </script>
