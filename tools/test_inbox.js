@@ -17,9 +17,12 @@ const { chromium } = require('playwright'), OUT = process.argv[2];
   await w(3200);   // past the 2.5 s that marks likes and cheers seen
   await p.evaluate(() => { const x = document.querySelector('.cheer-toast'); if (x) x.remove(); });
   ok('seeing Home does not clear them', (await wait()).length === 6 && (await badge()) === '6', [await wait(), await badge()]);
-  await p.evaluate(() => document.querySelector('.praise').scrollIntoView()); await shot('home');
+  await p.evaluate(() => scrollTo(0, 250)); await shot('home');
+  const place = () => p.evaluate(() => { const k = [...document.getElementById('main').children], i = s => k.findIndex(e => e.matches(s)), x = i('.praise'); return x < 0 ? 'none' : x < i('.home-log') && x === i('.home-race') + 1 ? 'high' : 'low'; });
+  ok('waiting: the card sits right under the race', (await place()) === 'high', await place());
+  ok('older ones are folded', !(await p.$('.praise .pr-week')));
   // answer from Home, without leaving it
-  await p.click('.praise .pr-more'); await p.click('[data-msg="m2"] .bub-a:nth-child(2)'); await p.fill('.msg-input', 'Yes, Saturday');
+  await p.locator('.praise .pr-more').first().click(); await p.click('[data-msg="m2"] .bub-a:nth-child(2)'); await p.fill('.msg-input', 'Yes, Saturday');
   await p.evaluate(() => { document.querySelector('.msg-input').focus(); keepTyping(render); });
   ok('a sync keeps the half-typed reply', (await p.inputValue('.msg-input')) === 'Yes, Saturday' && await p.evaluate(() => document.activeElement.classList.contains('msg-input')));
   await shot('reply'); await p.click('.msg-reply .chip-btn'); await w(200);
@@ -42,6 +45,12 @@ const { chromium } = require('playwright'), OUT = process.argv[2];
   await p.evaluate(() => render()); const small = await p.$$eval('.msg-inbox button', l => l.map(e => [e.innerText, e.getBoundingClientRect()]).filter(x => x[1].height < 44 || x[1].width < 44).map(x => x[0]));
   ok('44 px buttons', !small.length, small); ok('no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await p.click('.msg-inbox .cz-b'); await w(200); ok('back to all: caught up, card and badge gone', !(await wait()).length && !(await p.$('.msg-inbox')) && (await badge()) === '', [await wait(), await badge()]);
+  const late = id => p.evaluate(i => { put({ id: i, type: 'comment', post: __d[0], to: 'chris', tos: ['chris'], from: 'kat', date: AZ.today(), createdAt: Date.now(), emoji: '💬', text: 'One more for you', about: 'x', aboutDate: AZ.today() }); render(); }, id);
+  await p.evaluate(() => go('today')); ok('nothing waiting: back under My cards', (await place()) === 'low', await place());
+  await p.evaluate(() => scrollTo(0, 900)); await w(100); await late('n1'); ok('no jump while scrolled down', (await place()) === 'low' && await p.evaluate(() => scrollY) === 900, [await place(), await p.evaluate(() => scrollY)]);
+  await p.evaluate(() => go('today')); ok('high on the next visit', (await place()) === 'high', await place());
+  await p.click('[data-msg="n1"] .bub-a'); await w(100); ok('stays put after the last answer', (await place()) === 'high' && !(await wait()).length, await place());
+  await p.evaluate(() => go('pack')); await p.evaluate(() => go('today')); ok('then returns to its usual spot', (await place()) === 'low', await place());
   ok('a sibling does not see my messages', await p.evaluate(() => { Local.set('me', 'kat'); const n = waitingMsgs().filter(x => ['m1', 'm2', 'm4'].includes(x.id)).length; Local.set('me', 'sedona'); const k = waitingMsgs().map(x => x.text); return n === 0 && k.includes('Yes, Saturday'); }));
   ok('no page errors', !errs.length, errs); await b.close(); process.exit(bad ? 1 : 0);
 })();

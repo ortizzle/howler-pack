@@ -3737,6 +3737,10 @@ function renderToday(main) {
   const id = me(), pup = isPup(id);
   main.appendChild(seasonBanner());
   main.appendChild(homeRace());
+  // Messages waiting for an answer bring their card up here, under the race (Chris, Jan 1, 2027). It stays for the visit, so answering the last one
+  // doesn't make it jump away, and it doesn't push in above someone who has scrolled down.
+  if (waitingMsgs().length && drawnAt < 300) praiseTop = id;
+  const pc = praiseCard(id), high = praiseTop === id; if (pc && high) main.appendChild(pc);
   main.appendChild(homeLog(id, pup));
   syncQuestAwards();
   // Everything that wants an answer, in one card. Time-sensitive first; one-time setup (Color, coach) last.
@@ -3744,7 +3748,7 @@ function renderToday(main) {
   if (needs.length) main.appendChild(needsCard(needs));
   const hfg = homeFamGoal(id); if (hfg) main.appendChild(hfg);
   main.appendChild(homeCards(id));
-  const pc = praiseCard(id); if (pc) main.appendChild(pc);   // under My cards (Chris, Dec 12, 2026)
+  if (pc && !high) main.appendChild(pc);   // nothing waiting: under My cards (Chris, Dec 12, 2026)
   if (practice() || preseason()) main.appendChild(coachCard(id));   // after Practice Week the coach lives in the banner
 }
 function homeLog(id, pup) {
@@ -3841,12 +3845,12 @@ let praiseFresh = new Set(), praiseMarkT = 0;
 function noteFresh() { const u = unseenCheers(); u.forEach(c => praiseFresh.add(c.id));
   if (u.length && !praiseMarkT && !PREVIEW) praiseMarkT = setTimeout(() => { praiseMarkT = 0; markCheersSeen(); refreshTabBadge(); }, 2500); }
 // Only new comments are bubbles; the rest of the last 7 days is the usual cheer list (Chris, Dec 12, 2026). Older ones live in the Chronicle.
-let praiseListMore = false;
+let praiseListMore = false, praiseTop = null, drawnAt = 0;   // drawnAt: the scroll position when the last redraw began; praiseTop: whose card is up under the race, for this visit to Home
 function praiseCard(id) {
   const all_ = praiseFor(id); if (!all_.length) return null;
   noteFresh();
   const since = addDays(AZ.today(), -6), bubbles = waitingMsgs();
-  const list = all_.filter(c => !bubbles.some(b => b.id === c.id) && (praiseFresh.has(c.id) || (c.date || '') >= since)), listShown = praiseListMore ? list : list.slice(0, 5);
+  const list = all_.filter(c => !bubbles.some(b => b.id === c.id) && (praiseFresh.has(c.id) || (c.date || '') >= since)), few = praiseTop === id ? 0 : 5, listShown = praiseListMore ? list : list.slice(0, few);   // up high, the older list stays folded so the log button is close
   if (!bubbles.length && !list.length) return null;
   const todo = bubbles.concat(all_.filter(x => praiseFresh.has(x.id) && x.type === 'cheer' && !isWords(x) && !heartFor(x)));
   const nNew = all_.filter(x => praiseFresh.has(x.id) && !isWords(x)).length + bubbles.length;
@@ -3855,8 +3859,8 @@ function praiseCard(id) {
   const tip = swipeTip(bubbles.slice(0, 3)); if (tip) box.appendChild(tip);
   if (bubbles.length) box.appendChild(h('div', { class: 'lbl-sm' }, 'Waiting for you · ' + bubbles.length));
   msgList(bubbles).forEach(x => box.appendChild(x));
-  if (list.length) { const l = h('div', { class: 'pr-week' }, bubbles.length ? h('div', { class: 'lbl-sm' }, 'Earlier this week') : null); listShown.forEach(c => l.appendChild(cheerRow(c, true))); box.appendChild(l); }
-  if (list.length > 5) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseListMore), onclick: () => { praiseListMore = !praiseListMore; render(); } }, praiseListMore ? '▴ Show less' : '▾ Show ' + (list.length - 5) + ' more'));
+  if (listShown.length) { const l = h('div', { class: 'pr-week' }, bubbles.length ? h('div', { class: 'lbl-sm' }, 'Earlier this week') : null); listShown.forEach(c => l.appendChild(cheerRow(c, true))); box.appendChild(l); }
+  if (list.length > few) box.appendChild(h('button', { class: 'needs-more pr-more', type: 'button', 'aria-expanded': String(praiseListMore), onclick: () => { praiseListMore = !praiseListMore; render(); } }, praiseListMore ? '▴ Show less' : '▾ Show ' + (list.length - few) + (few ? ' more' : ' from earlier this week')));
   if (bubbles.length) box.appendChild(h('p', { class: 'pr-hint' }, 'Reactions are free · Laurels are for praise you start'));
   return box;
 }
@@ -5924,9 +5928,10 @@ function seedSample() {
 }
 
 // ───────────────────────── Shell
-function go(tab) { TAB = tab; Store.set('tab', tab); render(); scrollTo(0, 0); }
+function go(tab) { TAB = tab; praiseTop = tab === 'today' && me() && waitingMsgs().length ? me() : null; Store.set('tab', tab); render(); scrollTo(0, 0); }
 function render() {
   try { mergePassageGoals(); } catch (e) { /* never block a draw */ }
+  drawnAt = scrollY;   // read before the page is emptied: reading it mid-draw would send the page to the top
   const main = clear(document.getElementById('main')), tb = clear(document.getElementById('tabbar')), id = me();
   document.getElementById('preview-bar').hidden = !PREVIEW;
   if (!id || !rec('member_' + id)) { document.body.className = 'welcome-mode'; tb.hidden = true; document.getElementById('fab').hidden = true; renderWelcome(main); return; }
@@ -6067,7 +6072,7 @@ function keepTyping(draw) {
   draw(); const n = cls && document.querySelector(cls); if (n) { n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(s, s); } catch (e) { /* fine */ } scrollTo(0, y); }
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.41 · Jan 1, 2027';
+const APP_VERSION = 'v2.42 · Jan 1, 2027';
 boot();
 
 </script>
