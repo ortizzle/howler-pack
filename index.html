@@ -623,6 +623,8 @@ label.num.missing input { border-style: dashed; border-color: var(--gold); backg
 .stats4 .m-date { display: block; font-size: 11px; color: var(--muted); }
 .rung .lb { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .rung.done .lb { color: var(--ink); font-weight: 600; }
+.msg-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; margin: 10px 0; padding: 0 14px; box-sizing: border-box; border: 1.5px solid #e0b93f; border-radius: 12px; background: #fdf3d3; color: #4a3a10; font: 500 15px Manrope, sans-serif; text-align: left; }
+.msg-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .msg-line.done { border-color: transparent; background: none; }
 .hfg-next { margin-top: 8px; font-size: 14px; font-weight: 600; text-align: center; }
 .hfg-next.push { color: #7d6414; }
 .news-trail { width: 100%; max-width: 340px; margin: 0 auto; }
@@ -3736,11 +3738,13 @@ function seasonBanner() {
 function renderToday(main) {
   const id = me(), pup = isPup(id);
   main.appendChild(seasonBanner());
-  main.appendChild(homeRace());
   // Messages waiting for an answer bring their card up here, under the race (Chris, Jan 1, 2027). It stays for the visit, so answering the last one
   // doesn't make it jump away, and it doesn't push in above someone who has scrolled down.
   if (waitingMsgs().length && drawnAt < 300) praiseTop = id;
-  const pc = praiseCard(id), high = praiseTop === id; if (pc && high) main.appendChild(pc);
+  const pc = praiseCard(id), high = praiseTop === id;
+  if (pc && high) main.appendChild(msgLine());
+  main.appendChild(homeRace());
+  if (pc && high) main.appendChild(pc);
   main.appendChild(homeLog(id, pup));
   syncQuestAwards();
   // Everything that wants an answer, in one card. Time-sensitive first; one-time setup (Color, coach) last.
@@ -3750,6 +3754,12 @@ function renderToday(main) {
   main.appendChild(homeCards(id));
   if (pc && !high) main.appendChild(pc);   // nothing waiting: under My cards (Chris, Dec 12, 2026)
   if (practice() || preseason()) main.appendChild(coachCard(id));   // after Practice Week the coach lives in the banner
+}
+// One slim line above the race that jumps to the waiting messages (Chris, Jan 1, 2027). Once they're answered it says so for the rest of the visit, so nothing shifts.
+function msgLine() {
+  const l = waitingMsgs(), n = l.length; if (!n) return h('div', { class: 'msg-line done' }, h('span', null, '💬 All caught up ✓'));
+  const who = l.map(x => x.from).filter((x, i, a) => a.indexOf(x) === i).map(x => M(x).name);
+  return h('button', { class: 'msg-line', type: 'button', onclick: () => jumpTo('today', '.praise') }, h('span', null, h('b', null, '💬 ' + n + ' message' + (n > 1 ? 's' : '') + ' waiting'), ' · ' + who.join(', ')), h('span', { 'aria-hidden': 'true' }, '↓'));
 }
 function homeLog(id, pup) {
   const lc = h('div', { class: 'logbox home-log' });
@@ -6072,7 +6082,7 @@ function keepTyping(draw) {
   draw(); const n = cls && document.querySelector(cls); if (n) { n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(s, s); } catch (e) { /* fine */ } scrollTo(0, y); }
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.42 · Jan 1, 2027';
+const APP_VERSION = 'v2.43 · Jan 1, 2027';
 boot();
 
 </script>
