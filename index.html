@@ -2469,7 +2469,15 @@ function logGroup(ids, base) {
   putMany(list); return list.map(x => x.id);
 }
 function undoLog(ids) { ids.forEach(del); render(); }
-function isSolo(act) { return ACT[act] && ACT[act].group === 'Peloton'; }
+// Only the machines are solo. The Peloton floor classes (Strength, Yoga, Stretch…) play on one screen, so two people can take one together (Chris, Jan 1, 2027)
+function isSolo(act) { return act === 'tread' || act === 'bike'; }
+function isFloor(act) { return !!ACT[act] && ACT[act].group === 'Peloton' && !isSolo(act); }
+// The workout someone already has that day that this one may repeat. Two floor classes in a day is normal, so those only count
+// when one of them is shared and they're about the same length.
+function alreadyHas(id, b, shared) {
+  return all('workout').find(w => !w.deleted && w.member === id && w.date === b.date && sameOuting(w.act, b.act) &&
+    (!isFloor(b.act) || ((shared || w.group) && Math.abs(w.min - b.min) <= Math.max(5, b.min * 0.25))));
+}
 // Who joined you the last time you did this activity (for a one-tap "same as last time")
 function lastCrew(act) { const w = all('workout').filter(x => x.member === me() && x.act === act && x.group).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]; return w ? groupOf(w.group).filter(x => x.member !== me()).map(x => x.member).filter(id => rec('member_' + id)) : []; }
 // What a workout would earn today, scored by the real rules (dry run: nothing is saved or synced)
@@ -2648,6 +2656,11 @@ function openLog(preset) {
   autoCrew();
   const lock = !!ed && !canChange(ed), byName = ed ? M(ed.by || ed.member).name : '';
   if (ed && !canApplyAll(ed)) f.groupAll = false;
+  // Your own workout that nobody shares yet: someone can still be added to it later
+  f.join = [];
+  const canJoin = () => !!ed && !lock && ed.member === mine && (ed.by || mine) === mine && !isSolo(f.act) && !(ed.group && groupOf(ed.group).some(x => x.id !== ed.id));
+  const joiners = () => canJoin() ? f.join : [];
+  const joinCopy = (id, i, b, group) => bodyless(Object.assign({ id: rid('w') + i, type: 'workout', member: id, group, createdAt: Date.now() }, b, { felt: 'normal', note: null }));
   if (!ed && ACT[f.act] && ACT[f.act].types && !f.detail.cls) f.detail.cls = (preset && preset.cls) || lastCls(f.act);
   const body = h('div', { class: 'log-body' }), preview = h('div', { class: 'log-preview' }), photoStatus = h('div', { class: 'photo-status' });
   const photoIn = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => { const fl = e.target.files[0]; e.target.value = ''; if (!fl) return;
@@ -2748,10 +2761,15 @@ function openLog(preset) {
     else if (others.length) body.appendChild(h('button', { class: 'toggle' + (f.groupAll ? ' on' : ''), type: 'button', role: 'switch', 'aria-checked': f.groupAll ? 'true' : 'false', style: 'margin-top:8px', onclick: () => { f.groupAll = !f.groupAll; draw(); } },
       'Apply to everyone who joined (' + others.map(x => M(x.member).name).join(', ') + ')', h('span', { class: 'sw' })));
     if (others.length && f.groupAll) body.appendChild(h('p', { class: 'hint' }, 'Activity, length, date, dogs, distance and elevation update for everyone. Heart rate, calories, feel and notes stay personal.'));
+    if (canJoin()) {
+      body.appendChild(h('div', { class: 'fld' }, 'Did anyone join you? ', h('small', null, 'tap whoever did; each gets a copy, plus +' + RULES.together)));
+      body.appendChild(h('div', { class: 'chips join-chips' }, members().filter(m => m.mid !== mine).map(m => h('button', { class: 'chip-btn who' + (f.join.includes(m.mid) ? ' on' : ''), type: 'button', style: '--house:' + houseColor(m.mid), 'aria-pressed': f.join.includes(m.mid) ? 'true' : 'false',
+        onclick: () => { f.join = f.join.includes(m.mid) ? f.join.filter(x => x !== m.mid) : f.join.concat(m.mid); draw(); } }, (m.role === 'pup' ? '🐾 ' : '') + m.name))));
+    }
     if (ed && !others.length) body.appendChild(h('p', { class: 'hint', style: 'font-size:14px;margin-top:12px' }, 'Editing ' + (ed.member === mine ? 'your' : M(ed.member).name + "'s") + ' entry' + (ed.group ? ' (the others who joined keep theirs as is)' : '') + '.'));
     else {
-      if (isSolo(f.act) && f.crew.length === 1 && f.crew[0] === mine) { /* Peloton: just you, no question */ } else {
-      body.appendChild(h('div', { class: 'fld' }, 'With anyone? ', h('small', null, 'tap whoever joined; each gets it, plus +' + RULES.together)));
+      if (isSolo(f.act) && f.crew.length === 1 && f.crew[0] === mine) { /* Tread or Bike: just you, no question */ } else {
+      body.appendChild(h('div', { class: 'fld' }, 'With anyone? ', h('small', null, (isFloor(f.act) ? 'same class, one screen: ' : '') + 'tap whoever joined; each gets it, plus +' + RULES.together)));
       const same = lastCrew(f.act), sameOn = same.length && same.every(x => f.crew.includes(x)) && f.crew.length === same.length + 1;
       body.appendChild(h('div', { class: 'chips' },
         h('button', { class: 'chip-btn' + (f.crew.length === 1 ? ' on' : ''), type: 'button', onclick: () => { f.crewTouched = true; f.crew = [mine]; draw(); } }, 'Just me'),
@@ -2823,11 +2841,12 @@ function openLog(preset) {
   function upd() {
     let g; // dry run: temporary records, never saved or synced
     const saved = ed ? DB.records[ed.id] : null, v0 = _ver;
-    try { g = gainFor(f.crew, () => { const now = Date.now();
-      if (ed) DB.records[ed.id] = Object.assign({}, ed, base());
+    const who = f.crew.concat(joiners()), jn = joiners();
+    try { g = gainFor(who, () => { const now = Date.now();
+      if (ed) { DB.records[ed.id] = Object.assign({}, ed, base(), jn.length ? { group: '__tmpg' } : {}); jn.forEach((id, i) => { DB.records['__tmp' + i] = Object.assign(joinCopy(id, i, base(), '__tmpg'), { id: '__tmp' + i }); }); }
       else f.crew.forEach((id, i) => { DB.records['__tmp' + i] = Object.assign({ id: '__tmp' + i, type: 'workout', member: id, group: f.crew.length > 1 ? '__tmpg' : null, createdAt: now }, base()); }); dryBump(); }); }
-    finally { if (ed) DB.records[ed.id] = saved; else f.crew.forEach((id, i) => delete DB.records['__tmp' + i]); _ver = v0; }
-    clear(preview).appendChild(h('div', { class: 'gain' }, f.crew.map(i => h('span', null, h('b', null, (g[i] >= 0 ? '+' : '') + g[i]), ' ' + M(i).name + (ed ? ' (change)' : '')))));
+    finally { if (ed) { DB.records[ed.id] = saved; jn.forEach((id, i) => delete DB.records['__tmp' + i]); } else f.crew.forEach((id, i) => delete DB.records['__tmp' + i]); _ver = v0; }
+    clear(preview).appendChild(h('div', { class: 'gain' }, who.map(i => h('span', null, h('b', null, (g[i] >= 0 ? '+' : '') + g[i]), ' ' + M(i).name + (ed && i === ed.member ? ' (change)' : '')))));
     if (!isPup(f.crew[0])) { const mm = metFor(base()); preview.appendChild(h('div', { class: 'hint' }, ACT[f.act].name + ' ≈ ' + mm.met.toFixed(1) + ' MET · ' + mm.how)); }
     if (preseason() || practice()) preview.appendChild(h('div', { class: 'hint' }, 'Practice Week: these points are for fun and reset ' + fmtShort(SEASONS[0].start) + ' when The Passage starts.'));
   }
@@ -2844,6 +2863,7 @@ function openLog(preset) {
           h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { cc(); f.timeOk = true; save(); } }, 'Same one · use ' + f.min + ' min'),
             h('button', { class: 'btn-primary', type: 'button', onclick: () => { cc(); close(); openLog({ act: ed.act, min: f.min, date: ed.date, title: ed.title || '' }); } }, 'A different one · log it')));
         const cc = openModal('🐾 A different one?', cb); return; } }
+    if (ed && joiners().length) { saveJoin(joiners().slice()); return; }
     if (ed) { const before = Object.assign({}, ed), next = Object.assign({}, ed, base()); if (next.peloton) next.overrides = pelotonDiffs(next);
       if (lock) { if (next.min !== ed.min) next.ownMin = true; if ((next.detail && next.detail.miles) !== (ed.detail && ed.detail.miles)) next.ownMiles = true; }
       const ep = editPoints(ed.member, [before.date, next.date], () => put(next)); close(); render();
@@ -2851,13 +2871,13 @@ function openLog(preset) {
     const crew = f.crew.slice(), b0 = base(), doLog = who => { if (!who.length) { close(); toast('Nothing new to add'); return; } let ids; const snap = who.includes(me()) ? celebSnap(me()) : null; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); celebrateLog(snap, g, b0, ids, () => undoLog(ids)); if (preset && preset.onDone) setTimeout(preset.onDone, 400);
       if (who.includes(me())) recoveryNudge(b0, ids); };
     // Same activity already on someone's day (e.g. Kat logged the family walk for everyone too)? Ask before counting it twice.
-    // Peloton classes are solo: two in a day is normal. Walk, Dog Walk and Hike count as the same outing (Chris, Dec 9, 2026: one of you picks Walk, the other Dog Walk).
+    // The Tread and Bike are solo: two in a day is normal (floor classes: see alreadyHas). Walk, Dog Walk and Hike count as the same outing (Chris, Dec 9, 2026: one of you picks Walk, the other Dog Walk).
     // Before checking, pull the other phones' latest (up to 4 s), so a walk Kat logged a minute ago is seen. Offline or slow: check what this phone has.
     if (isSolo(b0.act)) { doLog(crew); return; }
     if (f.checking) return; f.checking = true; const lb = document.querySelector('.log-go'); if (lb) { lb.disabled = true; lb.textContent = 'Checking the pack…'; }
     freshen().then(() => { f.checking = false; if (lb) { lb.disabled = false; lb.textContent = 'Log it'; } dupeCheck(); });
     function dupeCheck() {
-    const already = crew.map(id => ({ id, w: all('workout').find(w => !w.deleted && w.member === id && w.date === b0.date && sameOuting(w.act, b0.act)) })).filter(x => x.w);
+    const already = crew.map(id => ({ id, w: alreadyHas(id, b0, crew.length > 1) })).filter(x => x.w);
     if (!already.length) { doLog(crew); return; }
     const fresh = crew.filter(id => !already.some(x => x.id === id)), when = b0.date === AZ.today() ? 'today' : fmtDow(b0.date);
     const lines = already.map(x => h('li', null, (x.id === me() ? 'You' : M(x.id).name) + ': ' + workoutAbout(x.w) + (x.w.by && x.w.by !== x.id ? ' (logged by ' + (x.w.by === me() ? 'you' : M(x.w.by).name) + ')' : '')));
@@ -2875,6 +2895,23 @@ function openLog(preset) {
     }
     const dclose = openModal('🐾 Already logged?', dbody);
     }
+  }
+  // Add people to a workout you already logged: they each get a copy, and yours joins the same group
+  function saveJoin(ids) {
+    if (f.checking) return; f.checking = true;
+    freshen().then(() => { f.checking = false;
+      const b = base(), has = ids.map(id => ({ id, w: alreadyHas(id, b, true) })).filter(x => x.w), fresh = ids.filter(id => !has.some(x => x.id === id));
+      const go = who => { const before = Object.assign({}, ed), group = who.length ? rid('g') : ed.group || null, next = Object.assign({}, ed, b, { group }), copies = who.map((id, i) => joinCopy(id, i, b, group));
+        if (next.peloton) next.overrides = pelotonDiffs(next);
+        const ep = editPoints(mine, [before.date, next.date], () => putMany([next].concat(copies))); close(); render();
+        toast((who.length ? 'Added ' + who.map(id => M(id).name).join(' & ') : 'Saved') + ' · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { copies.forEach(x => del(x.id)); put(before); render(); })); };
+      if (!has.length) { go(ids); return; }
+      const names = l => l.map(id => M(id).name).join(' & ');
+      const dc = openModal('🐾 Already logged?', h('div', { class: 'log-body dupe-check' }, h('p', null, 'Already on the list for ' + (b.date === AZ.today() ? 'today' : fmtDow(b.date)) + ':'),
+        h('ul', null, has.map(x => h('li', null, M(x.id).name + ': ' + workoutAbout(x.w)))), h('p', { class: 'hint' }, 'If that\'s the same one, skip it so it isn\'t counted twice.'),
+        h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { dc(); go(fresh); } }, fresh.length ? 'Same one · add ' + names(fresh) + ' only' : 'Same one · don\'t add'),
+          h('button', { class: 'btn-primary', type: 'button', onclick: () => { dc(); go(ids); } }, 'A new one · add it'))));
+    });
   }
   const close = openModal(ed ? 'Edit workout' : pup ? 'What did you do? 🐾' : 'Log a workout', body);
   draw();
@@ -5651,7 +5688,7 @@ function openCodex() {
     ['Effort, Pups: 1 point per ' + K.minPer + ' minutes of anything (💥 Cardio workouts count 1.5×)', 'up to ' + K.minCap + '/day'],
     ...ACTIVITIES.filter(a => a.types).map(a => [a.long + ' class types (average-intensity MET): ' + a.types.map(ty => ty.name + ' ' + ty.met[1]).join(' · ') + (a.id === 'tread' ? '. Speed and incline replace the guess; a walk or hike uses the walking equation.' : '. Average watts replace the guess.') + ' Bootcamps count half machine, half floor.', '—']),
     ['Meditation (everyone): 1 point per 10 minutes; welcome, but it doesn\'t count toward an Active Day', 'low'],
-    ['Who: Peloton classes are just you. Everything else asks "With anyone?" (just you by default, or tap whoever joined)', '—'],
+    ['Who: the Peloton Tread and Bike are just you. Everything else, Peloton floor classes included, asks "With anyone?" (just you by default, or tap whoever joined). Forgot someone? Open the workout and add them.', '—'],
     ['Together: 2+ of you log the same activity', '+' + RULES.together + ' (2/day)'],
     ['🏔 Family quest, special outing: everyone listed does it together by the date (only some of you: +' + QUEST.eventSome + ' each)', '+' + QUEST.eventAll + ' each'],
     ['🏔 Family quest, team total: the family\'s minutes reach the target by the date', '+' + QUEST.total + ' each'],
@@ -6030,7 +6067,7 @@ function keepTyping(draw) {
   draw(); const n = cls && document.querySelector(cls); if (n) { n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(s, s); } catch (e) { /* fine */ } scrollTo(0, y); }
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.40 · Dec 30, 2026';
+const APP_VERSION = 'v2.41 · Jan 1, 2027';
 boot();
 
 </script>
