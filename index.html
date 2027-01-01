@@ -625,6 +625,8 @@ label.num.missing input { border-style: dashed; border-color: var(--gold); backg
 .rung.done .lb { color: var(--ink); font-weight: 600; }
 .msg-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; margin: 10px 0; padding: 0 14px; box-sizing: border-box; border: 1.5px solid #e0b93f; border-radius: 12px; background: #fdf3d3; color: #4a3a10; font: 500 15px Manrope, sans-serif; text-align: left; }
 .msg-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .msg-line.done { border-color: transparent; background: none; }
+.cmb-base, .cmb-unit { padding: 8px 0; border-bottom: 1px solid var(--line); } .cmb-base small, .cmb-unit small, .cmb-end small { display: block; color: var(--muted); font-size: 14px; } .cmb-unit { box-sizing: border-box; }
+.cmb-end { margin: 14px 0; padding: 10px 12px; border-radius: 10px; background: var(--panel2); } .cmb-end small { margin-top: 4px; }
 .hfg-next { margin-top: 8px; font-size: 14px; font-weight: 600; text-align: center; }
 .hfg-next.push { color: #7d6414; }
 .news-trail { width: 100%; max-width: 340px; margin: 0 auto; }
@@ -2474,6 +2476,71 @@ function undoLog(ids) { ids.forEach(del); render(); }
 // Only the machines are solo. The Peloton floor classes (Strength, Yoga, Stretch…) play on one screen, so two people can take one together (Chris, Jan 1, 2027)
 function isSolo(act) { return act === 'tread' || act === 'bike'; }
 function isFloor(act) { return !!ACT[act] && ACT[act].group === 'Peloton' && !isSolo(act); }
+// ── Combine doubles (Chris, Jan 1, 2027): two entries for one workout become one shared workout, with whoever's details you pick.
+// Parents only, since it changes other people's copies. A unit is a shared group, or a single entry.
+function unitOfW(w) { const g = w.group ? groupOf(w.group).filter(x => !x.deleted) : []; return g.length ? g : [w]; }
+function aboutSame(a, b) { return Math.abs(a - b) <= Math.max(5, Math.max(a, b) * 0.25); }
+function combineUnits(w) {
+  if (!w || isPup(me()) || isSolo(w.act)) return [];
+  const base = unitOfW(w), ids = base.map(x => x.id), seen = {}, out = [];
+  all('workout').forEach(x => { if (ids.includes(x.id) || x.date !== w.date || isSolo(x.act) || !sameOuting(x.act, w.act) || seen[x.id]) return;
+    const u = unitOfW(x); u.forEach(y => { seen[y.id] = 1; });
+    const overlap = u.some(y => base.some(z => z.member === y.member));
+    if (overlap && u.length < 2 && base.length < 2) return;   // one person's two solo classes are two classes
+    const src = unitSrc(u); out.push({ list: u, src, overlap, like: aboutSame(src.min, w.min) }); });
+  return out.sort((a, b) => (b.like - a.like) || (b.overlap - a.overlap) || Math.abs(a.src.min - w.min) - Math.abs(b.src.min - w.min));
+}
+function unitSrc(u) { return u.find(x => x.member === (x.by || x.member)) || u[0]; }
+// The change itself: one copy per person, all in one group. Shared facts come from src; heart rate, calories, feel and notes stay each person's own.
+function combinePlan(list, src) {
+  const people = list.map(x => x.member).filter((m, i, a) => a.indexOf(m) === i), group = rid('g'), body = d => { const o = {}; BODY_STATS.forEach(k => { if (d && d[k]) o[k] = d[k]; }); return o; }, puts = [], dels = [];
+  people.forEach(m => { const mine = list.filter(x => x.member === m), keep = src.member === m ? src : mine.find(x => x.pelotonId) || mine.find(x => (x.by || m) === m) || mine[0], rest = mine.filter(x => x.id !== keep.id);
+    const own = keep.ownMin || keep.pelotonId, shared = (bodyless(src).detail) || {}, mineBody = Object.assign({}, ...rest.map(x => body(x.detail)), body(keep.detail));
+    const d = keep.pelotonId ? Object.assign({}, keep.detail, mineBody) : Object.assign({}, shared, keep.ownMiles && keep.detail && keep.detail.miles ? { miles: keep.detail.miles } : {}, mineBody);
+    const n = Object.assign({}, keep, { group, by: src.by || src.member, act: src.act, min: own ? keep.min : src.min, title: src.title || null, dogs: src.dogs || null, detail: Object.keys(d).length ? d : null, note: keep.note || (rest.find(x => x.note) || {}).note || null, second: null });
+    if (n.peloton) n.overrides = pelotonDiffs(n); puts.push(n); rest.forEach(x => dels.push(x)); });
+  return { puts, dels, people };
+}
+function openCombine(w) {
+  const units = combineUnits(w); if (!units.length) { toast('Nothing to combine it with that day'); return; }
+  const base = unitOfW(w), bsrc = unitSrc(base), rich = x => (x.title ? 2 : 0) + Object.keys(bodyless(x).detail || {}).length, body = h('div', { class: 'log-body combine' });
+  let on = units.filter(u => u.like && u.overlap); if (!on.length) on = units.filter(u => u.like).slice(0, 1); if (!on.length) on = [units[0]];
+  let src = on.map(u => u.src).concat(bsrc).sort((a, b) => rich(b) - rich(a))[0];
+  const nm = id => id === me() ? 'You' : M(id).name, who = x => x.map(y => nm(y.member)).join(' & '), entry = (l, s2) => h('span', null, h('b', null, who(l)), ' · ' + workoutAbout(s2), h('small', null, [s2.title, s2.by === me() ? 'logged by you' : 'logged by ' + M(s2.by || s2.member).name].filter(Boolean).join(' · ')));
+  function draw() {
+    clear(body); const srcs = [bsrc].concat(on.map(u => u.src)); if (!srcs.some(x => x.id === src.id)) src = bsrc;
+    body.appendChild(h('div', { class: 'fld', style: 'margin-top:0' }, 'Same workout as'));
+    body.appendChild(h('div', { class: 'cmb-base' }, entry(base, bsrc)));
+    units.forEach(u => { const is = on.includes(u); body.appendChild(h('button', { class: 'toggle cmb-unit' + (is ? ' on' : ''), type: 'button', role: 'switch', 'aria-checked': String(is), onclick: () => { on = is ? on.filter(x => x !== u) : on.concat(u); draw(); } }, entry(u.list, u.src), h('span', { class: 'sw' }))); });
+    if (!on.length) { body.appendChild(h('p', { class: 'hint' }, 'Turn on the one that\'s the same workout.')); return; }
+    body.appendChild(h('div', { class: 'fld' }, 'Whose details should we keep?'));
+    body.appendChild(h('div', { class: 'chips cmb-src' }, srcs.map(x => h('button', { class: 'chip-btn' + (x.id === src.id ? ' on' : ''), type: 'button', 'aria-pressed': String(x.id === src.id), onclick: () => { src = x; draw(); } }, (x.by === me() || (!x.by && x.member === me()) ? 'Mine' : M(x.by || x.member).name + '\'s') + ' · ' + x.min + ' min' + (x.title ? ' · ' + x.title : '')))));
+    const list = base.concat(...on.map(u => u.list)), pl = combinePlan(list, src);
+    body.appendChild(h('div', { class: 'cmb-end' }, h('b', null, 'You\'ll end up with'), pl.puts.map(x => h('div', null, nm(x.member) + ': ' + workoutAbout(x) + (x.title ? ' · ' + x.title : ''))),
+      h('small', null, 'One shared workout' + (pl.dels.length ? ', ' + pl.dels.length + ' extra cop' + (pl.dels.length > 1 ? 'ies' : 'y') + ' removed' : '') + '. Heart rate, calories, feel and notes stay each person\'s own.')));
+    body.appendChild(h('button', { class: 'btn-primary', type: 'button', onclick: () => doCombine(list, src) }, '🤝 Combine them'));
+  }
+  function doCombine(list, s2) {
+    const before = list.map(x => Object.assign({}, x)), { puts, dels, people } = combinePlan(list, s2), mine = puts.find(x => x.member === me()) || puts[0];
+    const seen = Local.get('seen', {}); puts.forEach(x => { if (x.member === me()) seen[x.id] = 1; }); Local.set('seen', seen);
+    const ep = editPoints(mine.member, [mine.date], () => { putMany(puts); dels.forEach(x => del(x.id)); }); close(); render();
+    toast('Combined for ' + people.map(i => i === me() ? 'you' : M(i).name).join(' & ') + ' · ' + ep.text, 'See points', () => openEditPoints(ep, mine, () => { putMany(before.map(x => Object.assign({}, x, { deleted: false }))); render(); }));
+  }
+  draw(); const close = openModal('🤝 Combine into one?', body);
+}
+// Someone holds the same workout twice and one copy is shared: ask the parents (last 3 days). "A new one" when logging, or They're different, answers it.
+function dupPrompt() {
+  if (isPup(me())) return null; const no = Local.get('combine_no', {}), since = addDays(AZ.today(), -2), ws = all('workout').filter(w => w.date >= since && !isSolo(w.act) && !w.second);
+  for (const a of ws) for (const b of ws) {
+    if (!(a.id < b.id) || a.member !== b.member || a.date !== b.date || (a.group && a.group === b.group) || !sameOuting(a.act, b.act) || !aboutSame(a.min, b.min)) continue;
+    const ua = unitOfW(a), ub = unitOfW(b), key = a.id + '|' + b.id; if (no[key] || (ua.length < 2 && ub.length < 2) || ua.concat(ub).some(x => x.second)) continue;
+    const mine = a.member === me(), src = ua.length < 2 ? a : b;
+    return h('div', { class: 'card dup-card' }, h('div', { class: 'card-t' }, h('span', null, '🤝 LOGGED TWICE?')),
+      h('p', { style: 'margin:0 0 8px' }, (mine ? 'You have' : M(a.member).name + ' has') + ' two ' + (a.date === AZ.today() ? 'today' : 'on ' + fmtDow(a.date)) + ': ' + [a, b].map(x => workoutAbout(x) + (x.by && x.by !== x.member ? ' (added by ' + (x.by === me() ? 'you' : M(x.by).name) + ')' : '')).join(' and ') + '.'),
+      h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { const n = Local.get('combine_no', {}); n[key] = 1; Local.set('combine_no', n); render(); } }, 'They\'re different'), h('button', { class: 'btn-primary', type: 'button', onclick: () => openCombine(src) }, '🤝 Combine')));
+  }
+  return null;
+}
 // The workout someone already has that day that this one may repeat. Two floor classes in a day is normal, so those only count
 // when one of them is shared and they're about the same length.
 function alreadyHas(id, b, shared) {
@@ -2661,6 +2728,7 @@ function openLog(preset) {
   // Your own workout that nobody shares yet: someone can still be added to it later
   f.join = [];
   const canJoin = () => !!ed && !lock && ed.member === mine && (ed.by || mine) === mine && !isSolo(f.act) && !(ed.group && groupOf(ed.group).some(x => x.id !== ed.id));
+  const combineBtn = () => ed && combineUnits(ed).length ? h('button', { class: 'btn-ghost cmb-open', type: 'button', style: 'margin-top:12px', onclick: () => { close(); openCombine(rec(ed.id)); } }, '🤝 Same workout logged twice? Combine them') : null;
   const joiners = () => canJoin() ? f.join : [];
   const joinCopy = (id, i, b, group) => bodyless(Object.assign({ id: rid('w') + i, type: 'workout', member: id, group, createdAt: Date.now() }, b, { felt: 'normal', note: null }));
   if (!ed && ACT[f.act] && ACT[f.act].types && !f.detail.cls) f.detail.cls = (preset && preset.cls) || lastCls(f.act);
@@ -2768,6 +2836,7 @@ function openLog(preset) {
       body.appendChild(h('div', { class: 'chips join-chips' }, members().filter(m => m.mid !== mine).map(m => h('button', { class: 'chip-btn who' + (f.join.includes(m.mid) ? ' on' : ''), type: 'button', style: '--house:' + houseColor(m.mid), 'aria-pressed': f.join.includes(m.mid) ? 'true' : 'false',
         onclick: () => { f.join = f.join.includes(m.mid) ? f.join.filter(x => x !== m.mid) : f.join.concat(m.mid); draw(); } }, (m.role === 'pup' ? '🐾 ' : '') + m.name))));
     }
+    const cb0 = combineBtn(); if (cb0) body.appendChild(cb0);
     if (ed && !others.length) body.appendChild(h('p', { class: 'hint', style: 'font-size:14px;margin-top:12px' }, 'Editing ' + (ed.member === mine ? 'your' : M(ed.member).name + "'s") + ' entry' + (ed.group ? ' (the others who joined keep theirs as is)' : '') + '.'));
     else {
       if (isSolo(f.act) && f.crew.length === 1 && f.crew[0] === mine) { /* Tread or Bike: just you, no question */ } else {
@@ -2809,6 +2878,7 @@ function openLog(preset) {
     const d = ed.detail || {}, bits = [ed.min + ' min', fmtDow(ed.date)]; if (ed.title) bits.push(ed.title); if (d.miles) bits.push(d.miles + ' mi');
     body.appendChild(h('div', { class: 'card locked-card' }, h('b', null, ACT[ed.act].icon + ' ' + actLabel(ed)), h('div', null, bits.join(' · ')),
       h('p', { class: 'hint', style: 'margin:6px 0 0' }, 'Logged by ' + byName + '. Only ' + byName + ' can change the activity, date or place' + (ed.member === mine ? '; your time and distance' + (anyAdult ? ', how it felt, heart rate, calories and notes' : '') + ' are yours.' : anyAdult ? '; how it felt, heart rate, calories and notes are yours.' : '.'))));
+    const cb1 = combineBtn(); if (cb1) body.appendChild(cb1);
     // Your own time on a shared workout (Chris, Dec 9, 2026: Kat timed their walk at 30 min, he logged 28). It stays on your copy; Together points stay.
     if (ed.member === mine) {
       const dist = statKeys(ed.act).includes('miles'), row = h('div', { class: 'stat-grid own-time' });
@@ -2870,7 +2940,7 @@ function openLog(preset) {
       if (lock) { if (next.min !== ed.min) next.ownMin = true; if ((next.detail && next.detail.miles) !== (ed.detail && ed.detail.miles)) next.ownMiles = true; }
       const ep = editPoints(ed.member, [before.date, next.date], () => put(next)); close(); render();
       toast('Saved ' + ACT[f.act].icon + ' ' + actLabel(next) + ' · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { put(before); render(); })); return; }
-    const crew = f.crew.slice(), b0 = base(), doLog = who => { if (!who.length) { close(); toast('Nothing new to add'); return; } let ids; const snap = who.includes(me()) ? celebSnap(me()) : null; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); celebrateLog(snap, g, b0, ids, () => undoLog(ids)); if (preset && preset.onDone) setTimeout(preset.onDone, 400);
+    const crew = f.crew.slice(), b0 = base(), doLog = (who, second) => { if (second) b0.second = true; if (!who.length) { close(); toast('Nothing new to add'); return; } let ids; const snap = who.includes(me()) ? celebSnap(me()) : null; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); celebrateLog(snap, g, b0, ids, () => undoLog(ids)); if (preset && preset.onDone) setTimeout(preset.onDone, 400);
       if (who.includes(me())) recoveryNudge(b0, ids); };
     // Same activity already on someone's day (e.g. Kat logged the family walk for everyone too)? Ask before counting it twice.
     // The Tread and Bike are solo: two in a day is normal (floor classes: see alreadyHas). Walk, Dog Walk and Hike count as the same outing (Chris, Dec 9, 2026: one of you picks Walk, the other Dog Walk).
@@ -2886,7 +2956,7 @@ function openLog(preset) {
     const um = useMine(), dbody = h('div', { class: 'log-body dupe-check' }, h('p', null, 'Already on the list for ' + when + ':'), h('ul', null, lines),
       h('p', { class: 'hint' }, 'Same ' + (already.every(x => x.w.act === b0.act) ? ACT[b0.act].long.toLowerCase() : 'outing') + '? Skip it so it isn\'t counted twice. A second one later in the day? Log it again.'),
       um, h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { dclose(); doLog(fresh); } }, fresh.length ? 'Same one · log for ' + fresh.map(id => id === me() ? 'me' : M(id).name).join(' & ') + ' only' : 'Same one · don\'t add'),
-        h('button', { class: um ? 'btn-ghost' : 'btn-primary', type: 'button', onclick: () => { dclose(); doLog(crew); } }, 'A new one · log it')));
+        h('button', { class: um ? 'btn-ghost' : 'btn-primary', type: 'button', onclick: () => { dclose(); doLog(crew, true); } }, 'A new one · log it')));
     // Same outing, but your own time (Chris, Dec 9, 2026): update your copy instead of adding a second one. More than double asks if it's a different one.
     function useMine() { const x = already.find(a => a.id === me()); if (!x || x.w.min === b0.min) return null; const orig = groupMin(x.w), far = b0.min > 2 * orig;
       return h('div', { class: 'use-mine' }, far ? h('p', { class: 'hint warn' }, 'Your ' + b0.min + ' min is more than double the ' + orig + ' min already logged. A different ' + ACT[b0.act].long.toLowerCase() + '? Tap A new one.') : null,
@@ -2903,7 +2973,7 @@ function openLog(preset) {
     if (f.checking) return; f.checking = true;
     freshen().then(() => { f.checking = false;
       const b = base(), has = ids.map(id => ({ id, w: alreadyHas(id, b, true) })).filter(x => x.w), fresh = ids.filter(id => !has.some(x => x.id === id));
-      const go = who => { const before = Object.assign({}, ed), group = who.length ? rid('g') : ed.group || null, next = Object.assign({}, ed, b, { group }), copies = who.map((id, i) => joinCopy(id, i, b, group));
+      const go = (who, second) => { if (second) b.second = true; const before = Object.assign({}, ed), group = who.length ? rid('g') : ed.group || null, next = Object.assign({}, ed, b, { group }), copies = who.map((id, i) => joinCopy(id, i, b, group));
         if (next.peloton) next.overrides = pelotonDiffs(next);
         const ep = editPoints(mine, [before.date, next.date], () => putMany([next].concat(copies))); close(); render();
         toast((who.length ? 'Added ' + who.map(id => M(id).name).join(' & ') : 'Saved') + ' · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { copies.forEach(x => del(x.id)); put(before); render(); })); };
@@ -2911,8 +2981,9 @@ function openLog(preset) {
       const names = l => l.map(id => M(id).name).join(' & ');
       const dc = openModal('🐾 Already logged?', h('div', { class: 'log-body dupe-check' }, h('p', null, 'Already on the list for ' + (b.date === AZ.today() ? 'today' : fmtDow(b.date)) + ':'),
         h('ul', null, has.map(x => h('li', null, M(x.id).name + ': ' + workoutAbout(x.w)))), h('p', { class: 'hint' }, 'If that\'s the same one, skip it so it isn\'t counted twice.'),
+        pup ? null : h('button', { class: 'btn-primary', type: 'button', style: 'margin-bottom:10px', onclick: () => { dc(); close(); openCombine(rec(ed.id)); } }, '🤝 Same one · combine them'),
         h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { dc(); go(fresh); } }, fresh.length ? 'Same one · add ' + names(fresh) + ' only' : 'Same one · don\'t add'),
-          h('button', { class: 'btn-primary', type: 'button', onclick: () => { dc(); go(ids); } }, 'A new one · add it'))));
+          h('button', { class: 'btn-primary', type: 'button', onclick: () => { dc(); go(ids, true); } }, 'A new one · add it'))));
     });
   }
   const close = openModal(ed ? 'Edit workout' : pup ? 'What did you do? 🐾' : 'Log a workout', body);
@@ -3748,7 +3819,7 @@ function renderToday(main) {
   main.appendChild(homeLog(id, pup));
   syncQuestAwards();
   // Everything that wants an answer, in one card. Time-sensitive first; one-time setup (Color, coach) last.
-  const needs = [newForYou(), tkdPrompt(), ...stripePrompt(), ...classPrompts(), stepsPrompt(), ...challengeInvites(), ideaPrompt(), questCard(), recapCard(), colorPrompt(), coachPrompt(), goalNudge()].filter(Boolean);
+  const needs = [dupPrompt(), newForYou(), tkdPrompt(), ...stripePrompt(), ...classPrompts(), stepsPrompt(), ...challengeInvites(), ideaPrompt(), questCard(), recapCard(), colorPrompt(), coachPrompt(), goalNudge()].filter(Boolean);
   if (needs.length) main.appendChild(needsCard(needs));
   const hfg = homeFamGoal(id); if (hfg) main.appendChild(hfg);
   main.appendChild(homeCards(id));
@@ -5702,7 +5773,7 @@ function openCodex() {
     ['Effort, Pups: 1 point per ' + K.minPer + ' minutes of anything (💥 Cardio workouts count 1.5×)', 'up to ' + K.minCap + '/day'],
     ...ACTIVITIES.filter(a => a.types).map(a => [a.long + ' class types (average-intensity MET): ' + a.types.map(ty => ty.name + ' ' + ty.met[1]).join(' · ') + (a.id === 'tread' ? '. Speed and incline replace the guess; a walk or hike uses the walking equation.' : '. Average watts replace the guess.') + ' Bootcamps count half machine, half floor.', '—']),
     ['Meditation (everyone): 1 point per 10 minutes; welcome, but it doesn\'t count toward an Active Day', 'low'],
-    ['Who: the Peloton Tread and Bike are just you. Everything else, Peloton floor classes included, asks "With anyone?" (just you by default, or tap whoever joined). Forgot someone? Open the workout and add them.', '—'],
+    ['Who: the Peloton Tread and Bike are just you. Everything else, Peloton floor classes included, asks "With anyone?" (just you by default, or tap whoever joined). Forgot someone? Open the workout and add them. Logged twice? A parent can open it and combine them.', '—'],
     ['Together: 2+ of you log the same activity', '+' + RULES.together + ' (2/day)'],
     ['🏔 Family quest, special outing: everyone listed does it together by the date (only some of you: +' + QUEST.eventSome + ' each)', '+' + QUEST.eventAll + ' each'],
     ['🏔 Family quest, team total: the family\'s minutes reach the target by the date', '+' + QUEST.total + ' each'],
@@ -6082,7 +6153,7 @@ function keepTyping(draw) {
   draw(); const n = cls && document.querySelector(cls); if (n) { n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(s, s); } catch (e) { /* fine */ } scrollTo(0, y); }
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.43 · Jan 1, 2027';
+const APP_VERSION = 'v2.44 · Jan 1, 2027';
 boot();
 
 </script>
