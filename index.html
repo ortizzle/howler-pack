@@ -531,7 +531,7 @@ label.num.missing input { border-style: dashed; border-color: var(--gold); backg
 .imp-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .rd-row { padding: 2px 0; } .rd-open { flex: 1; min-width: 0; min-height: 52px; display: flex; gap: 10px; align-items: center; padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; } .rd-open:disabled { cursor: default; } .rd-open .ll b { font-size: 15px; } .rd-row .icon-btn { min-width: 44px; min-height: 44px; } .imp-row.done { opacity: .6; } .rd-ok { color: #2e8b57; white-space: nowrap; }
 .imp-row small.rd-gap { color: #8a5a00; font-weight: 700; } .ck-gap { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: rgba(201,162,39,.16); border: 1px solid rgba(201,162,39,.5); font-size: 14px; font-weight: 600; }
-.rd-date, .rd-note { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 8px 34px; font-size: 14px; color: var(--muted); } .rd-date { margin-left: 0; } .rd-all { margin-top: 12px; } .rd-date input { min-height: 44px; padding: 6px 10px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffdf8; font: inherit; color: var(--ink); } .rd-note .chip-btn { min-height: 44px; }
+.rd-date, .rd-note { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 8px 34px; font-size: 14px; color: var(--muted); } .rd-date { margin-left: 0; } .rd-all { margin-top: 12px; } .imp-row small.rd-hr { color: #9b1414; font-weight: 600; } .rd-date input { min-height: 44px; padding: 6px 10px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffdf8; font: inherit; color: var(--ink); } .rd-note .chip-btn { min-height: 44px; }
 .rd-fails { display: flex; gap: 8px; overflow-x: auto; margin-top: 6px; } .rd-fails figure { margin: 0; width: 72px; flex: none; text-align: center; } .rd-fails img { width: 48px; height: 64px; object-fit: cover; border-radius: 6px; } .rd-fails figcaption { font-size: 12px; }
 .imp-row.off { opacity: .45; } .imp-row .ll { flex: 1; } .imp-row small { display: block; color: var(--muted); font-size: 12px; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -160%); z-index: 200; background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100% - 32px); transition: transform .25s; box-shadow: 0 6px 24px rgba(0,0,0,.3); display: flex; align-items: center; gap: 12px; }
@@ -3078,6 +3078,10 @@ function readToPreset(w) {
   if (!date) gaps.push('date'); if (!(w.minutes > 0)) gaps.push('min');
   return { act: w.activity, min: Math.round(w.minutes) || 30, felt: w.felt || 'normal', date: date || AZ.today(), title: w.title || '', detail, gaps, open: true, photo: 'photo' };
 }
+// Point out imported workouts with no heart rate (Chris, Jan 2, 2027). His choice, so it starts on for him only; the other parent
+// can switch it on in Settings, and Pups never see it. Kept on this phone.
+function wantsHr(id) { if (isPup(id)) return false; const v = Local.get('hr_mark', {})[id]; return v === undefined ? id === 'chris' : v; }
+function setWantsHr(id, on) { Local.set('hr_mark', Object.assign({}, Local.get('hr_mark', {}), { [id]: on })); }
 // The record a preset saves as when nothing in it was changed (the log sheet's base(), without the sheet)
 function presetBase(pr) { const d = {}; statKeys(pr.act).forEach(k => { if (pr.detail[k] > 0) d[k] = pr.detail[k]; }); if (pr.detail.cls) d.cls = pr.detail.cls;
   return { date: pr.date, act: pr.act, min: pr.min, felt: pr.felt, by: me(), dogs: pr.act === 'dogwalk' ? dogs().map(x => x.id) : null, detail: Object.keys(d).length ? d : null, title: pr.title.trim() || null, note: null }; }
@@ -3167,6 +3171,7 @@ function reviewReads(S) {
     const snap = celebSnap(me()), g = gainFor([me()], () => putMany(ws)); mine.push(...ids); rs.forEach(r => { r.done = true; }); settle(); render();
     celebrateLog(snap, g, ws.length === 1 ? ws[0] : { batch: ws.length, min: ws.reduce((a, x) => a + x.min, 0), act: ws[0].act, date: ws[0].date }, ids, () => { undoLog(ids); reopen(rs); });
     recoveryNudge(ws.find(x => x.min >= 20 && !ACT[x.act].mind && !ACT[x.act].gentle), ids); };
+  const noHr = (r, pr) => wantsHr(me()) && !r.done && !r.off && !(pr.detail.hr > 0) && !ACT[pr.act].mind;   // a reminder only: it never holds a row back from Log all
   const draw = () => { clear(body); const n = S.rows.length;
     body.appendChild(h('p', { class: 'hint', style: 'font-size:14px;margin-bottom:6px' }, n ? n + ' workout' + (n === 1 ? '' : 's') + (S.photos > 1 ? ' from ' + S.photos + ' photos' : ' on this photo') + '. Tap one to check or change it, or ✕ to skip it.' : 'No workouts found in those photos.'));
     const nd = left().filter(undated).length;
@@ -3176,7 +3181,8 @@ function reviewReads(S) {
       body.appendChild(h('div', { class: 'imp-row rd-row' + (r.off ? ' off' : '') + (r.done ? ' done' : '') },
         h('button', { class: 'rd-open', type: 'button', disabled: r.done || r.off ? true : null, 'aria-label': 'Check ' + nm, onclick: check }, h('span', { class: 'act-ico' }, ACT[pr.act].icon),
           h('span', { class: 'll' }, h('b', null, nm), h('small', null, [r.done && undated(r) ? '' : pr.date === AZ.today() ? 'Today' : fmtDow(pr.date), pr.gaps.includes('min') ? '' : pr.min + ' min', statsLine(pr)].filter(Boolean).join(' · ')),
-            r.done ? null : pr.gaps.includes('min') ? h('small', { class: 'rd-gap' }, '⚠️ No minutes on the photo') : null, dupe ? h('small', { class: 'rd-gap' }, 'Looks already logged') : null)),
+            r.done ? null : pr.gaps.includes('min') ? h('small', { class: 'rd-gap' }, '⚠️ No minutes on the photo') : null, dupe ? h('small', { class: 'rd-gap' }, 'Looks already logged') : null,
+            noHr(r, pr) ? h('small', { class: 'rd-hr' }, '♥ No heart rate · tap to add') : null)),
         r.done ? h('b', { class: 'rd-ok' }, '✓ Logged') : r.off ? null : h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Check and edit ' + nm, onclick: check }, '✎'),
         r.done ? null : h('button', { class: 'icon-btn', type: 'button', 'aria-label': (r.off ? 'Keep ' : 'Skip ') + nm, onclick: () => { r.off = !r.off; draw(); } }, r.off ? '↺' : '✕')));
       if (!r.done && !r.off && r.parts.length > 1) body.appendChild(h('div', { class: 'rd-note' }, '🤝 Put together from ' + r.parts.length + ' photos', h('button', { class: 'chip-btn', type: 'button', onclick: () => { const key = 's' + Date.now(); S.rows.splice(i, 1, ...r.parts.map(p => ({ parts: [p], w: p.w, split: key }))); draw(); } }, 'They\'re different')));
@@ -5989,6 +5995,7 @@ function openSettings() {
         h('button', { type: 'button', 'aria-label': 'Less', onclick: () => { saveMember({ goalPct: Math.max(1, (m.goalPct || 10) - 1) }); draw(); render(); } }, '−'), h('b', null, '−' + (m.goalPct || 10) + '%'),
         h('button', { type: 'button', 'aria-label': 'More', onclick: () => { saveMember({ goalPct: Math.min(20, (m.goalPct || 10) + 1) }); draw(); render(); } }, '+'))));
       ws.appendChild(toggle('Share my % lost with the family', !!m.share, () => { saveMember({ share: !m.share }); syncProgressAwards(); draw(); render(); }));
+      sec('IMPORTING PHOTOS', 'A reminder on the list after your screenshots are read. Log all still works without one.').appendChild(toggle('Mark workouts with no heart rate', wantsHr(id), () => { setWantsHr(id, !wantsHr(id)); draw(); }));
       const us = sec('MY USUALS', 'Today shows your most-logged workouts from the last 60 days; these fill any spare spots (6 in all). ★ pins one to the top no matter what. Tapping a usual opens the log sheet already filled in.'), usuals = (m.usuals || []).slice();
       usuals.forEach((u, i) => us.appendChild(h('div', { class: 'edit-row' }, h('button', { class: 'icon-btn pin-btn' + (u.pin ? ' on' : ''), type: 'button', 'aria-label': u.pin ? 'Unpin' : 'Pin to the top of Today', 'aria-pressed': u.pin ? 'true' : 'false', onclick: () => { usuals[i] = Object.assign({}, u, { pin: !u.pin }); saveMember({ usuals }); draw(); render(); } }, u.pin ? '★' : '☆'), h('span', { class: 'gi' }, ACT[u.act].icon), h('span', { class: 'gl' }, ACT[u.act].name + (u.cls ? ' ' + ACT[u.act].types.find(x => x.id === u.cls).name : '') + ' · ' + u.min + ' min'),
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Remove', onclick: () => { usuals.splice(i, 1); saveMember({ usuals }); draw(); render(); } }, '✕'))));
@@ -6294,7 +6301,7 @@ function keepTyping(draw) {
   draw(); const n = cls && document.querySelector(cls); if (n) { n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(s, s); } catch (e) { /* fine */ } scrollTo(0, y); }
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); writeFamResults(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.48 · Jan 2, 2027';
+const APP_VERSION = 'v2.49 · Jan 2, 2027';
 boot();
 
 </script>
