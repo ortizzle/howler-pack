@@ -317,6 +317,13 @@ header.topbar { display: flex; justify-content: space-between; align-items: cent
 .fg-wn { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .fg-line { margin: 6px 0; font-size: 14px; }
 .fg-set { display: grid; gap: 8px; margin-top: 8px; }
+.fg-set label { display: grid; gap: 4px; } .fg-set input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; border: 1px solid rgba(138,90,43,.45); border-radius: 10px; background: #fffdf8; font: inherit; color: var(--ink); }
+.fg-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .fg-picks .chip-btn { min-height: 48px; display: grid; place-items: center; padding: 4px; } .fg-picks small { font-size: 12px; color: var(--muted); } .fg-base { margin: 0; }
+.fp-open { min-height: 44px; margin-top: 10px; } .fp-list { display: grid; gap: 4px; margin-bottom: 10px; }
+.fp-row { display: grid; grid-template-columns: 120px 1fr 58px; gap: 8px; align-items: center; min-height: 44px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: none; font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; } .fp-row.on { background: rgba(201,162,39,.14); border-color: rgba(201,162,39,.45); } .fp-row > span:last-child { text-align: right; }
+.fp-bar { height: 8px; border-radius: 5px; background: rgba(0,0,0,.08); overflow: hidden; } .fp-bar i { display: block; height: 100%; background: #c9a227; }
+.fp-h { margin: 4px 0 0; } .fp-sum { margin: 6px 0 0; font-size: 15px; } .fam-past .fg-trail { cursor: default; } .fam-past .fg-mem { pointer-events: none; }
+.fp-p { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(0,0,0,.08); } .fp-p small { display: block; color: var(--muted); font-size: 13px; } .fp-e { font-weight: 700; white-space: nowrap; }
 .fg-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-size: 14px; }
 .news-chain .card-chain { margin: 6px auto; max-width: 300px; }
 .news-two { display: flex; gap: 14px; justify-content: center; }
@@ -4088,6 +4095,7 @@ function openQuestSuggest() {
   const close = openModal('💡 Suggest a family quest', body); draw();
 }
 function questStatus(q) {
+  const fz = famResult(q); if (fz) return { sum: fz.sum, target: fz.target, done: fz.sum >= fz.target, doneOn: fz.doneOn, who: fz.people.filter(x => x.m > 0).map(x => x.id), over: true };
   const today = AZ.today(), inWin = w => w.date >= q.from && w.date <= q.to && w.date <= today, mem = q.members || memberIds();
   if (q.kind === 'total') {
     const ws = all('workout').filter(w => mem.includes(w.member) && inWin(w)).sort((a, b) => a.date < b.date ? -1 : 1); let sum = 0, doneOn = null;
@@ -4124,7 +4132,48 @@ function questRow(q, compact) {
 // the weekly race. It's a Team total quest under the hood (q_fam_<yyyy-mm>, monthly: true), so it pays the same +QUEST.total to everyone
 // who moved once it's reached. A parent sets it; the suggestion is the family's last 4 weeks, scaled to the month, plus 5%.
 function famGoalId(ym) { return 'q_fam_' + ym; }
+// 📜 Past family goals (Chris, Jan 1, 2027: "keep old family goals for validation of what was earned and completed and to build a
+// baseline for the next goal period"). A finished month is frozen at noon on the 3rd (time for late entries): the first phone to sync
+// writes famres_<ym>, and questStatus / famPeople (so the awards too) read that from then on. Later edits still count for the year.
+const FAM_FINAL_DAY = 3;
+function famResult(q) { const f = q && q.monthly ? rec('famres_' + q.id.slice(6)) : null; return f && !f.deleted ? f : null; }
+function famFinal(q) { const f = addDays(q.to, FAM_FINAL_DAY), t = AZ.today(); return t > f || (t === f && AZ.hour() >= CROWN_HOUR); }
+function famPast() { const t = AZ.today(); return all('quest').filter(q => q.monthly && q.to < t).sort((a, b) => a.to < b.to ? 1 : -1); }
+function writeFamResults() { if (PREVIEW || preseason()) return;
+  const list = famPast().filter(q => famFinal(q) && !famResult(q)).map(q => { const st = questStatus(q); return { id: 'famres_' + q.id.slice(6), type: 'famres', goal: q.id, target: q.target, sum: st.sum, doneOn: st.doneOn || null, people: famPeople(q) }; });
+  if (list.length) putMany(list); }
+// What one person earned on a goal; the same amounts syncQuestAwards writes
+function famEarned(x, done) { return (done && x.m > 0 ? QUEST.total : 0) + (x.camp ? FAM_MARK.camp : 0) + (x.mark ? FAM_MARK.mark : 0) + (x.far ? FAM_MARK.far : 0); }
+// Last month's real minutes, the baseline for this month's target. Needs two weeks with something logged in the month.
+function famBaseline(win) {
+  const lw = windowOf('month', addDays(win.a.slice(0, 8) + '01', -1)); if (lw.b < SEASONS[0].start) return null;
+  const q = rec(famGoalId(lw.b.slice(0, 7))), fz = q && famResult(q), ws = all('workout').filter(w => w.date >= lw.a && w.date <= lw.b);
+  if (new Set(ws.map(w => w.date)).size < 14) return null;
+  const sum = fz ? fz.sum : Math.round(ws.reduce((x, w) => x + moveMin(w), 0)), n = daysBetween(lw.a, lw.b) + 1, len = daysBetween(win.a, win.b) + 1;
+  return { name: lw.name, sum, day: sum / n, target: q && !q.deleted ? q.target : null, at: k => Math.max(300, Math.round(sum / n * len * k / 100) * 100) };
+}
+function openFamPast(ym) {
+  const list = famPast(); if (!list.length) return;
+  const body = h('div', { class: 'log-body fam-past' }); let cur = list.find(q => q.id === famGoalId(ym)) || list[0];
+  const draw = () => { clear(body);
+    const st = questStatus(cur), ppl = famRanked(famPeople(cur)), n = daysBetween(cur.from, cur.to) + 1, name = q => monthName(q.id.slice(6));
+    if (list.length > 1) body.appendChild(h('div', { class: 'fp-list' }, list.map(q => { const s2 = questStatus(q), pc = Math.round(s2.sum / q.target * 100);
+      return h('button', { type: 'button', class: 'fp-row' + (q === cur ? ' on' : ''), 'aria-pressed': q === cur ? 'true' : 'false', onclick: () => { cur = q; draw(); } }, h('b', null, name(q)), h('span', { class: 'fp-bar' }, h('i', { style: 'width:' + Math.min(100, pc) + '%' })), h('span', null, (s2.done ? '✓ ' : '') + pc + '%')); })));
+    body.appendChild(h('h3', { class: 'fp-h' }, name(cur) + (st.done ? ' · 🎉 made it' : ' · not reached')));
+    body.appendChild(famTrail(cur, st, ppl, cur.target / Math.max(1, ppl.length), () => {}));
+    body.appendChild(h('p', { class: 'fp-sum' }, h('b', null, st.sum.toLocaleString() + ' of ' + cur.target.toLocaleString() + ' min'), ' · ' + Math.round(st.sum / cur.target * 100) + '% · about ' + Math.round(st.sum / n) + ' a day'));
+    body.appendChild(h('p', { class: 'hint' }, st.done ? 'Reached ' + fmtDow(st.doneOn) + (cur.prize ? ' · 🎁 ' + cur.prize : '') : (cur.target - st.sum).toLocaleString() + ' min short' + (cur.prize ? ' · the 🎁 was ' + cur.prize : '')));
+    ppl.forEach(x => { const marks = [[x.camp, '🏕'], [x.mark, '🚩'], [x.far, '✦']].filter(k => k[0]).map(([d, i]) => i + ' ' + fmtShort(d)).join(' · '), e = famEarned(x, st.done);
+      body.appendChild(h('div', { class: 'fp-p', style: '--house:' + houseColor(x.id) }, h('i', { class: 'fg-dot' }, M(x.id).name.slice(0, 1)),
+        h('div', null, h('b', null, M(x.id).name + ' · ' + Math.round(x.pct) + '%'), h('small', null, x.m.toLocaleString() + ' / ' + x.goal.mark.toLocaleString() + ' min'), marks ? h('small', null, marks) : null),
+        h('span', { class: 'fp-e' }, '+' + e + ' 🌿'))); });
+    body.appendChild(h('p', { class: 'hint' }, 'Each marker is that person\'s share. 🏕 halfway +' + FAM_MARK.camp + ' · 🚩 marker +' + FAM_MARK.mark + ' · ✦ the distance +' + FAM_MARK.far + ' · goal reached +' + QUEST.total + ' each.'));
+    body.appendChild(h('p', { class: 'hint' }, famResult(cur) ? '🔒 Final. Later edits don\'t change it.' : '⏳ Final at noon on ' + fmtDow(addDays(cur.to, FAM_FINAL_DAY)) + '. Add any missed workouts before then.'));
+  };
+  openModal('📜 Past family goals', body); draw();
+}
 function famGoalSuggest(win) {
+  const bl = famBaseline(win); if (bl) return bl.at(1.05);
   const t = AZ.today(), a = addDays(t, -28), from = a < SEASONS[0].start ? SEASONS[0].start : a, n = Math.max(1, daysBetween(from, t));
   const mins = all('workout').filter(w => w.date >= from && w.date < t).reduce((x, w) => x + moveMin(w), 0);
   return Math.max(300, Math.ceil(mins / n * (daysBetween(win.a, win.b) + 1) * 1.05 / 100) * 100);
@@ -4144,7 +4193,8 @@ function fgAt(f) { const { pts, cum, L } = FG_PTS, d = Math.max(0, Math.min(1, f
 function famMarks(q) { const mem = q.members || memberIds(), wt = mem.reduce((a, id) => a + R(id).activeMin, 0) || 1, r5 = v => Math.ceil(v / 5) * 5, out = {};
   const big = r5(q.target * RULES.proctor.activeMin / wt);
   mem.forEach(id => { const mark = r5(q.target * R(id).activeMin / wt); out[id] = { mark, camp: r5(mark / 2), far: isPup(id) ? big : null }; }); return out; }
-function famPeople(q) { const t = AZ.today(), mk = famMarks(q);
+function famPeople(q) { const fz = famResult(q); if (fz) return fz.people.filter(x => M(x.id)).map(x => Object.assign({}, x));
+  const t = AZ.today(), mk = famMarks(q);
   return (q.members || memberIds()).map(id => { let m = 0; const k = mk[id], at = {};
     all('workout').filter(w => w.member === id && w.date >= q.from && w.date <= q.to && w.date <= t).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
       .forEach(w => { m += moveMin(w); ['camp', 'mark', 'far'].forEach(x => { if (k[x] && !at[x] && m >= k[x]) at[x] = w.date; }); });
@@ -4246,9 +4296,13 @@ function famGoalCard() {
   const t = AZ.today(); if (t < SEASONS[0].start) return null;
   const ym = t.slice(0, 7), win = windowOf('month', t), q = rec(famGoalId(ym)), parent = !isPup(me()), mName = MONTHS_FULL[+ym.slice(5, 7) - 1];
   const c = card('🎯 FAMILY GOAL · ' + mName.toUpperCase(), 'everyone\'s minutes add up', 'famgoal-card');
+  const pastBtn = () => { if (famPast().length) c.appendChild(h('button', { class: 'chip-btn fp-open', type: 'button', onclick: () => openFamPast() }, '📜 Past family goals ›')); };
   const edit = (val) => { const box = h('div', { class: 'fg-set' }), inp = h('input', { type: 'number', inputmode: 'numeric', min: 100, step: 100, value: val, 'aria-label': 'Family minutes for ' + mName });
     const prz = h('input', { type: 'text', maxlength: 60, value: (q && q.prize) || '', placeholder: 'Leave blank to keep it a surprise', 'aria-label': 'What\'s in the present' });
     box.appendChild(h('label', null, 'Family minutes for ' + mName, inp));
+    const bl = famBaseline(win);
+    if (bl) { box.appendChild(h('p', { class: 'hint fg-base' }, h('b', null, bl.name + ': ' + bl.sum.toLocaleString() + (bl.target ? ' of ' + bl.target.toLocaleString() : '') + ' min'), ', about ' + Math.round(bl.day) + ' a day. In ' + mName + ' that makes:'));
+      box.appendChild(h('div', { class: 'fg-picks' }, [['Same pace', 1], ['5% more', 1.05], ['10% more', 1.1]].map(([l, k]) => h('button', { type: 'button', class: 'chip-btn', onclick: () => { inp.value = bl.at(k); } }, h('small', null, l), h('b', null, bl.at(k).toLocaleString()))))); }
     box.appendChild(h('label', null, '🎁 What\'s in the present? (optional)', prz));
     box.appendChild(h('button', { class: 'btn-primary', type: 'button', onclick: () => { const v = Math.round(+inp.value || 0); if (v < 100) { toast('Pick at least 100 minutes'); return; }
       const gift = prz.value.trim().slice(0, 60);
@@ -4258,9 +4312,9 @@ function famGoalCard() {
   if (!q) {
     const sug = famGoalSuggest(win);
     c.appendChild(h('p', { class: 'hint' }, 'One target for the whole pack: add up everyone\'s minutes this month. Reach it together and everyone who moved gets +' + QUEST.total + ' Laurels. Everyone also walks to their own 🚩 marker on the way (🏕 halfway +' + FAM_MARK.camp + ', 🚩 +' + FAM_MARK.mark + ').'));
-    if (parent) { c.appendChild(h('p', { class: 'hint' }, 'Suggested: ' + sug.toLocaleString() + ' minutes, your last 4 weeks as a family plus a little.')); c.appendChild(edit(sug)); }
+    if (parent) { c.appendChild(h('p', { class: 'hint' }, 'Suggested: ' + sug.toLocaleString() + ' minutes, ' + (famBaseline(win) ? 'last month\'s pace plus 5%.' : 'your last 4 weeks as a family plus a little.'))); c.appendChild(edit(sug)); }
     else c.appendChild(h('p', { class: 'hint' }, 'Mom or Dad can set this month\'s goal.'));
-    return c;
+    pastBtn(); return c;
   }
   const st = questStatus(q), left = Math.max(0, daysBetween(t, q.to)), need = Math.max(0, q.target - st.sum), mem = q.members || memberIds();
   const per = id => all('workout').filter(w => w.member === id && w.date >= q.from && w.date <= q.to && w.date <= t).reduce((x, w) => x + moveMin(w), 0);
@@ -4279,6 +4333,7 @@ function famGoalCard() {
   c.appendChild(famPodium(ppl, show));
   c.appendChild(where);
   if (parent && !st.done) { const more = h('details', { class: 'fg-more' }, h('summary', null, 'Change the target')); more.appendChild(edit(q.target)); c.appendChild(more); }
+  pastBtn();
   return c;
 }
 function questCard() {
@@ -4655,6 +4710,7 @@ function openMonthReview(ym) {
     body.appendChild(tb);
     const famMin = st.reduce((s, x) => s + x.mins, 0), famDays = st.reduce((s, x) => s + x.days, 0), tog = new Set(all('workout').filter(x => x.group && x.date >= windowOf('month', cur + '-01').a && x.date <= windowOf('month', cur + '-01').b).map(x => x.group)).size;
     body.appendChild(h('p', { class: 'ex-say' }, 'The pack: ' + famMin.toLocaleString() + ' minutes, ' + famDays + ' Active Days, ' + tog + ' workout' + (tog === 1 ? '' : 's') + ' together.'));
+    if (famPast().some(q => q.id === famGoalId(cur))) { const ym = cur; body.appendChild(h('button', { class: 'chip-btn fp-open', type: 'button', onclick: () => openFamPast(ym) }, '🎯 ' + MONTHS_FULL[+ym.slice(5, 7) - 1] + '\'s family goal ›')); }
     body.appendChild(h('p', { class: 'hint' }, cur === '2026-12' ? 'December includes Mon Nov 30, the first day of The Passage.' : 'Calendar month: the 1st to the last day.'));
   };
   openModal('📅 Month in review', body); draw();
@@ -6152,8 +6208,8 @@ function keepTyping(draw) {
   const i = document.activeElement, cls = i && i.classList.contains('msg-input') ? '.msg-input' : i && i.classList.contains('post-input') ? '.post-input' : null, v = cls ? i.value : '', s = cls ? i.selectionStart : 0, y = scrollY;
   draw(); const n = cls && document.querySelector(cls); if (n) { n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(s, s); } catch (e) { /* fine */ } scrollTo(0, y); }
 }
-function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.44 · Jan 1, 2027';
+function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); writeFamResults(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
+const APP_VERSION = 'v2.45 · Jan 1, 2027';
 boot();
 
 </script>
