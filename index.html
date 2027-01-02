@@ -531,7 +531,7 @@ label.num.missing input { border-style: dashed; border-color: var(--gold); backg
 .imp-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .rd-row { padding: 2px 0; } .rd-open { flex: 1; min-width: 0; min-height: 52px; display: flex; gap: 10px; align-items: center; padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; } .rd-open:disabled { cursor: default; } .rd-open .ll b { font-size: 15px; } .rd-row .icon-btn { min-width: 44px; min-height: 44px; } .imp-row.done { opacity: .6; } .rd-ok { color: #2e8b57; white-space: nowrap; }
 .imp-row small.rd-gap { color: #8a5a00; font-weight: 700; } .ck-gap { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: rgba(201,162,39,.16); border: 1px solid rgba(201,162,39,.5); font-size: 14px; font-weight: 600; }
-.rd-date, .rd-note { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 8px 34px; font-size: 14px; color: var(--muted); } .rd-date { margin-left: 0; } .rd-date input { min-height: 44px; padding: 6px 10px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffdf8; font: inherit; color: var(--ink); } .rd-note .chip-btn { min-height: 44px; }
+.rd-date, .rd-note { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 8px 34px; font-size: 14px; color: var(--muted); } .rd-date { margin-left: 0; } .rd-all { margin-top: 12px; } .rd-date input { min-height: 44px; padding: 6px 10px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffdf8; font: inherit; color: var(--ink); } .rd-note .chip-btn { min-height: 44px; }
 .rd-fails { display: flex; gap: 8px; overflow-x: auto; margin-top: 6px; } .rd-fails figure { margin: 0; width: 72px; flex: none; text-align: center; } .rd-fails img { width: 48px; height: 64px; object-fit: cover; border-radius: 6px; } .rd-fails figcaption { font-size: 12px; }
 .imp-row.off { opacity: .45; } .imp-row .ll { flex: 1; } .imp-row small { display: block; color: var(--muted); font-size: 12px; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -160%); z-index: 200; background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100% - 32px); transition: transform .25s; box-shadow: 0 6px 24px rgba(0,0,0,.3); display: flex; align-items: center; gap: 12px; }
@@ -2362,15 +2362,15 @@ function celebSeen() { return Local.get('celebrated', null); }
 function markCelebrated(keys) { const c = celebSeen() || { keys: {} }; keys.forEach(k => c.keys[k] = 1); Local.set('celebrated', c); }
 // One readable line per kind of point. pup: minutes wording, never MET.
 function celebRows(id, diff, w) {
-  const pup = isPup(id), r = R(id), rows = [], MIL = [];
+  const pup = isPup(id), r = R(id), rows = [], MIL = [], batch = w && w.batch;
   const eff = diff.filter(x => x.cat === 'effort'), effPts = eff.reduce((a, x) => a + x.raw, 0);
   if (eff.length) { const mine = eff.filter(x => x.raw > 0).sort((a, b) => b.raw - a.raw)[0], met = mine && /([\d.]+) MET/.exec(mine.label), min = w ? w.min : mine && +((/(\d+) min/.exec(mine.label) || [])[1]);
-    rows.push({ ic: pup ? '⏱' : '💪', t: pup ? 'Your minutes' : 'This workout', sub: pup ? (min ? min + ' minutes of moving' : 'minutes of moving') : met && min ? 'Effort: ' + met[1] + ' MET × ' + min + ' min ÷ 10' : 'Effort points', raw: effPts,
-      note: mine && effPts < mine.raw - 0.5 ? 'today\'s effort tops out at ' + (pup ? r.minCap : r.effortCap) : null }); }
-  const showing = diff.filter(x => /^Showing up/.test(x.label)), sNeg = showing.filter(x => x.raw < 0).reduce((a, x) => a + x.raw, 0);
+    rows.push({ ic: pup ? '⏱' : '💪', t: pup ? 'Your minutes' : batch ? 'These workouts' : 'This workout', sub: batch ? batch + ' workouts · ' + min + ' min' : pup ? (min ? min + ' minutes of moving' : 'minutes of moving') : met && min ? 'Effort: ' + met[1] + ' MET × ' + min + ' min ÷ 10' : 'Effort points', raw: effPts,
+      note: (batch ? eff.some(x => { const d = days(id, seasonFor(x.date) || currentSeason())[x.date]; return d && d.eff >= (pup ? r.minCap : r.effortCap); }) : mine && effPts < mine.raw - 0.5) ? (batch ? 'a day\'s' : 'today\'s') + ' effort tops out at ' + (pup ? r.minCap : r.effortCap) : null }); }
+  const showing = diff.filter(x => /^Showing up/.test(x.label)), sNegOn = d => showing.filter(x => x.raw < 0 && x.date === d).reduce((a, x) => a + x.raw, 0);
   diff.forEach(x => {
     if (x.cat === 'effort' || /^Showing up/.test(x.label)) return;
-    if (x.label === 'Active Day') rows.push({ ic: '📅', t: 'Active Day', sub: (sNeg ? Math.round(x.raw) + ', minus the ' + Math.round(-sNeg) + ' you had for showing up' : r.activeMin + '+ minutes moved ' + (w && w.date && w.date !== AZ.today() ? 'on ' + fmtDow(w.date) : 'today')), raw: x.raw + sNeg });
+    if (x.label === 'Active Day') { const sNeg = sNegOn(x.date); rows.push({ ic: '📅', t: 'Active Day', sub: (sNeg ? Math.round(x.raw) + ', minus the ' + Math.round(-sNeg) + ' you had for showing up' : r.activeMin + '+ minutes moved ' + (x.date !== AZ.today() ? 'on ' + fmtDow(x.date) : 'today')), raw: x.raw + sNeg }); }
     else if (x.label === 'Weekly Standard met') { MIL.push('std'); rows.push({ ic: '✦', t: 'The Standard', sub: 'Active Day ' + stdDays(id, weekKey(x.date)) + ' of ' + stdDays(id, weekKey(x.date)) + (weekKey(x.date) < weekKey(AZ.today()) ? ' that week' : ' this week'), raw: x.raw, hi: true }); }
     else if (/^Chain bonus/.test(x.label)) rows.push({ ic: '🔗', t: 'Chain bonus', sub: 'a chain of ' + x.label.replace(/^Chain bonus · /, ''), raw: x.raw });
     else if (/^Together with/.test(x.label)) rows.push({ ic: '🤝', t: 'Together', sub: pup ? 'You moved with ' + x.label.replace(/^Together with /, '') : x.label, raw: x.raw });
@@ -2380,7 +2380,8 @@ function celebRows(id, diff, w) {
     else if (/^Best (effort )?week yet/.test(x.label)) { MIL.push('best'); rows.push({ ic: '🔥', t: x.label.split(' · ')[0], sub: x.label.split(' · ')[1] || '', raw: x.raw, hi: true }); }
     else rows.push({ ic: /checkpoint|finish|race|Pack Steps/i.test(x.label) ? '🏁' : /goal/i.test(x.label) ? '🎯' : /quest/i.test(x.label) ? '🏔' : /stripe|belt/i.test(x.label) ? '🥋' : /personal best/i.test(x.label) ? '⚡' : '🌿', t: x.label.split(' · ')[0], sub: x.label.split(' · ').slice(1).join(' · '), raw: x.raw });
   });
-  if (showing.length && !diff.some(x => x.label === 'Active Day')) { const sPts = showing.reduce((a, x) => a + x.raw, 0), lab = (showing.find(x => x.raw > 0) || showing[0]).label;
+  const part = showing.filter(x => !diff.some(y => y.label === 'Active Day' && y.date === x.date));
+  if (part.length) { const sPts = part.reduce((a, x) => a + x.raw, 0), lab = (part.find(x => x.raw > 0) || part[0]).label;
     if (Math.abs(sPts) > 1e-6) rows.splice(eff.length ? 1 : 0, 0, { ic: '🌱', t: 'Showing up', sub: lab.replace(/^Showing up · /, '') + ' toward an Active Day', raw: sPts }); }
   // whole numbers that still add up to the real total
   const total = Math.round(rows.reduce((a, x) => a + x.raw, 0)); rows.forEach(x => x.pts = Math.round(x.raw));
@@ -2434,8 +2435,8 @@ function celebrateLog(s, g, w, ids, undo) {
   if (!nowPrimus && !preseason()) { const gp = primusGap(id); if (gp.kind === 'behind') after.push({ text: gp.gap.toLocaleString() + ' Laurels to ♛ Arch Primus' }); else if (gp.kind === 'lead') after.push({ text: '♛ Still the Arch Primus, ' + gp.lead.toLocaleString() + ' ahead' }); }
   const others = Object.keys(g).filter(x => x !== id); if (others.length) after.push({ text: 'Also logged for ' + others.map(x => M(x).name + ' +' + Math.round(g[x])).join(' · ') });
   if (preseason() || practice()) after.push({ text: preseason() ? 'Scoring starts ' + fmtShort(SEASONS[0].start) + '.' : 'Practice points: everything resets ' + fmtShort(SEASONS[0].start) + '.' });
-  openCelebration({ id, big: MIL.length > 0, kicker, title: pup ? 'Way to go, ' + name + '!' : 'Great ' + actNoun(w) + ', ' + name + '!', badge: nb.length ? badgeMedal(nb[0], nb[0].tier, 76) : MIL.length ? null : h('span', null, ACT[w.act] ? ACT[w.act].icon : '🐺'),
-    what: actLabel(w) + ' · ' + w.min + (pup ? ' minutes' : ' min') + (others.length ? ' · with ' + others.map(x => M(x).name).join(' & ') : ''), rows: R_.rows, total: R_.total, totalLabel: 'This ' + actNoun(w),
+  openCelebration({ id, big: MIL.length > 0, kicker, title: pup ? 'Way to go, ' + name + '!' : w.batch ? 'Great work, ' + name + '!' : 'Great ' + actNoun(w) + ', ' + name + '!', badge: nb.length ? badgeMedal(nb[0], nb[0].tier, 76) : MIL.length ? null : h('span', null, ACT[w.act] ? ACT[w.act].icon : '🐺'),
+    what: (w.batch ? w.batch + ' workouts' : actLabel(w)) + ' · ' + w.min + (pup ? ' minutes' : ' min') + (others.length ? ' · with ' + others.map(x => M(x).name).join(' & ') : ''), rows: R_.rows, total: R_.total, totalLabel: w.batch ? 'All ' + w.batch : 'This ' + actNoun(w),
     empty: 'Today\'s points are maxed out. Every minute still counts toward your week.', after, undo });
 }
 // Points that land after the fact (chain, best week, goals, quests, the race): one splash on the next open.
@@ -2554,8 +2555,8 @@ function dupPrompt() {
 }
 // The workout someone already has that day that this one may repeat. Two floor classes in a day is normal, so those only count
 // when one of them is shared and they're about the same length.
-function alreadyHas(id, b, shared) {
-  return all('workout').find(w => !w.deleted && w.member === id && w.date === b.date && sameOuting(w.act, b.act) &&
+function alreadyHas(id, b, shared, skip) {
+  return all('workout').find(w => !w.deleted && !(skip && skip.includes(w.id)) && w.member === id && w.date === b.date && sameOuting(w.act, b.act) &&
     (!isFloor(b.act) || ((shared || w.group) && Math.abs(w.min - b.min) <= Math.max(5, b.min * 0.25))));
 }
 // Who joined you the last time you did this activity (for a one-tap "same as last time")
@@ -2953,8 +2954,8 @@ function openLog(preset) {
       if (lock) { if (next.min !== ed.min) next.ownMin = true; if ((next.detail && next.detail.miles) !== (ed.detail && ed.detail.miles)) next.ownMiles = true; }
       const ep = editPoints(ed.member, [before.date, next.date], () => put(next)); close(); render();
       toast('Saved ' + ACT[f.act].icon + ' ' + actLabel(next) + ' · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { put(before); render(); })); return; }
-    const settled = () => { if (preset && preset.onDone) setTimeout(preset.onDone, 400); };
-    const crew = f.crew.slice(), b0 = base(), doLog = (who, second) => { if (second) b0.second = true; if (!who.length) { close(); toast('Nothing new to add'); settled(); return; } let ids; const snap = who.includes(me()) ? celebSnap(me()) : null; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); celebrateLog(snap, g, b0, ids, () => undoLog(ids)); settled();
+    const settled = ids => { if (preset && preset.onDone) setTimeout(() => preset.onDone(ids || []), 400); };
+    const crew = f.crew.slice(), b0 = base(), doLog = (who, second) => { if (second) b0.second = true; if (!who.length) { close(); toast('Nothing new to add'); settled(); return; } let ids; const snap = who.includes(me()) ? celebSnap(me()) : null; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); celebrateLog(snap, g, b0, ids, () => { undoLog(ids); if (preset && preset.onUndo) preset.onUndo(); }); settled(ids);
       if (who.includes(me())) recoveryNudge(b0, ids); };
     // Same activity already on someone's day (e.g. Kat logged the family walk for everyone too)? Ask before counting it twice.
     // The Tread and Bike are solo: two in a day is normal (floor classes: see alreadyHas). Walk, Dog Walk and Hike count as the same outing (Chris, Dec 9, 2026: one of you picks Walk, the other Dog Walk).
@@ -3077,6 +3078,9 @@ function readToPreset(w) {
   if (!date) gaps.push('date'); if (!(w.minutes > 0)) gaps.push('min');
   return { act: w.activity, min: Math.round(w.minutes) || 30, felt: w.felt || 'normal', date: date || AZ.today(), title: w.title || '', detail, gaps, open: true, photo: 'photo' };
 }
+// The record a preset saves as when nothing in it was changed (the log sheet's base(), without the sheet)
+function presetBase(pr) { const d = {}; statKeys(pr.act).forEach(k => { if (pr.detail[k] > 0) d[k] = pr.detail[k]; }); if (pr.detail.cls) d.cls = pr.detail.cls;
+  return { date: pr.date, act: pr.act, min: pr.min, felt: pr.felt, by: me(), dogs: pr.act === 'dogwalk' ? dogs().map(x => x.id) : null, detail: Object.keys(d).length ? d : null, title: pr.title.trim() || null, note: null }; }
 // Several screenshots can show one workout (the top and bottom of its page, or a history list scrolled a little). Two readings from
 // different photos can be the same when nothing on them disagrees; they're joined on their own only with something to go on.
 function readMatch(a, b) {   // 0 different · 1 could be (offer Combine) · 2 the same
@@ -3126,7 +3130,7 @@ function openReader(shared) {
   readPhotos(imgs.map((src, i) => ({ src, n: i })), [], imgs.length);
 }
 // Reads each photo in turn. One that fails doesn't lose the others; closing the sheet stops before the next one is sent.
-async function readPhotos(queue, prior, photos, day) {
+async function readPhotos(queue, prior, photos, day, mine) {
   const parts = [], many = photos > 1, holder = h('div', { class: 'log-body' }), failed = []; let open = true, err = '';
   const closeR = openModal(many ? '📷 Your photos' : '📷 Peloton photo', holder, { onClose: () => { open = false; } });
   for (let i = 0; i < queue.length && open; i++) { const q = queue[i]; let rc = null;
@@ -3137,37 +3141,54 @@ async function readPhotos(queue, prior, photos, day) {
     catch (er) { err = er.message === 'IMAGE' ? 'Could not open that photo.' : aiErr(er); failed.push(Object.assign(q, { why: er.message === 'IMAGE' ? 'could not open it' : 'could not read it' }));
       if (['NO_KEY', 'HTTP_401'].includes(er.message)) { queue.slice(i + 1).forEach(x => failed.push(Object.assign(x, { why: 'not read yet' }))); if (rc) rc.stop(); break; } }
     if (rc) rc.stop(); }
-  if (!open) { if (prior.length) reviewReads({ rows: prior, failed: queue, photos, day }); return; }
+  if (!open) { if (prior.length) reviewReads({ rows: prior, failed: queue, photos, day, mine }); return; }
   closeR(); if (err) toast(err);
   if (!parts.length && !many) { if (!err) toast('No workout found in that photo'); openLog(); return; }
   const rows = prior.concat(readRows(parts)); if (rows.length === 1 && !failed.length) { openLog(readToPreset(rows[0].w)); return; }
-  reviewReads({ rows, failed, photos, day });
+  reviewReads({ rows, failed, photos, day, mine });
 }
 // A photo with no date counts as today (Chris, Jan 2, 2027: "most of these are"); one day box (S.day) moves every undated one together.
 // The list: ✎ opens a workout in the log sheet on top of it, and it's ticked off once saved. Nothing saves from here.
 function reviewReads(S) {
-  const body = h('div', { class: 'log-body' }), left = () => S.rows.filter(r => !r.done && !r.off); let done = false;
+  const body = h('div', { class: 'log-body' }), left = () => S.rows.filter(r => !r.done && !r.off); let done = false, open = true;
   const undated = r => !readDate(r.w), presetOf = r => { const pr = readToPreset(r.w); if (undated(r)) pr.date = S.day || AZ.today(); return pr; };
   const same = r => S.rows.find(x => x !== r && !x.done && !r.done && !x.off && !r.off && S.rows.indexOf(x) < S.rows.indexOf(r) && !(r.split && x.split === r.split) && x.parts.every(p => r.parts.every(q => q.photo !== p.photo)) && readMatch(x.w, r.w) > 0);
+  const mine = S.mine = S.mine || [];   // logged from this list: two 20-minute rides in a day are two rides, not a double
+  const isDupe = pr => all('workout').some(x => !mine.includes(x.id) && x.member === me() && x.date === pr.date && x.act === pr.act && Math.abs(x.min - pr.min) <= 1) || (!isSolo(pr.act) && !!alreadyHas(me(), pr, false, mine));
+  const settle = () => { if (left().length || S.failed.length) draw(); else { done = true; close(); } }, reopen = rs => { rs.forEach(r => { r.done = false; }); if (open) draw(); else reviewReads(S); };
+  // ✓ Log all (Chris, Jan 2, 2027: "if I'm in a hurry I want to log all if they look correct"): everything with nothing left to answer, just for you.
+  // Rows missing minutes, already logged, or maybe the same as another wait in the list for a tap.
+  const ready = () => left().filter(r => { const pr = presetOf(r); return !pr.gaps.includes('min') && !same(r) && !isDupe(pr); });
+  let busy = false;
+  const logAll = async btn => { if (busy) return; busy = true; const asked = ready();
+    if (asked.some(r => !isSolo(presetOf(r).act))) { btn.disabled = true; btn.textContent = 'Checking the pack…'; await freshen(); }   // someone may have just logged one of these for you
+    busy = false; const rs = ready().filter(r => asked.includes(r)); if (!open || !rs.length) { if (open) draw(); return; }
+    const now = Date.now(), ws = rs.map((r, i) => Object.assign({ id: rid('w') + i, type: 'workout', member: me(), group: null, createdAt: now + i }, presetBase(presetOf(r)))), ids = ws.map(x => x.id);
+    const snap = celebSnap(me()), g = gainFor([me()], () => putMany(ws)); mine.push(...ids); rs.forEach(r => { r.done = true; }); settle(); render();
+    celebrateLog(snap, g, ws.length === 1 ? ws[0] : { batch: ws.length, min: ws.reduce((a, x) => a + x.min, 0), act: ws[0].act, date: ws[0].date }, ids, () => { undoLog(ids); reopen(rs); });
+    recoveryNudge(ws.find(x => x.min >= 20 && !ACT[x.act].mind && !ACT[x.act].gentle), ids); };
   const draw = () => { clear(body); const n = S.rows.length;
-    body.appendChild(h('p', { class: 'hint', style: 'font-size:14px;margin-bottom:6px' }, n ? n + ' workout' + (n === 1 ? '' : 's') + (S.photos > 1 ? ' from ' + S.photos + ' photos' : ' on this photo') + '. Tap one to check and log it, or ✕ to skip it.' : 'No workouts found in those photos.'));
+    body.appendChild(h('p', { class: 'hint', style: 'font-size:14px;margin-bottom:6px' }, n ? n + ' workout' + (n === 1 ? '' : 's') + (S.photos > 1 ? ' from ' + S.photos + ' photos' : ' on this photo') + '. Tap one to check or change it, or ✕ to skip it.' : 'No workouts found in those photos.'));
     const nd = left().filter(undated).length;
     if (nd) body.appendChild(h('label', { class: 'rd-date' }, n === 1 ? 'No date on it. Day:' : (nd === n ? 'No dates on these' : 'No date on ' + nd + ' of these') + '. Day:', h('input', { type: 'date', max: AZ.today(), value: S.day || AZ.today(), 'aria-label': 'Day for workouts with no date', onchange: e => { const v = e.target.value; if (v && v <= AZ.today()) setTimeout(() => { S.day = v; draw(); }, 0); } })));
-    S.rows.forEach((r, i) => { const pr = presetOf(r), dupe = !r.done && all('workout').some(x => x.member === me() && x.date === pr.date && x.act === pr.act && Math.abs(x.min - pr.min) <= 1), nm = pr.title || ACT[pr.act].long, twin = same(r);
-      const check = () => openLog(Object.assign(pr, { onDone: () => { r.done = true; if (left().length || S.failed.length) draw(); else { done = true; close(); } } }));
+    S.rows.forEach((r, i) => { const pr = presetOf(r), dupe = !r.done && isDupe(pr), nm = pr.title || ACT[pr.act].long, twin = same(r);
+      const check = () => openLog(Object.assign(pr, { onDone: ids => { r.done = true; mine.push(...ids); settle(); }, onUndo: () => reopen([r]) }));
       body.appendChild(h('div', { class: 'imp-row rd-row' + (r.off ? ' off' : '') + (r.done ? ' done' : '') },
         h('button', { class: 'rd-open', type: 'button', disabled: r.done || r.off ? true : null, 'aria-label': 'Check ' + nm, onclick: check }, h('span', { class: 'act-ico' }, ACT[pr.act].icon),
-          h('span', { class: 'll' }, h('b', null, nm), h('small', null, (r.done && undated(r) ? '' : (pr.date === AZ.today() ? 'Today' : fmtDow(pr.date)) + ' · ') + (pr.gaps.includes('min') ? '' : pr.min + ' min') + (statsLine(pr) ? ' · ' + statsLine(pr) : '')),
+          h('span', { class: 'll' }, h('b', null, nm), h('small', null, [r.done && undated(r) ? '' : pr.date === AZ.today() ? 'Today' : fmtDow(pr.date), pr.gaps.includes('min') ? '' : pr.min + ' min', statsLine(pr)].filter(Boolean).join(' · ')),
             r.done ? null : pr.gaps.includes('min') ? h('small', { class: 'rd-gap' }, '⚠️ No minutes on the photo') : null, dupe ? h('small', { class: 'rd-gap' }, 'Looks already logged') : null)),
         r.done ? h('b', { class: 'rd-ok' }, '✓ Logged') : r.off ? null : h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Check and edit ' + nm, onclick: check }, '✎'),
         r.done ? null : h('button', { class: 'icon-btn', type: 'button', 'aria-label': (r.off ? 'Keep ' : 'Skip ') + nm, onclick: () => { r.off = !r.off; draw(); } }, r.off ? '↺' : '✕')));
       if (!r.done && !r.off && r.parts.length > 1) body.appendChild(h('div', { class: 'rd-note' }, '🤝 Put together from ' + r.parts.length + ' photos', h('button', { class: 'chip-btn', type: 'button', onclick: () => { const key = 's' + Date.now(); S.rows.splice(i, 1, ...r.parts.map(p => ({ parts: [p], w: p.w, split: key }))); draw(); } }, 'They\'re different')));
       else if (twin) body.appendChild(h('div', { class: 'rd-note' }, 'Same as ' + (readToPreset(twin.w).title || ACT[twin.w.activity].long) + '?', h('button', { class: 'chip-btn', type: 'button', onclick: () => { twin.parts = twin.parts.concat(r.parts); twin.w = readJoin2([twin.w, r.w]); S.rows.splice(S.rows.indexOf(r), 1); draw(); } }, '🤝 Combine')));
     });
+    const go = ready().length, rest = left().length - go;
+    if (go) { const b = h('button', { class: 'btn-primary rd-all', type: 'button', onclick: () => logAll(b) }, go === 1 ? '✓ Log ' + (rest ? 'the one that\'s ready' : 'it') : '✓ Log ' + (rest ? 'the ' + go + ' that are ready' : 'all ' + go)); body.appendChild(b);
+      body.appendChild(h('p', { class: 'hint' }, (rest ? (rest === 1 ? 'One needs' : rest + ' need') + ' a look first. ' : '') + 'Logged just for you. To ' + (isPup(me()) ? 'add someone' : 'add a heart rate or someone who joined') + ', tap that one first, or edit it later.')); }
     if (S.failed.length) { body.appendChild(h('div', { class: 'reading-err', role: 'alert' }, h('b', null, '⚠️ ' + S.failed.length + ' photo' + (S.failed.length === 1 ? '' : 's') + ' didn\'t work'), h('div', { class: 'rd-fails' }, S.failed.map(q => h('figure', null, q.img ? h('img', { src: 'data:' + q.img.type + ';base64,' + q.img.data, alt: 'Photo ' + (q.n + 1) }) : h('span', null, '📷'), h('figcaption', null, q.why))))));
       body.appendChild(h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { S.failed = []; if (left().length) draw(); else { done = true; close(); } } }, 'Skip ' + (S.failed.length === 1 ? 'it' : 'them')), h('button', { class: 'btn-primary', type: 'button', onclick: retry }, 'Try again'))); } };
-  const retry = () => { done = true; close(); readPhotos(S.failed, S.rows, S.photos, S.day); };
-  const close = openModal(S.photos > 1 ? '📷 Workouts in your photos' : '📷 Workouts in your photo', body, { onClose: () => { const k = left().length; if (!done && k) toast(k + ' not logged yet', 'Back to the list', () => reviewReads(S)); } });
+  const retry = () => { done = true; close(); readPhotos(S.failed, S.rows, S.photos, S.day, S.mine); };
+  const close = openModal(S.photos > 1 ? '📷 Workouts in your photos' : '📷 Workouts in your photo', body, { onClose: () => { open = false; const k = left().length; if (!done && k) toast(k + ' not logged yet', 'Back to the list', () => reviewReads(S)); } });
   draw();
 }
 
@@ -6273,7 +6294,7 @@ function keepTyping(draw) {
   draw(); const n = cls && document.querySelector(cls); if (n) { n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(s, s); } catch (e) { /* fine */ } scrollTo(0, y); }
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); writeFamResults(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.47 · Jan 2, 2027';
+const APP_VERSION = 'v2.48 · Jan 2, 2027';
 boot();
 
 </script>
