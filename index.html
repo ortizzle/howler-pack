@@ -529,6 +529,10 @@ label.num.missing input { border-style: dashed; border-color: var(--gold); backg
 .ai-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; align-items: center; }
 .ai-row .btn-primary { min-height: 48px; }
 .imp-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.rd-row { padding: 2px 0; } .rd-open { flex: 1; min-width: 0; min-height: 52px; display: flex; gap: 10px; align-items: center; padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; } .rd-open:disabled { cursor: default; } .rd-open .ll b { font-size: 15px; } .rd-row .icon-btn { min-width: 44px; min-height: 44px; } .imp-row.done { opacity: .6; } .rd-ok { color: #2e8b57; white-space: nowrap; }
+.imp-row small.rd-gap { color: #8a5a00; font-weight: 700; } .ck-gap { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: rgba(201,162,39,.16); border: 1px solid rgba(201,162,39,.5); font-size: 14px; font-weight: 600; }
+.rd-date, .rd-note { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 8px 34px; font-size: 14px; color: var(--muted); } .rd-date input { min-height: 44px; padding: 6px 10px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffdf8; font: inherit; color: var(--ink); } .rd-note .chip-btn { min-height: 44px; }
+.rd-fails { display: flex; gap: 8px; overflow-x: auto; margin-top: 6px; } .rd-fails figure { margin: 0; width: 72px; flex: none; text-align: center; } .rd-fails img { width: 48px; height: 64px; object-fit: cover; border-radius: 6px; } .rd-fails figcaption { font-size: 12px; }
 .imp-row.off { opacity: .45; } .imp-row .ll { flex: 1; } .imp-row small { display: block; color: var(--muted); font-size: 12px; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -160%); z-index: 200; background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100% - 32px); transition: transform .25s; box-shadow: 0 6px 24px rgba(0,0,0,.3); display: flex; align-items: center; gap: 12px; }
 .toast.show { transform: translate(-50%, 0); } .toast { width: max-content; } .toast > span { flex: 1 1 auto; min-width: 0; }
@@ -2726,7 +2730,7 @@ function recentPlaces(act) {
 function openLog(preset) {
   const mine = me(), pup = isPup(mine), today = AZ.today(), ed = preset && preset.edit;
   const f = ed ? { act: ed.act, min: ed.min, felt: ed.felt || 'normal', crew: [ed.member], detail: Object.assign({}, ed.detail || {}), open: !!(Object.keys(ed.detail || {}).some(k => k !== 'cls' && k !== 'miles') || ed.note), dogs: (ed.dogs || dogs().map(d => d.id)).slice(), date: ed.date, title: ed.title || '', note: ed.note || '', groupAll: true }
-    : { act: (preset && preset.act) || (pup ? 'tkd' : 'tread'), min: (preset && preset.min) || 30, felt: (preset && preset.felt) || 'normal', crew: preset && preset.crew ? [mine].concat(preset.crew.filter(x => x !== mine)) : [mine], detail: Object.assign({}, (preset && preset.detail) || {}), open: !!(preset && preset.open), photo: (preset && preset.photo) || false, dogs: dogs().map(d => d.id), date: (preset && preset.date) || today, title: (preset && preset.title) || '', note: '', crewTouched: !!(preset && preset.crew), groupAll: true };
+    : { act: (preset && preset.act) || (pup ? 'tkd' : 'tread'), min: (preset && preset.min) || 30, felt: (preset && preset.felt) || 'normal', crew: preset && preset.crew ? [mine].concat(preset.crew.filter(x => x !== mine)) : [mine], detail: Object.assign({}, (preset && preset.detail) || {}), open: !!(preset && preset.open), photo: (preset && preset.photo) || false, gaps: (preset && preset.gaps) || [], dogs: dogs().map(d => d.id), date: (preset && preset.date) || today, title: (preset && preset.title) || '', note: '', crewTouched: !!(preset && preset.crew), groupAll: true };
   // Together activities start with the whole family selected (until someone taps a name)
   const autoCrew = () => { if (ed || f.crewTouched) return; f.crew = [mine]; };   // always starts with just you
   autoCrew();
@@ -2740,13 +2744,14 @@ function openLog(preset) {
   const joinCopy = (id, i, b, group) => bodyless(Object.assign({ id: rid('w') + i, type: 'workout', member: id, group, createdAt: Date.now() }, b, { felt: 'normal', note: null }));
   if (!ed && ACT[f.act] && ACT[f.act].types && !f.detail.cls) f.detail.cls = (preset && preset.cls) || lastCls(f.act);
   const body = h('div', { class: 'log-body' }), preview = h('div', { class: 'log-preview' }), photoStatus = h('div', { class: 'photo-status' });
-  const photoIn = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => { const fl = e.target.files[0]; e.target.value = ''; if (!fl) return;
+  const photoIn = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: async e => { const fls = [...e.target.files], fl = fls[0]; e.target.value = ''; if (!fl) return;
+    if (fls.length > 1) { close(); openReader({ images: fls }); return; }   // several screenshots: read one after another, then one list
     const img = await shrinkImage(fl).catch(() => null), rc = readingCard(img ? 'data:' + img.type + ';base64,' + img.data : null), fail = t => { rc.stop(); clear(photoStatus); photoStatus.appendChild(readingErr(t)); };
     if (!img) { fail('Could not open that photo.'); return; }
     clear(photoStatus); photoStatus.appendChild(rc.el); if (photoStatus.scrollIntoView) photoStatus.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    try { const list = (await readWorkouts(null, img)).filter(w => w.activity !== 'skip' && ACT[w.activity] && w.minutes > 0); rc.stop();
+    try { const list = readable(await readWorkouts(null, img)); rc.stop();
       if (!list.length) { fail('No workout found in that photo.'); return; }
-      const pr = readToPreset(list[0]); Object.assign(f, { act: pr.act, min: pr.min, felt: pr.felt, date: pr.date, title: pr.title || f.title, detail: pr.detail, open: true, photo: 'photo' });
+      const pr = readToPreset(list[0]); Object.assign(f, { act: pr.act, min: pr.min, felt: pr.felt, date: pr.date, title: pr.title || f.title, detail: pr.detail, open: true, photo: 'photo', gaps: pr.gaps });
       if (ACT[f.act].types && !f.detail.cls) f.detail.cls = lastCls(f.act);
       if (list.length > 1) { close(); openReader({ list, src: 'photo' }); return; }   // several workouts: check each in turn
       clear(photoStatus); draw(); } catch (er) { fail(er.message === 'IMAGE' ? 'Could not open that photo.' : aiErr(er)); } } });
@@ -2768,13 +2773,14 @@ function openLog(preset) {
     const ty = ACT[f.act].types && ACT[f.act].types.find(x => x.id === f.detail.cls), card = h('div', { class: 'check-card', role: 'group', 'aria-label': 'Read from your photo' });
     card.appendChild(h('b', { class: 'ck-h' }, '📷 Read from your photo'));
     card.appendChild(h('div', { class: 'hint ck-sub' }, 'Check it, then Log it. Empty boxes weren\'t on the photo: fill in what you have, or leave them.'));
+    if (f.gaps.length) card.appendChild(h('div', { class: 'ck-gap', role: 'note' }, '⚠️ ' + f.gaps.map(g => g === 'date' ? 'No date on the photo, so it says ' + (f.date === today ? 'today' : fmtDow(f.date)) : 'No minutes on the photo, so it says ' + f.min).join('. ') + '. Check it.'));
     card.appendChild(h('div', { class: 'ck-what' }, h('span', { class: 'ck-ico' }, ACT[f.act].icon), h('div', null, h('b', null, ACT[f.act].name + (ty ? ' · ' + ty.name : '')), h('small', null, ACT[f.act].group === 'Peloton' ? 'Peloton' : 'Outside & classes')),
       h('button', { class: 'ck-change', type: 'button', 'aria-expanded': f.pickOpen ? 'true' : 'false', onclick: () => { f.pickOpen = !f.pickOpen; draw(); } }, f.pickOpen ? 'Done ▴' : 'Change ▾')));
     if (f.pickOpen) card.appendChild(actPicker());
     if (ACT[f.act].types) card.appendChild(h('div', { class: 'chips cls-chips' }, ACT[f.act].types.map(t => h('button', { class: 'chip-btn' + (f.detail.cls === t.id ? ' on' : ''), type: 'button', onclick: () => { f.detail.cls = t.id; draw(); } }, t.name))));
     const g = h('div', { class: 'stat-grid' });
-    g.appendChild(h('label', { class: 'num' }, 'Minutes', h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '300', value: f.min, class: 'ck-min', oninput: e => { const v = Math.round(parseFloat(e.target.value)); if (v > 0 && v <= 300) { f.min = v; upd(); } } })));
-    g.appendChild(h('label', { class: 'num' }, 'Date', h('input', { type: 'date', max: today, value: f.date, onchange: e => { if (e.target.value && e.target.value <= today) { f.date = e.target.value; redraw(); } } })));
+    g.appendChild(h('label', { class: 'num' }, 'Minutes', h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '300', value: f.min, class: 'ck-min', oninput: e => { const v = Math.round(parseFloat(e.target.value)); if (v > 0 && v <= 300) { f.min = v; f.gaps = f.gaps.filter(x => x !== 'min'); upd(); } } })));
+    g.appendChild(h('label', { class: 'num' }, 'Date', h('input', { type: 'date', max: today, value: f.date, onchange: e => { if (e.target.value && e.target.value <= today) { f.date = e.target.value; f.gaps = f.gaps.filter(x => x !== 'date'); redraw(); } } })));
     ['miles'].concat(statKeys(f.act).filter(k => k !== 'miles')).filter(k => k !== 'miles' || statKeys(f.act).includes('miles')).forEach(k => { const sf = STAT_FIELDS[k], gap = !(f.detail[k] > 0);
       g.appendChild(h('label', { class: 'num' + (gap ? ' missing' : '') }, sf[0] + ' (' + sf[1] + ')', h('input', { type: 'number', inputmode: 'decimal', step: sf[2], min: '0', value: f.detail[k] || '', placeholder: gap ? 'optional' : '',
         oninput: e => { const v = parseFloat(e.target.value); if (v > 0) f.detail[k] = v; else delete f.detail[k]; upd(); } }))); });
@@ -2791,7 +2797,7 @@ function openLog(preset) {
     const anyAdult = f.crew.some(i => !isPup(i)), check = !!f.photo && !ed;
     if (lock) { drawLocked(anyAdult); return; }
     if (!pup && !ed) {
-      if (!check) body.appendChild(h('button', { class: 'ai-btn photo-btn', type: 'button', onclick: pickPhoto }, '📷 Fill from a Peloton photo'));
+      if (!check) body.appendChild(h('button', { class: 'ai-btn photo-btn', type: 'button', onclick: pickPhoto }, '📷 Fill from Peloton photos'));
       body.appendChild(photoIn); body.appendChild(photoStatus);
       if (check) { drawCheck();  }
     }
@@ -2947,7 +2953,8 @@ function openLog(preset) {
       if (lock) { if (next.min !== ed.min) next.ownMin = true; if ((next.detail && next.detail.miles) !== (ed.detail && ed.detail.miles)) next.ownMiles = true; }
       const ep = editPoints(ed.member, [before.date, next.date], () => put(next)); close(); render();
       toast('Saved ' + ACT[f.act].icon + ' ' + actLabel(next) + ' · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { put(before); render(); })); return; }
-    const crew = f.crew.slice(), b0 = base(), doLog = (who, second) => { if (second) b0.second = true; if (!who.length) { close(); toast('Nothing new to add'); return; } let ids; const snap = who.includes(me()) ? celebSnap(me()) : null; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); celebrateLog(snap, g, b0, ids, () => undoLog(ids)); if (preset && preset.onDone) setTimeout(preset.onDone, 400);
+    const settled = () => { if (preset && preset.onDone) setTimeout(preset.onDone, 400); };
+    const crew = f.crew.slice(), b0 = base(), doLog = (who, second) => { if (second) b0.second = true; if (!who.length) { close(); toast('Nothing new to add'); settled(); return; } let ids; const snap = who.includes(me()) ? celebSnap(me()) : null; const g = gainFor(who, () => { ids = logGroup(who, b0); }); close(); render(); celebrateLog(snap, g, b0, ids, () => undoLog(ids)); settled();
       if (who.includes(me())) recoveryNudge(b0, ids); };
     // Same activity already on someone's day (e.g. Kat logged the family walk for everyone too)? Ask before counting it twice.
     // The Tread and Bike are solo: two in a day is normal (floor classes: see alreadyHas). Walk, Dog Walk and Hike count as the same outing (Chris, Dec 9, 2026: one of you picks Walk, the other Dog Walk).
@@ -2969,7 +2976,7 @@ function openLog(preset) {
       return h('div', { class: 'use-mine' }, far ? h('p', { class: 'hint warn' }, 'Your ' + b0.min + ' min is more than double the ' + orig + ' min already logged. A different ' + ACT[b0.act].long.toLowerCase() + '? Tap A new one.') : null,
         h('button', { class: 'btn-primary', type: 'button', onclick: () => { dclose(); const w = x.w, miles = b0.detail && b0.detail.miles, d = Object.assign({}, w.detail || {}); if (miles) d.miles = miles;
           const next = Object.assign({}, w, { min: b0.min, ownMin: true, detail: Object.keys(d).length ? d : null }, miles ? { ownMiles: true } : {});
-          const ep = editPoints(me(), [w.date], () => put(next)); if (fresh.length) doLog(fresh); else { close(); render(); toast('Your time is now ' + b0.min + ' min · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { put(w); render(); })); } } },
+          const ep = editPoints(me(), [w.date], () => put(next)); if (fresh.length) doLog(fresh); else { close(); render(); settled(); toast('Your time is now ' + b0.min + ' min · ' + ep.text, 'See points', () => openEditPoints(ep, next, () => { put(w); render(); })); } } },
           'Same ' + (x.w.act === b0.act ? ACT[b0.act].long.toLowerCase() : 'outing') + ' · use my ' + b0.min + ' min' + (fresh.length ? ' (and log ' + fresh.map(i => M(i).name).join(' & ') + ')' : '')));
     }
     const dclose = openModal('🐾 Already logged?', dbody);
@@ -3050,7 +3057,7 @@ function readerPrompt(text) {
   return 'Extract every workout from this ' + (text ? 'text' : 'screenshot') + ' (usually a Peloton or fitness-app summary). Map each to one activity id: ' +
     ACTIVITIES.map(a => a.id + ' (' + a.long + ')').join(', ') + '. Peloton cycling = bike; Peloton running, walking or hiking = tread; Tread or Bike Bootcamp = tread or bike with cls bootcamp; also set cls for every tread or bike class (a Low Impact ride = lowimpact); stretching = stretch; meditation = meditate; anything that is not exercise = skip. ' +
     'Fill every number field by reading each labeled tile, exactly as shown: AVG SPEED (mph), AVG INCLINE (incline), AVG OUTPUT (watts), TOTAL OUTPUT (kj), AVG CADENCE, AVG RESISTANCE, DISTANCE (miles), ELEVATION (elev), CALORIES (kcal), heart rate Avg (hr) and Best or Max (hrMax). These tiles apply to Tread workouts as well as rides. Use null only for a number that is not on screen; never estimate. Ignore leaderboard rank, achievements, strive score and pace (pace is not speed). ' +
-    'On a Peloton workout page the large name at the top is the member\'s username, never the class: use the class name if it is visible, otherwise a short plain title such as "Tread walk" or "Low Impact Ride". Minutes: the class length, or the last mark on the workout timeline (a timeline running 0 to 30 means 30). A Tread class under 4.5 mph is a walk (or a hike if it says so). Set felt only if the person says how it felt. Today is ' + AZ.today() + '.' +
+    'On a Peloton workout page the large name at the top is the member\'s username, never the class: use the class name if it is visible, otherwise a short plain title such as "Tread walk" or "Low Impact Ride". Minutes: the class length, or the last mark on the workout timeline (a timeline running 0 to 30 means 30). A Tread class under 4.5 mph is a walk (or a hike if it says so). Use 0 for minutes that are not shown, never a guess. Set felt only if the person says how it felt. Today is ' + AZ.today() + '. Date: only if the screen shows one ("Yesterday" and weekdays count; with no year shown, use the most recent such date), otherwise null.' +
     (text ? '\n\n<workout_text>\n' + text + '\n</workout_text>' : '');
 }
 async function readWorkouts(text, image) {
@@ -3058,22 +3065,43 @@ async function readWorkouts(text, image) {
   const txt = await claude({ output_config: { effort: image ? 'medium' : 'low', format: { type: 'json_schema', schema: WORKOUT_SCHEMA } }, messages: [{ role: 'user', content }] });
   return (JSON.parse(txt).workouts || []);
 }
+// What the reader found that could be a workout. Minutes can be missing (the lower half of a long page), so a number is enough.
+function readable(list) { return list.filter(w => w.activity !== 'skip' && ACT[w.activity] && (w.minutes > 0 || Object.keys(STAT_FIELDS).some(k => w[k] > 0))); }
+// The date on the photo, or null. "Dec 28" read in January can come back as this year's: step it back instead of calling it today.
+function readDate(w) { const d = w.date || '', today = AZ.today(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null; if (d <= today) return d;
+  const y = (+d.slice(0, 4) - 1) + d.slice(4); return y <= today && daysBetween(y, today) < 200 ? y : null; }
 // One reader result → a log-sheet preset, so every photo is checked (and editable) before it's saved (Chris, Dec 3, 2026)
 function readToPreset(w) {
-  const today = AZ.today(), detail = {}; Object.keys(STAT_FIELDS).forEach(k => { if (w[k] > 0) detail[k] = w[k]; });
+  const date = readDate(w), detail = {}, gaps = []; Object.keys(STAT_FIELDS).forEach(k => { if (w[k] > 0) detail[k] = w[k]; });
   if (ACT[w.activity].types && ACT[w.activity].types.some(ty => ty.id === w.cls)) detail.cls = w.cls;
-  return { act: w.activity, min: Math.round(w.minutes), felt: w.felt || 'normal', date: /^\d{4}-\d{2}-\d{2}$/.test(w.date || '') && w.date <= today ? w.date : today, title: w.title || '', detail, open: true, photo: 'photo' };
+  if (!date) gaps.push('date'); if (!(w.minutes > 0)) gaps.push('min');
+  return { act: w.activity, min: Math.round(w.minutes) || 30, felt: w.felt || 'normal', date: date || AZ.today(), title: w.title || '', detail, gaps, open: true, photo: 'photo' };
 }
+// Several screenshots can show one workout (the top and bottom of its page, or a history list scrolled a little). Two readings from
+// different photos can be the same when nothing on them disagrees; they're joined on their own only with something to go on.
+function readMatch(a, b) {   // 0 different · 1 could be (offer Combine) · 2 the same
+  if (a.activity !== b.activity || (a.cls && b.cls && a.cls !== b.cls)) return 0;
+  const da = readDate(a), db = readDate(b); if (da && db && da !== db) return 0;
+  if (a.minutes > 0 && b.minutes > 0 && Math.abs(a.minutes - b.minutes) > 1) return 0;
+  const both = Object.keys(STAT_FIELDS).filter(k => a[k] > 0 && b[k] > 0); if (both.some(k => Math.abs(a[k] - b[k]) > Math.max(a[k], b[k]) * .01 + .001)) return 0;
+  const tt = x => (x.title || '').trim().toLowerCase();
+  return both.length || (tt(a) && tt(a) === tt(b)) ? 2 : 1;
+}
+function readJoin2(ps) { const o = Object.assign({}, ps[0]); ps.slice(1).forEach(w => { Object.keys(STAT_FIELDS).concat('minutes').forEach(k => { if (!(o[k] > 0) && w[k] > 0) o[k] = w[k]; });
+  if (!readDate(o)) o.date = w.date; if (!o.cls) o.cls = w.cls; if (!o.felt) o.felt = w.felt; if ((w.title || '').length > (o.title || '').length) o.title = w.title; }); return o; }
+// [{ w, photo }] → one row per workout: { parts, w }. Two workouts on the same photo are never joined.
+function readRows(parts) { const rows = []; parts.forEach(p => { const r = rows.find(x => x.parts.every(q => q.photo !== p.photo) && readMatch(x.w, p.w) === 2); if (r) { r.parts.push(p); r.w = readJoin2(r.parts.map(q => q.w)); } else rows.push({ parts: [p], w: p.w }); });
+  return rows.sort((a, b) => (readDate(a.w) || '9') < (readDate(b.w) || '9') ? -1 : (readDate(a.w) || '9') > (readDate(b.w) || '9') ? 1 : 0); }
 function photoFound(f) {   // "Found: …" / "Not on the photo: …" for the activity's own numbers
   const keys = ['miles'].concat(statKeys(f.act).filter(k => k !== 'miles')), name = k => STAT_FIELDS[k][0].replace(/^Avg /, '').replace(' (device)', '').toLowerCase();
   return { got: keys.filter(k => f.detail[k] > 0).map(k => name(k) + ' ' + f.detail[k] + (STAT_FIELDS[k][1] === '%' ? '%' : ' ' + STAT_FIELDS[k][1])), miss: keys.filter(k => !(f.detail[k] > 0)).map(name) };
 }
 // A photo being read is easy to spot (Chris, Dec 7, 2026: "bold in crimson or something clever"): a crimson card with
 // a thumbnail of the photo, a gold line sweeping over it, what's being read and the seconds so far.
-function readingCard(src) {
+function readingCard(src, label) {
   const steps = ['Finding the workout…', 'Reading each tile…', 'Checking minutes and output…', 'Almost there…'], msg = h('b', { class: 'rd-msg' }, steps[0]), secs = h('small', { class: 'rd-s' }, 'Usually 10–30 seconds');
   const el = h('div', { class: 'reading', role: 'status', 'aria-live': 'polite' }, h('div', { class: 'rd-thumb' }, src ? h('img', { src, alt: '' }) : h('span', null, '📷'), h('i', { class: 'rd-scan' })),
-    h('div', { class: 'rd-t' }, h('span', { class: 'rd-k' }, '📷 READING YOUR PHOTO'), msg, secs));
+    h('div', { class: 'rd-t' }, h('span', { class: 'rd-k' }, label || '📷 READING YOUR PHOTO'), msg, secs));
   const t0 = Date.now(), iv = setInterval(() => { const s_ = Math.round((Date.now() - t0) / 1000); if (s_ > 3 && !el.isConnected) { clearInterval(iv); return; }
     msg.textContent = steps[Math.min(steps.length - 1, Math.floor(s_ / 6))]; secs.textContent = s_ + ' s' + (s_ >= 30 ? ' · a busy photo can take up to a minute' : ''); }, 1000);
   return { el, stop: () => clearInterval(iv) };
@@ -3085,27 +3113,59 @@ function shrinkImage(blob) {
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok({ type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); };
     img.onerror = () => bad(new Error('IMAGE')); img.src = url; });
 }
-// The photo reader: a screenshot shared from the Peloton app, or a photo with several workouts. Pasting text was dropped
-// (Chris, Dec 3, 2026: "just have importing from a photo"); one workout always lands in the log sheet to check before saving.
+// The photo reader: screenshots shared from the Peloton app or the gallery, or picked together in the log sheet. Pasting text was dropped
+// (Chris, Dec 3, 2026: "just have importing from a photo"). One workout lands in the log sheet; several land in a list (v2.46, Chris,
+// Jan 2, 2027: "can the app take multiple imports from my screenshots at once?"), and each still opens in the sheet before it's saved.
+const READ_MAX = 10;
 function openReader(shared) {
-  if (shared && shared.list) { review(shared.list); return; }
-  if (!shared || !shared.image) { openLog(); return; }   // a text-only share: nothing to read, so just open the log sheet
+  if (shared && shared.list) { reviewReads({ rows: readRows(shared.list.map(w => ({ w, photo: 0 }))), failed: [], photos: 1 }); return; }
+  let imgs = (shared && (shared.images || (shared.image ? [shared.image] : []))) || [];
+  if (!imgs.length) { openLog(); return; }   // a text-only share: nothing to read, so just open the log sheet
   if (!getKey()) { toast('Reading photos needs a Claude key: Settings ⚙️'); openLog(); return; }
-  const rc = readingCard('data:' + (shared.image.type || 'image/jpeg') + ';base64,' + shared.image.data), closeR = openModal('📷 Peloton photo', h('div', { class: 'log-body' }, rc.el));
-  readWorkouts(null, shared.image).then(list => { rc.stop(); closeR(); review(list.filter(w => w.activity !== 'skip' && ACT[w.activity] && w.minutes > 0)); }, er => { rc.stop(); closeR(); toast(aiErr(er)); });
-  function review(list) {
-    if (!list.length) { toast('No workout found in that photo'); openLog(); return; }
-    if (list.length === 1) { openLog(readToPreset(list[0])); return; }
-    const body = h('div', { class: 'log-body' }), rows = list.map(w => ({ w, keep: true })), listEl = h('div');
-    body.appendChild(h('p', { class: 'hint', style: 'font-size:14px;margin-bottom:6px' }, 'This photo has ' + list.length + ' workouts. Tap ✎ to check each one before it\'s saved, or ✕ to skip one.'));
-    const drawRows = () => { clear(listEl); rows.forEach(r => { const pr = readToPreset(r.w), dupe = all('workout').some(x => x.member === me() && x.date === pr.date && x.act === pr.act && x.min === pr.min);
-      listEl.appendChild(h('div', { class: 'imp-row' + (r.keep ? '' : ' off') }, h('span', { class: 'act-ico' }, ACT[pr.act].icon),
-        h('span', { class: 'll' }, pr.title || ACT[pr.act].long, h('small', null, fmtShort(pr.date) + ' · ' + pr.min + ' min' + (statsLine(pr) ? ' · ' + statsLine(pr) : '') + (dupe ? ' · looks already logged' : ''))),
-        r.keep ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Check and edit', onclick: () => { const rest = rows.filter(x => x !== r && x.keep).map(x => x.w); close(); openLog(Object.assign(pr, { onDone: rest.length ? () => openReader({ list: rest }) : null })); } }, '✎') : null,
-        h('button', { class: 'icon-btn', type: 'button', 'aria-label': r.keep ? 'Skip' : 'Keep', onclick: () => { r.keep = !r.keep; drawRows(); } }, r.keep ? '✕' : '↺'))); }); };
-    drawRows(); body.appendChild(listEl);
-    const close = openModal('📷 Workouts in your photo', body);
-  }
+  if (imgs.length > READ_MAX) { toast('Reading the first ' + READ_MAX + ' of ' + imgs.length + '. Add the rest after.'); imgs = imgs.slice(0, READ_MAX); }
+  readPhotos(imgs.map((src, i) => ({ src, n: i })), [], imgs.length);
+}
+// Reads each photo in turn. One that fails doesn't lose the others; closing the sheet stops before the next one is sent.
+async function readPhotos(queue, prior, photos) {
+  const parts = [], many = photos > 1, holder = h('div', { class: 'log-body' }), failed = []; let open = true, err = '';
+  const closeR = openModal(many ? '📷 Your photos' : '📷 Peloton photo', holder, { onClose: () => { open = false; } });
+  for (let i = 0; i < queue.length && open; i++) { const q = queue[i]; let rc = null;
+    try { q.img = q.img || (q.src.data ? q.src : await shrinkImage(q.src)); if (!open) break;
+      rc = readingCard('data:' + (q.img.type || 'image/jpeg') + ';base64,' + q.img.data, queue.length > 1 ? '📷 READING ' + (i + 1) + ' OF ' + queue.length : null); clear(holder).appendChild(rc.el);
+      if (queue.length > 1) holder.appendChild(h('p', { class: 'hint' }, 'You\'ll check each workout before anything is saved.'));
+      const got = readable(await readWorkouts(null, q.img)); got.forEach(w => parts.push({ w, photo: q.n })); if (!got.length) failed.push(Object.assign(q, { why: 'no workout found' })); }
+    catch (er) { err = er.message === 'IMAGE' ? 'Could not open that photo.' : aiErr(er); failed.push(Object.assign(q, { why: er.message === 'IMAGE' ? 'could not open it' : 'could not read it' }));
+      if (['NO_KEY', 'HTTP_401'].includes(er.message)) { queue.slice(i + 1).forEach(x => failed.push(Object.assign(x, { why: 'not read yet' }))); if (rc) rc.stop(); break; } }
+    if (rc) rc.stop(); }
+  if (!open) { if (prior.length) reviewReads({ rows: prior, failed: queue, photos }); return; }
+  closeR(); if (err) toast(err);
+  if (!parts.length && !many) { if (!err) toast('No workout found in that photo'); openLog(); return; }
+  const rows = prior.concat(readRows(parts)); if (rows.length === 1 && !failed.length) { openLog(readToPreset(rows[0].w)); return; }
+  reviewReads({ rows, failed, photos });
+}
+// The list: ✎ opens a workout in the log sheet on top of it, and it's ticked off once saved. Nothing saves from here.
+function reviewReads(S) {
+  const body = h('div', { class: 'log-body' }), left = () => S.rows.filter(r => !r.done && !r.off); let done = false;
+  const same = r => S.rows.find(x => x !== r && !x.done && !r.done && !x.off && !r.off && S.rows.indexOf(x) < S.rows.indexOf(r) && !(r.split && x.split === r.split) && x.parts.every(p => r.parts.every(q => q.photo !== p.photo)) && readMatch(x.w, r.w) > 0);
+  const draw = () => { clear(body); const n = S.rows.length;
+    body.appendChild(h('p', { class: 'hint', style: 'font-size:14px;margin-bottom:6px' }, n ? n + ' workout' + (n === 1 ? '' : 's') + (S.photos > 1 ? ' from ' + S.photos + ' photos' : ' on this photo') + '. Tap one to check and log it, or ✕ to skip it.' : 'No workouts found in those photos.'));
+    S.rows.forEach((r, i) => { const pr = readToPreset(r.w), dupe = !r.done && all('workout').some(x => x.member === me() && x.date === pr.date && x.act === pr.act && Math.abs(x.min - pr.min) <= 1), nm = pr.title || ACT[pr.act].long, twin = same(r);
+      const check = () => openLog(Object.assign(pr, { onDone: () => { r.done = true; if (left().length || S.failed.length) draw(); else { done = true; close(); } } }));
+      body.appendChild(h('div', { class: 'imp-row rd-row' + (r.off ? ' off' : '') + (r.done ? ' done' : '') },
+        h('button', { class: 'rd-open', type: 'button', disabled: r.done || r.off ? true : null, 'aria-label': 'Check ' + nm, onclick: check }, h('span', { class: 'act-ico' }, ACT[pr.act].icon),
+          h('span', { class: 'll' }, h('b', null, nm), h('small', null, (pr.gaps.includes('date') ? '' : fmtDow(pr.date) + ' · ') + (pr.gaps.includes('min') ? '' : pr.min + ' min') + (statsLine(pr) ? ' · ' + statsLine(pr) : '')),
+            r.done ? null : pr.gaps.map(g => h('small', { class: 'rd-gap' }, g === 'date' ? '⚠️ No date on the photo' : '⚠️ No minutes on the photo')), dupe ? h('small', { class: 'rd-gap' }, 'Looks already logged') : null)),
+        r.done ? h('b', { class: 'rd-ok' }, '✓ Logged') : r.off ? null : h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Check and edit ' + nm, onclick: check }, '✎'),
+        r.done ? null : h('button', { class: 'icon-btn', type: 'button', 'aria-label': (r.off ? 'Keep ' : 'Skip ') + nm, onclick: () => { r.off = !r.off; draw(); } }, r.off ? '↺' : '✕')));
+      if (!r.done && !r.off && pr.gaps.includes('date')) body.appendChild(h('label', { class: 'rd-date' }, 'What day?', h('input', { type: 'date', max: AZ.today(), 'aria-label': 'Day of ' + nm, onchange: e => { const v = e.target.value; if (v && v <= AZ.today()) setTimeout(() => { r.w = Object.assign({}, r.w, { date: v }); draw(); }, 0); } })));
+      if (!r.done && !r.off && r.parts.length > 1) body.appendChild(h('div', { class: 'rd-note' }, '🤝 Put together from ' + r.parts.length + ' photos', h('button', { class: 'chip-btn', type: 'button', onclick: () => { const key = 's' + Date.now(); S.rows.splice(i, 1, ...r.parts.map(p => ({ parts: [p], w: p.w, split: key }))); draw(); } }, 'They\'re different')));
+      else if (twin) body.appendChild(h('div', { class: 'rd-note' }, 'Same as ' + (readToPreset(twin.w).title || ACT[twin.w.activity].long) + '?', h('button', { class: 'chip-btn', type: 'button', onclick: () => { twin.parts = twin.parts.concat(r.parts); twin.w = readJoin2([twin.w, r.w]); S.rows.splice(S.rows.indexOf(r), 1); draw(); } }, '🤝 Combine')));
+    });
+    if (S.failed.length) { body.appendChild(h('div', { class: 'reading-err', role: 'alert' }, h('b', null, '⚠️ ' + S.failed.length + ' photo' + (S.failed.length === 1 ? '' : 's') + ' didn\'t work'), h('div', { class: 'rd-fails' }, S.failed.map(q => h('figure', null, q.img ? h('img', { src: 'data:' + q.img.type + ';base64,' + q.img.data, alt: 'Photo ' + (q.n + 1) }) : h('span', null, '📷'), h('figcaption', null, q.why))))));
+      body.appendChild(h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { S.failed = []; if (left().length) draw(); else { done = true; close(); } } }, 'Skip ' + (S.failed.length === 1 ? 'it' : 'them')), h('button', { class: 'btn-primary', type: 'button', onclick: retry }, 'Try again'))); } };
+  const retry = () => { done = true; close(); readPhotos(S.failed, S.rows, S.photos); };
+  const close = openModal(S.photos > 1 ? '📷 Workouts in your photos' : '📷 Workouts in your photo', body, { onClose: () => { const k = left().length; if (!done && k) toast(k + ' not logged yet', 'Back to the list', () => reviewReads(S)); } });
+  draw();
 }
 
 // ───────────────────────── Peloton CSV import (free: onepeloton.com → Profile → Workouts → Download Workouts)
@@ -6094,8 +6154,9 @@ async function handleShare() {
   history.replaceState(null, '', location.pathname + location.hash);
   try {
     const c = await caches.open('pack-share'), imgRes = await c.match('shared-image'), txtRes = await c.match('shared-text');
-    const shared = {}; if (txtRes) shared.text = (await txtRes.text()).trim(); if (imgRes) shared.image = await shrinkImage(await imgRes.blob());
-    await c.delete('shared-image'); await c.delete('shared-text');
+    const shared = {}; if (txtRes) shared.text = (await txtRes.text()).trim(); if (imgRes) shared.image = await imgRes.blob();
+    if (shared.image) { shared.images = [shared.image]; for (let i = 1, x; (x = await c.match('shared-image-' + i)); i++) shared.images.push(await x.blob()); }   // several at once (v2.46)
+    for (const k of await c.keys()) await c.delete(k);
     if ((shared.text || shared.image) && me()) openReader(shared);
   } catch (e) { toast('Could not read what was shared.'); }
 }
@@ -6209,7 +6270,7 @@ function keepTyping(draw) {
   draw(); const n = cls && document.querySelector(cls); if (n) { n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(s, s); } catch (e) { /* fine */ } scrollTo(0, y); }
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); writeFamResults(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.45 · Jan 1, 2027';
+const APP_VERSION = 'v2.46 · Jan 2, 2027';
 boot();
 
 </script>

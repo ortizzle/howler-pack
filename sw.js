@@ -26,8 +26,10 @@ self.addEventListener('fetch', e => {
 async function receiveShare(req) {
   try {
     const form = await req.formData(), c = await caches.open('pack-share');
-    const file = form.get('image'), text = [form.get('title'), form.get('text'), form.get('url')].filter(Boolean).join('\n');
-    if (file && file.size) await c.put('shared-image', new Response(file, { headers: { 'Content-Type': file.type || 'image/jpeg' } }));
+    const files = form.getAll('image').filter(f => f && f.size), text = [form.get('title'), form.get('text'), form.get('url')].filter(Boolean).join('\n');
+    for (const k of await c.keys()) await c.delete(k);
+    // several screenshots at once: shared-image, shared-image-1, shared-image-2…
+    for (let i = 0; i < files.length; i++) await c.put('shared-image' + (i ? '-' + i : ''), new Response(files[i], { headers: { 'Content-Type': files[i].type || 'image/jpeg' } }));
     if (text) await c.put('shared-text', new Response(text));
   } catch (e) { /* fall through to the app */ }
   return Response.redirect('./?share=1', 303);
