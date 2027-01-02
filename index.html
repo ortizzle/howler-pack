@@ -531,7 +531,7 @@ label.num.missing input { border-style: dashed; border-color: var(--gold); backg
 .imp-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .rd-row { padding: 2px 0; } .rd-open { flex: 1; min-width: 0; min-height: 52px; display: flex; gap: 10px; align-items: center; padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; } .rd-open:disabled { cursor: default; } .rd-open .ll b { font-size: 15px; } .rd-row .icon-btn { min-width: 44px; min-height: 44px; } .imp-row.done { opacity: .6; } .rd-ok { color: #2e8b57; white-space: nowrap; }
 .imp-row small.rd-gap { color: #8a5a00; font-weight: 700; } .ck-gap { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: rgba(201,162,39,.16); border: 1px solid rgba(201,162,39,.5); font-size: 14px; font-weight: 600; }
-.rd-date, .rd-note { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 8px 34px; font-size: 14px; color: var(--muted); } .rd-date input { min-height: 44px; padding: 6px 10px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffdf8; font: inherit; color: var(--ink); } .rd-note .chip-btn { min-height: 44px; }
+.rd-date, .rd-note { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 8px 34px; font-size: 14px; color: var(--muted); } .rd-date { margin-left: 0; } .rd-date input { min-height: 44px; padding: 6px 10px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffdf8; font: inherit; color: var(--ink); } .rd-note .chip-btn { min-height: 44px; }
 .rd-fails { display: flex; gap: 8px; overflow-x: auto; margin-top: 6px; } .rd-fails figure { margin: 0; width: 72px; flex: none; text-align: center; } .rd-fails img { width: 48px; height: 64px; object-fit: cover; border-radius: 6px; } .rd-fails figcaption { font-size: 12px; }
 .imp-row.off { opacity: .45; } .imp-row .ll { flex: 1; } .imp-row small { display: block; color: var(--muted); font-size: 12px; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -160%); z-index: 200; background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100% - 32px); transition: transform .25s; box-shadow: 0 6px 24px rgba(0,0,0,.3); display: flex; align-items: center; gap: 12px; }
@@ -2773,7 +2773,7 @@ function openLog(preset) {
     const ty = ACT[f.act].types && ACT[f.act].types.find(x => x.id === f.detail.cls), card = h('div', { class: 'check-card', role: 'group', 'aria-label': 'Read from your photo' });
     card.appendChild(h('b', { class: 'ck-h' }, '📷 Read from your photo'));
     card.appendChild(h('div', { class: 'hint ck-sub' }, 'Check it, then Log it. Empty boxes weren\'t on the photo: fill in what you have, or leave them.'));
-    if (f.gaps.length) card.appendChild(h('div', { class: 'ck-gap', role: 'note' }, '⚠️ ' + f.gaps.map(g => g === 'date' ? 'No date on the photo, so it says ' + (f.date === today ? 'today' : fmtDow(f.date)) : 'No minutes on the photo, so it says ' + f.min).join('. ') + '. Check it.'));
+    if (f.gaps.length) card.appendChild(h('div', { class: 'ck-gap', role: 'note' }, f.gaps.map(g => g === 'date' ? '📅 No date on the photo, so it says ' + (f.date === today ? 'today' : fmtDow(f.date)) + '.' : '⚠️ No minutes on the photo, so it says ' + f.min + '. Check it.').join(' ')));
     card.appendChild(h('div', { class: 'ck-what' }, h('span', { class: 'ck-ico' }, ACT[f.act].icon), h('div', null, h('b', null, ACT[f.act].name + (ty ? ' · ' + ty.name : '')), h('small', null, ACT[f.act].group === 'Peloton' ? 'Peloton' : 'Outside & classes')),
       h('button', { class: 'ck-change', type: 'button', 'aria-expanded': f.pickOpen ? 'true' : 'false', onclick: () => { f.pickOpen = !f.pickOpen; draw(); } }, f.pickOpen ? 'Done ▴' : 'Change ▾')));
     if (f.pickOpen) card.appendChild(actPicker());
@@ -3126,7 +3126,7 @@ function openReader(shared) {
   readPhotos(imgs.map((src, i) => ({ src, n: i })), [], imgs.length);
 }
 // Reads each photo in turn. One that fails doesn't lose the others; closing the sheet stops before the next one is sent.
-async function readPhotos(queue, prior, photos) {
+async function readPhotos(queue, prior, photos, day) {
   const parts = [], many = photos > 1, holder = h('div', { class: 'log-body' }), failed = []; let open = true, err = '';
   const closeR = openModal(many ? '📷 Your photos' : '📷 Peloton photo', holder, { onClose: () => { open = false; } });
   for (let i = 0; i < queue.length && open; i++) { const q = queue[i]; let rc = null;
@@ -3137,33 +3137,36 @@ async function readPhotos(queue, prior, photos) {
     catch (er) { err = er.message === 'IMAGE' ? 'Could not open that photo.' : aiErr(er); failed.push(Object.assign(q, { why: er.message === 'IMAGE' ? 'could not open it' : 'could not read it' }));
       if (['NO_KEY', 'HTTP_401'].includes(er.message)) { queue.slice(i + 1).forEach(x => failed.push(Object.assign(x, { why: 'not read yet' }))); if (rc) rc.stop(); break; } }
     if (rc) rc.stop(); }
-  if (!open) { if (prior.length) reviewReads({ rows: prior, failed: queue, photos }); return; }
+  if (!open) { if (prior.length) reviewReads({ rows: prior, failed: queue, photos, day }); return; }
   closeR(); if (err) toast(err);
   if (!parts.length && !many) { if (!err) toast('No workout found in that photo'); openLog(); return; }
   const rows = prior.concat(readRows(parts)); if (rows.length === 1 && !failed.length) { openLog(readToPreset(rows[0].w)); return; }
-  reviewReads({ rows, failed, photos });
+  reviewReads({ rows, failed, photos, day });
 }
+// A photo with no date counts as today (Chris, Jan 2, 2027: "most of these are"); one day box (S.day) moves every undated one together.
 // The list: ✎ opens a workout in the log sheet on top of it, and it's ticked off once saved. Nothing saves from here.
 function reviewReads(S) {
   const body = h('div', { class: 'log-body' }), left = () => S.rows.filter(r => !r.done && !r.off); let done = false;
+  const undated = r => !readDate(r.w), presetOf = r => { const pr = readToPreset(r.w); if (undated(r)) pr.date = S.day || AZ.today(); return pr; };
   const same = r => S.rows.find(x => x !== r && !x.done && !r.done && !x.off && !r.off && S.rows.indexOf(x) < S.rows.indexOf(r) && !(r.split && x.split === r.split) && x.parts.every(p => r.parts.every(q => q.photo !== p.photo)) && readMatch(x.w, r.w) > 0);
   const draw = () => { clear(body); const n = S.rows.length;
     body.appendChild(h('p', { class: 'hint', style: 'font-size:14px;margin-bottom:6px' }, n ? n + ' workout' + (n === 1 ? '' : 's') + (S.photos > 1 ? ' from ' + S.photos + ' photos' : ' on this photo') + '. Tap one to check and log it, or ✕ to skip it.' : 'No workouts found in those photos.'));
-    S.rows.forEach((r, i) => { const pr = readToPreset(r.w), dupe = !r.done && all('workout').some(x => x.member === me() && x.date === pr.date && x.act === pr.act && Math.abs(x.min - pr.min) <= 1), nm = pr.title || ACT[pr.act].long, twin = same(r);
+    const nd = left().filter(undated).length;
+    if (nd) body.appendChild(h('label', { class: 'rd-date' }, n === 1 ? 'No date on it. Day:' : (nd === n ? 'No dates on these' : 'No date on ' + nd + ' of these') + '. Day:', h('input', { type: 'date', max: AZ.today(), value: S.day || AZ.today(), 'aria-label': 'Day for workouts with no date', onchange: e => { const v = e.target.value; if (v && v <= AZ.today()) setTimeout(() => { S.day = v; draw(); }, 0); } })));
+    S.rows.forEach((r, i) => { const pr = presetOf(r), dupe = !r.done && all('workout').some(x => x.member === me() && x.date === pr.date && x.act === pr.act && Math.abs(x.min - pr.min) <= 1), nm = pr.title || ACT[pr.act].long, twin = same(r);
       const check = () => openLog(Object.assign(pr, { onDone: () => { r.done = true; if (left().length || S.failed.length) draw(); else { done = true; close(); } } }));
       body.appendChild(h('div', { class: 'imp-row rd-row' + (r.off ? ' off' : '') + (r.done ? ' done' : '') },
         h('button', { class: 'rd-open', type: 'button', disabled: r.done || r.off ? true : null, 'aria-label': 'Check ' + nm, onclick: check }, h('span', { class: 'act-ico' }, ACT[pr.act].icon),
-          h('span', { class: 'll' }, h('b', null, nm), h('small', null, (pr.gaps.includes('date') ? '' : fmtDow(pr.date) + ' · ') + (pr.gaps.includes('min') ? '' : pr.min + ' min') + (statsLine(pr) ? ' · ' + statsLine(pr) : '')),
-            r.done ? null : pr.gaps.map(g => h('small', { class: 'rd-gap' }, g === 'date' ? '⚠️ No date on the photo' : '⚠️ No minutes on the photo')), dupe ? h('small', { class: 'rd-gap' }, 'Looks already logged') : null)),
+          h('span', { class: 'll' }, h('b', null, nm), h('small', null, (r.done && undated(r) ? '' : (pr.date === AZ.today() ? 'Today' : fmtDow(pr.date)) + ' · ') + (pr.gaps.includes('min') ? '' : pr.min + ' min') + (statsLine(pr) ? ' · ' + statsLine(pr) : '')),
+            r.done ? null : pr.gaps.includes('min') ? h('small', { class: 'rd-gap' }, '⚠️ No minutes on the photo') : null, dupe ? h('small', { class: 'rd-gap' }, 'Looks already logged') : null)),
         r.done ? h('b', { class: 'rd-ok' }, '✓ Logged') : r.off ? null : h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Check and edit ' + nm, onclick: check }, '✎'),
         r.done ? null : h('button', { class: 'icon-btn', type: 'button', 'aria-label': (r.off ? 'Keep ' : 'Skip ') + nm, onclick: () => { r.off = !r.off; draw(); } }, r.off ? '↺' : '✕')));
-      if (!r.done && !r.off && pr.gaps.includes('date')) body.appendChild(h('label', { class: 'rd-date' }, 'What day?', h('input', { type: 'date', max: AZ.today(), 'aria-label': 'Day of ' + nm, onchange: e => { const v = e.target.value; if (v && v <= AZ.today()) setTimeout(() => { r.w = Object.assign({}, r.w, { date: v }); draw(); }, 0); } })));
       if (!r.done && !r.off && r.parts.length > 1) body.appendChild(h('div', { class: 'rd-note' }, '🤝 Put together from ' + r.parts.length + ' photos', h('button', { class: 'chip-btn', type: 'button', onclick: () => { const key = 's' + Date.now(); S.rows.splice(i, 1, ...r.parts.map(p => ({ parts: [p], w: p.w, split: key }))); draw(); } }, 'They\'re different')));
       else if (twin) body.appendChild(h('div', { class: 'rd-note' }, 'Same as ' + (readToPreset(twin.w).title || ACT[twin.w.activity].long) + '?', h('button', { class: 'chip-btn', type: 'button', onclick: () => { twin.parts = twin.parts.concat(r.parts); twin.w = readJoin2([twin.w, r.w]); S.rows.splice(S.rows.indexOf(r), 1); draw(); } }, '🤝 Combine')));
     });
     if (S.failed.length) { body.appendChild(h('div', { class: 'reading-err', role: 'alert' }, h('b', null, '⚠️ ' + S.failed.length + ' photo' + (S.failed.length === 1 ? '' : 's') + ' didn\'t work'), h('div', { class: 'rd-fails' }, S.failed.map(q => h('figure', null, q.img ? h('img', { src: 'data:' + q.img.type + ';base64,' + q.img.data, alt: 'Photo ' + (q.n + 1) }) : h('span', null, '📷'), h('figcaption', null, q.why))))));
       body.appendChild(h('div', { class: 'two' }, h('button', { class: 'btn-ghost', type: 'button', onclick: () => { S.failed = []; if (left().length) draw(); else { done = true; close(); } } }, 'Skip ' + (S.failed.length === 1 ? 'it' : 'them')), h('button', { class: 'btn-primary', type: 'button', onclick: retry }, 'Try again'))); } };
-  const retry = () => { done = true; close(); readPhotos(S.failed, S.rows, S.photos); };
+  const retry = () => { done = true; close(); readPhotos(S.failed, S.rows, S.photos, S.day); };
   const close = openModal(S.photos > 1 ? '📷 Workouts in your photos' : '📷 Workouts in your photo', body, { onClose: () => { const k = left().length; if (!done && k) toast(k + ' not logged yet', 'Back to the list', () => reviewReads(S)); } });
   draw();
 }
@@ -6270,7 +6273,7 @@ function keepTyping(draw) {
   draw(); const n = cls && document.querySelector(cls); if (n) { n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(s, s); } catch (e) { /* fine */ } scrollTo(0, y); }
 }
 function afterSync() { if (PREVIEW || !me()) return; setTimeout(toastNewCheers, 300); setTimeout(toastNewReacts, 3500); setTimeout(swConfig, 1500); migrateHearts(); migrateBodyStats(); migrateUsuals(); migrateWeekly(); writeFamResults(); syncProgressAwards(); syncGoalAndPrimusAwards(); writeCrowns(); if (!document.querySelector('.modal-back')) keepTyping(render); swConfig(); if (window.OrtizDrive) try { OrtizDrive.check(); } catch (e) { /* optional */ } }
-const APP_VERSION = 'v2.46 · Jan 2, 2027';
+const APP_VERSION = 'v2.47 · Jan 2, 2027';
 boot();
 
 </script>
